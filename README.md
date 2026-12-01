@@ -386,6 +386,7 @@ theme, colours, fonts, layout, favourites, list sorting, where you left off, the
 - **Another browser changed something:** a bar offers a reload; the page is not switched under you.
 - **First time a browser links up:** the server's settings win, what they replace is kept aside (Settings, Server, "Put back this browser's earlier settings"), and settings only this browser had are sent up.
 - **Not shared:** a fight in progress, the timer, the sync position and device details; unpushed notes and Workshop drafts stay on the device that wrote them.
+- **Renaming the server** (`DMFORGE_NAME`) changes the key that campaign-specific preferences (favourites, last campaign, where you left off) are filed under; carry them over with Settings, Data, Save my settings / Bring my settings in.
 - **Server side:** a `prefs` table in the database (so it is in the nightly copies), with the previous value of every overwritten preference kept. Core logic: `src/ui/prefsboot.js` (runs first, in the page head) and `src/ui/prefs.js` (sends changes).
 
 ## Dungeons from DMAtlas

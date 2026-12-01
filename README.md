@@ -376,6 +376,18 @@ It works the same on the server (V3) and on the Mac version: an idea is one Mark
 
 Core logic: `src/core/ideas.js` (reading and writing the note), `ideaspark.js`, `ideapromote.js`; the screen: `src/ui/ideas.jsx`, `ideasactions.js`.
 
+## Preferences on the server
+
+On the server (V3) your preferences are kept on the server, not only in the browser, so a new browser starts the way you left the last. That covers the
+theme, colours, fonts, layout, favourites, list sorting, where you left off, the last campaign you had open, and how each campaign's folders are sorted into categories.
+
+- **How:** the server hands the page its saved preferences before anything draws (`/prefs.js`), the page copies them into the browser, and changes the page makes afterwards are queued and sent a moment later. Nothing waits on the network.
+- **Offline:** changes wait in the browser (they survive a reload) and go when the server is back. A saved offline copy of the page never reverts a newer change.
+- **Another browser changed something:** a bar offers a reload; the page is not switched under you.
+- **First time a browser links up:** the server's settings win, what they replace is kept aside (Settings, Server, "Put back this browser's earlier settings"), and settings only this browser had are sent up.
+- **Not shared:** a fight in progress, the timer, the sync position and device details; unpushed notes and Workshop drafts stay on the device that wrote them.
+- **Server side:** a `prefs` table in the database (so it is in the nightly copies), with the previous value of every overwritten preference kept. Core logic: `src/ui/prefsboot.js` (runs first, in the page head) and `src/ui/prefs.js` (sends changes).
+
 ## Dungeons from DMAtlas
 
 On the server (V3), **Maps, Import from DMAtlas…** (also the command palette, and Settings, Data) brings a dungeon over from DMAtlas. DMAtlas keeps the geometry (the picture,

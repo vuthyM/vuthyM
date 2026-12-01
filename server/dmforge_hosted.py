@@ -234,6 +234,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._serve_app()
             if parsed.path == '/sw.js' and self.command in ('GET', 'HEAD'):
                 return self._serve_worker()
+            if parsed.path == '/prefs.js' and self.command in ('GET', 'HEAD'):
+                return self._serve_prefs()
             if parsed.path == '/login' and self.command == 'POST':
                 self._body = self._read_body(16 * 1024)
                 return self._login()
@@ -285,7 +287,7 @@ class Handler(BaseHTTPRequestHandler):
         with open(State.app_path, 'rb') as f:
             html = f.read().decode('utf-8')
         info = json.dumps({'name': State.name, 'token': '', 'hosted': True})
-        inject = '<script>window.__DMF_SERVER__=%s;</script>' % info.replace('<', '\\u003c')
+        inject = '<script src="/prefs.js"></script><script>window.__DMF_SERVER__=%s;</script>' % info.replace('<', '\\u003c')
         raw = html.replace('<!--DMF_SERVER-->', inject, 1).encode('utf-8')
         tag = hashlib.sha1(raw).hexdigest()[:20]
         State.app_cache = c = {'key': key, 'raw': raw, 'gz': gzip.compress(raw, 6), 'tag': tag}
@@ -308,6 +310,19 @@ class Handler(BaseHTTPRequestHandler):
         if gz:
             extra['Content-Encoding'] = 'gzip'
         self._send(200, page['gz'] if gz else page['raw'], 'text/html; charset=utf-8', extra)
+
+    def _serve_prefs(self):
+        """The saved preferences as a script that runs before the page does: window.__DMF_PREFS__ = { version, data }. The page applies them to
+        this browser before anything is drawn, so a new browser opens looking the way you left the last one. Signed out, it says nothing."""
+        if not self._authed():
+            return self._send(200, '/* sign in first */', 'text/javascript; charset=utf-8')
+        pr = State.store.prefs_all()
+        etag = '"p%d"' % pr['version']
+        extra = {'ETag': etag, 'Cache-Control': 'no-cache', 'Vary': 'Cookie'}
+        if (self.headers.get('If-None-Match') or '') == etag:
+            return self._send(304, b'', 'text/javascript; charset=utf-8', extra)
+        body = 'window.__DMF_PREFS__=%s;' % json.dumps(pr).replace('<', '\\u003c').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
+        self._send(200, body, 'text/javascript; charset=utf-8', extra)
 
     def _serve_worker(self):
         try:
@@ -487,6 +502,17 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {'ok': True, 'name': State.name, 'version': app_version(), 'hosted': True, **s.counts()})
         if op == 'status':
             return self._json(200, self._status())
+        if op == 'prefs':
+            if post:
+                try:
+                    req = json.loads(self._body.decode('utf-8') or '{}')
+                except ValueError:
+                    raise StoreError(400, 'That request was not valid.')
+                if not isinstance(req, dict):
+                    raise StoreError(400, 'That request was not valid.')
+                r = s.prefs_apply(req.get('set'), req.get('remove'))
+                return self._json(200, dict(s.prefs_all(), changed=r['changed'], rejected=r['rejected']))
+            return self._json(200, s.prefs_all())
         if op == 'hold' and post:
             return self._json(200, self._hold())
         if op == 'backup-download':
@@ -525,6 +551,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise StoreError(400, 'Bad since')
             out = s.changes(since)
             out['version'] = app_version()       # lets an open page notice that the server was updated while it stayed open
+            out['prefs_version'] = s.prefs_all()['version']      # and that the preferences were changed from another browser
             return self._json(200, out)
         if op == 'snapshot':
             return self._json(200, s.snapshot())

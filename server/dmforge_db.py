@@ -123,6 +123,19 @@ CREATE TABLE IF NOT EXISTS push_entries (
   after_sha TEXT,
   PRIMARY KEY (push_id, path)
 );
+CREATE TABLE IF NOT EXISTS prefs (
+  key TEXT PRIMARY KEY,
+  value TEXT,
+  version INTEGER NOT NULL,
+  updated INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS prefs_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  key TEXT NOT NULL,
+  value TEXT,
+  version INTEGER NOT NULL,
+  replaced INTEGER NOT NULL
+);
 CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(path UNINDEXED, body, tokenize='unicode61 remove_diacritics 2');
 """
 
@@ -526,6 +539,68 @@ class Store:
             return False
         finally:
             self.lock.release()
+
+    # ---- preferences: the settings, theme, favourites and so on, kept on the server so every browser starts the same ----
+    PREF_KEY_MAX = 300
+    PREF_VALUE_MAX = 512 * 1024
+    PREF_TOTAL_MAX = 4 * 1024 * 1024
+    PREF_HISTORY_KEEP = 500
+
+    @staticmethod
+    def _pref_key_ok(k):
+        return isinstance(k, str) and 0 < len(k) <= Store.PREF_KEY_MAX and (k.startswith('dmforge:') or k.startswith('idb:')) and '\x00' not in k
+
+    def prefs_all(self):
+        """-> {'version': newest change number (0 when nothing was ever saved), 'data': {key: value}}"""
+        with self.lock:
+            v = self.db.execute('SELECT COALESCE(MAX(version), 0) AS v FROM prefs').fetchone()['v']
+            data = {r['key']: r['value'] for r in self.db.execute('SELECT key, value FROM prefs WHERE value IS NOT NULL')}
+            return {'version': v, 'data': data}
+
+    def prefs_apply(self, set_=None, remove=None):
+        """Sets and removes keys together. A key set to what it already is changes nothing (and costs no version). Keys that are not
+        allowed, or values that are too large, are left out and named in 'rejected'; the rest still go in. Whatever a key held before is
+        kept in prefs_history, so a bad overwrite can be undone by hand. -> {'version', 'changed': n, 'rejected': [keys]}"""
+        set_ = set_ if isinstance(set_, dict) else {}
+        remove = remove if isinstance(remove, list) else []
+        rejected = []
+        with self._tx():
+            cur = {r['key']: r['value'] for r in self.db.execute('SELECT key, value FROM prefs')}
+            newest = self.db.execute('SELECT COALESCE(MAX(version), 0) AS v FROM prefs').fetchone()['v']
+            version = newest + 1
+            total = sum(len(v or '') for v in cur.values())
+            changed = 0
+            now = _now_ms()
+
+            def put(k, v):
+                nonlocal changed, total
+                old = cur.get(k)
+                self.db.execute('INSERT INTO prefs (key, value, version, updated) VALUES (?, ?, ?, ?) '
+                                'ON CONFLICT(key) DO UPDATE SET value=excluded.value, version=excluded.version, updated=excluded.updated', (k, v, version, now))
+                if old is not None:
+                    self.db.execute('INSERT INTO prefs_history (key, value, version, replaced) VALUES (?, ?, ?, ?)', (k, old, version, now))
+                total += len(v or '') - len(old or '')
+                cur[k] = v
+                changed += 1
+            for k, v in set_.items():
+                if not self._pref_key_ok(k) or not isinstance(v, str) or len(v) > self.PREF_VALUE_MAX:
+                    rejected.append(k if isinstance(k, str) else '?')
+                    continue
+                if cur.get(k) == v:
+                    continue
+                if total - len(cur.get(k) or '') + len(v) > self.PREF_TOTAL_MAX:
+                    rejected.append(k)
+                    continue
+                put(k, v)
+            for k in remove:
+                if isinstance(k, str) and cur.get(k) is not None:
+                    put(k, None)
+            if not changed:
+                version = newest
+            else:
+                keep = self.PREF_HISTORY_KEEP
+                self.db.execute('DELETE FROM prefs_history WHERE id <= (SELECT COALESCE(MAX(id), 0) - ? FROM prefs_history)', (keep,))
+            return {'version': version, 'changed': changed, 'rejected': rejected}
 
     def dedupe_image_versions(self):
         """Pictures used to be kept twice (the file and a history copy). Drops the history copies: the picture itself stays in `files`,

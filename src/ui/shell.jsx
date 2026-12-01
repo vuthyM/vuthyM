@@ -270,6 +270,12 @@ export function Shell() {
             <button class="btn btn-sm btn-primary" id="reloadForUpdate" onClick={() => location.reload()}>Reload to use it</button>
           </div>
         )}
+        {s.prefsStale && !s.newVersion && (
+          <div class="update-bar" id="prefsBar" role="status">
+            <span>Your preferences were changed in another browser. Your changes here are kept.</span>
+            <button class="btn btn-sm btn-primary" id="reloadForPrefs" onClick={() => location.reload()}>Reload to use them</button>
+          </div>
+        )}
         <div class="topbar">
           <button class="tb-icon tb-menu" id="drawerBtn" aria-label="Open the menu" title="Menu" onClick={() => setDrawer(true)}><Icon name="menu" /></button>
           <NavButtons />

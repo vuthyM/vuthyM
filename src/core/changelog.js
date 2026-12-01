@@ -7,6 +7,16 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.62.0', date: '2026-12-01', title: 'Your preferences live on the server',
+    changes: [
+      ['new', 'Preferences are saved on the server instead of only in the browser. The theme, colours, fonts, layout, favourites, list sorting, where you left off, the last campaign you had open, the Workshop\'s folded sections, and how each campaign\'s folders are sorted into categories are all kept on the server as you change them. A browser you have never used before (or one whose storage was cleared) opens already looking the way you left the last one, with no flash of the wrong colours, and straight into the campaign you were in.'],
+      ['new', 'Nothing waits on the network: a change is queued in the browser and sent a moment later, and with no connection it waits (it survives a reload) and goes when the server is back. If another browser changes your preferences while this one is open, a bar says so and offers a reload, rather than switching the page under you.'],
+      ['new', 'Settings, Server shows where your preferences stand (how many changes are waiting, when they were last sent) with three buttons: send this browser\'s settings to the server now, use the server\'s settings here, and (if this browser had settings of its own before it was linked) put those back. The first time a browser links up the server\'s settings win, but anything it replaces is kept aside so it can be restored, and any setting only this browser had is sent up, so nothing is lost. The server keeps the previous value of every preference it overwrites.'],
+      ['improved', 'Only preferences are shared. A fight in progress, the timer, the sync position and anything about one device stay on that device, and so do unpushed notes and Workshop drafts (they belong to the device that wrote them).'],
+      ['improved', 'The server\'s sign-in is not needed for any of this beyond what you already do: the preferences are only given to a signed-in browser, and are in the nightly database copies.'],
+    ],
+  },
+  {
     version: '2.61.0', date: '2026-11-27', title: 'The Workshop: ideas and one-shots',
     changes: [
       ['new', 'The Workshop: a place for one-shots and campaign ideas, apart from any campaign (sidebar, the command palette, or the button on the folder picker, so it works before you open a campaign). A shelf of idea cards with a status (Spark, Developing, Ready to run, Played), a pitch, tone, length, players, level and tags, searchable and filterable. Each idea is one ordinary Markdown note in an Ideas folder, so it is backed up, versioned, searchable and synced like everything else, and opens in any editor.'],

@@ -19,8 +19,24 @@ function run(mode, fn) {
     tx.onabort = () => { db.close(); rej(tx.error); };
   }));
 }
-export async function idbGet(k) { try { return await run('readonly', s => s.get(k)); } catch (e) { return undefined; } }
-export async function idbSet(k, v) { try { await run('readwrite', s => s.put(v, k)); return true; } catch (e) { return false; } }
+/* the app's preference sync (ui/prefs.js) plugs in here: how a campaign's folders are sorted into categories ("mapping|…") is a preference, so it
+   is queued for the server when it is saved, and when this browser has none the server's copy is used */
+export const prefsBridge = { queue: null, read: null };
+const isMapping = k => typeof k === 'string' && k.startsWith('mapping|');
+export async function idbGet(k) {
+  let v;
+  try { v = await run('readonly', s => s.get(k)); } catch (e) { v = undefined; }
+  if (v === undefined && isMapping(k) && prefsBridge.read) {
+    const r = prefsBridge.read(k);
+    if (r !== undefined) { try { await run('readwrite', s => s.put(r, k)); } catch (e) { /* kept only for now */ } return r; }
+  }
+  return v;
+}
+export async function idbSet(k, v) {
+  try { await run('readwrite', s => s.put(v, k)); } catch (e) { return false; }
+  if (isMapping(k) && prefsBridge.queue) { try { prefsBridge.queue(k, v); } catch (e) { /* a sync problem must not lose the save */ } }
+  return true;
+}
 export async function idbDel(k) { try { await run('readwrite', s => s.delete(k)); return true; } catch (e) { return false; } }
 /* every key (used to move settings to another browser) */
 export async function idbKeys() { try { return await run('readonly', s => s.getAllKeys()); } catch (e) { return []; } }

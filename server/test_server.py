@@ -328,6 +328,40 @@ class DiskTests(unittest.TestCase):
         self.assertEqual(self.s.changes(since)['changes'], [])
         self.assertFalse(self.s.changes(since)['more'])
 
+
+    def test_preferences_are_kept_per_key_and_a_same_value_costs_nothing(self):
+        s = D.Store(':memory:')
+        self.assertEqual(s.prefs_all(), {'version': 0, 'data': {}})
+        r = s.prefs_apply({'dmforge:theme': 'dark', 'dmforge:settings': '{"a":1}'})
+        self.assertEqual((r['version'], r['changed'], r['rejected']), (1, 2, []))
+        self.assertEqual(s.prefs_apply({'dmforge:theme': 'dark'})['version'], 1)          # the same again: no new version
+        r = s.prefs_apply({'dmforge:theme': 'light'}, ['dmforge:settings'])
+        self.assertEqual((r['version'], r['changed']), (2, 2))
+        self.assertEqual(s.prefs_all()['data'], {'dmforge:theme': 'light'})                # removed keys are gone from what others get
+        self.assertEqual(s.prefs_apply(None, ['dmforge:nope'])['version'], 2)              # removing what is not there changes nothing
+        s.prefs_apply({'dmforge:settings': '{"a":2}'})                                     # and a removed key can come back
+        self.assertEqual(s.prefs_all()['data']['dmforge:settings'], '{"a":2}')
+
+    def test_preferences_only_take_what_belongs_there(self):
+        s = D.Store(':memory:')
+        r = s.prefs_apply({'other:key': 'x', 'dmforge:ok': 'y', 'dmforge:big': 'z' * (D.Store.PREF_VALUE_MAX + 1), 'dmforge:num': 5, 'idb:mapping|a': '{}', 'dmforge:' + 'k' * 400: 'v'})
+        self.assertEqual(sorted(r['rejected']), sorted(['other:key', 'dmforge:big', 'dmforge:num', 'dmforge:' + 'k' * 400]))
+        self.assertEqual(sorted(s.prefs_all()['data']), ['dmforge:ok', 'idb:mapping|a'])   # the good ones still went in
+        s.PREF_TOTAL_MAX = 100
+        self.assertEqual(s.prefs_apply({'dmforge:more': 'q' * 200})['rejected'], ['dmforge:more'])   # a total cap, so nothing can fill the disk
+
+    def test_what_a_preference_held_before_is_kept(self):
+        s = D.Store(':memory:')
+        s.prefs_apply({'dmforge:settings': 'one'})
+        s.prefs_apply({'dmforge:settings': 'two'})
+        s.prefs_apply({'dmforge:settings': 'three'}, [])
+        olds = [r['value'] for r in s.db.execute('SELECT value FROM prefs_history WHERE key=? ORDER BY id', ('dmforge:settings',))]
+        self.assertEqual(olds, ['one', 'two'])
+        s.PREF_HISTORY_KEEP = 3
+        for i in range(10):
+            s.prefs_apply({'dmforge:settings': 'v%d' % i})
+        self.assertLessEqual(s.db.execute('SELECT COUNT(*) FROM prefs_history').fetchone()[0], 4)   # and the history does not grow for ever
+
     def test_health_is_true_normally_and_false_instead_of_hanging(self):
         self.s = D.Store(':memory:')
         self.assertTrue(self.s.health())
@@ -486,6 +520,39 @@ class HttpTests(unittest.TestCase):
         finally:
             H.State.store.health = real
         self.assertEqual(self.req('GET', '/healthz', token=False)[0], 200)
+
+    def test_preferences_over_http_and_the_script_that_loads_them_first(self):
+        H.State.store.db.execute('DELETE FROM prefs')
+        st, j, _ = self.js('GET', '/api/prefs')
+        self.assertEqual((st, j), (200, {'version': 0, 'data': {}}))
+        st, j, _ = self.js('POST', '/api/prefs', body=json.dumps({'set': {'dmforge:theme': 'dark', 'bad': 'x'}, 'remove': []}))
+        self.assertEqual((st, j['version'], j['changed'], j['rejected']), (200, 1, 1, ['bad']))
+        self.assertEqual(j['data'], {'dmforge:theme': 'dark'})
+        self.assertEqual(self.req('POST', '/api/prefs', body='nonsense')[0], 400)
+        self.assertEqual(self.req('GET', '/api/prefs', token=False)[0], 401)
+        cookie = 'dmf_session=' + H.State.session
+        st, body, hd = self.req('GET', '/prefs.js', headers={'Cookie': cookie}, token=False)
+        self.assertEqual(st, 200)
+        self.assertTrue(hd['content-type'].startswith('text/javascript'))
+        self.assertEqual(body.decode(), 'window.__DMF_PREFS__={"version": 1, "data": {"dmforge:theme": "dark"}};')
+        self.assertEqual(hd['etag'], '"p1"')
+        self.assertEqual(self.req('GET', '/prefs.js', headers={'Cookie': cookie, 'If-None-Match': '"p1"'}, token=False)[:2], (304, b''))
+        self.js('POST', '/api/prefs', body=json.dumps({'set': {'dmforge:theme': 'light'}}))
+        st, body, hd = self.req('GET', '/prefs.js', headers={'Cookie': cookie, 'If-None-Match': '"p1"'}, token=False)
+        self.assertEqual((st, hd['etag']), (200, '"p2"'))                                  # a new version is sent, not "unchanged"
+        st, body, _ = self.req('GET', '/prefs.js', token=False)
+        self.assertEqual(body.decode(), '/* sign in first */')                              # signed out: nothing about anyone's preferences
+        self.js('POST', '/api/prefs', body=json.dumps({'set': {'dmforge:x': '</script><b>\u2028'}}))
+        body = self.req('GET', '/prefs.js', headers={'Cookie': cookie}, token=False)[1].decode()
+        self.assertNotIn('</script>', body)                                                  # a value can never end the script early
+        self.assertEqual(json.loads(body[len('window.__DMF_PREFS__='):-1])['data']['dmforge:x'], '</script><b>\u2028')
+
+    def test_the_page_loads_the_preferences_before_anything_else_and_the_feed_names_their_version(self):
+        cookie = 'dmf_session=' + H.State.session
+        page = self.req('GET', '/', headers={'Cookie': cookie}, token=False)[1].decode()
+        self.assertLess(page.index('<script src="/prefs.js"></script>'), page.index('window.__DMF_SERVER__'))
+        st, j, _ = self.js('GET', '/api/changes?since=0')
+        self.assertEqual(j['prefs_version'], H.State.store.prefs_all()['version'])
 
     def test_the_server_report(self):
         import time

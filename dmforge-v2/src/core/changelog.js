@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.62.1', date: '2026-12-01', title: 'Clearer wording for the settings file',
+    changes: [
+      ['improved', 'On the server, "Save my settings" (which downloads a file) sounded like it saved your settings, but they are saved on the server automatically. It is now called "Download a settings file…" with "Bring in a settings file…" beside it, says plainly that you do not need it, and sits under Settings, Server next to your preferences instead of under Data. Without the server, where the file is the way to move settings, it is unchanged.'],
+    ],
+  },
+  {
     version: '2.62.0', date: '2026-12-01', title: 'Your preferences live on the server',
     changes: [
       ['new', 'Preferences are saved on the server instead of only in the browser. The theme, colours, fonts, layout, favourites, list sorting, where you left off, the last campaign you had open, the Workshop\'s folded sections, and how each campaign\'s folders are sorted into categories are all kept on the server as you change them. A browser you have never used before (or one whose storage was cleared) opens already looking the way you left the last one, with no flash of the wrong colours, and straight into the campaign you were in.'],

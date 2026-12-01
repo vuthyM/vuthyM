@@ -43,8 +43,9 @@ async function open(port) {
 const oldSrv = await server(8795, 'Old');
 const a = await open(8795);
 await a.evaluate(() => { const A = window.__dmforge.A; A.setTheme('dark'); A.updateSetting('groupAfter', 50); A.updateSetting('sidebarAuto', true); A.setLayout('cols'); });
-await a.evaluate(() => { window.__dmforge.A.openSettings('data'); });
+await a.evaluate(() => { window.__dmforge.A.openSettings('server'); });
 await a.waitForSelector('#setExport');
+check('on the server the file is a backup copy, under Settings, Server, with plain wording', (await a.textContent('[data-set="moveset"]')).includes('already saved on the server') && (await a.textContent('#setExport')).includes('Download a settings file'));
 const [dl] = await Promise.all([a.waitForEvent('download'), a.click('#setExport')]);
 const file = path.join(tmp, 'settings.json'); await dl.saveAs(file);
 const bundle = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -57,7 +58,7 @@ await a.context().close(); oldSrv.kill();
 const newSrv = await server(8796, 'New', data2);
 const n = await open(8796);
 check('the new place starts with the default look', (await n.evaluate(() => localStorage.getItem('dmforge:theme'))) !== 'dark');
-await n.evaluate(() => { window.__dmforge.A.openSettings('data'); });
+await n.evaluate(() => { window.__dmforge.A.openSettings('server'); });
 await n.waitForSelector('#setImportFile', { state: 'attached' });
 await n.setInputFiles('#setImportFile', file);
 await n.waitForSelector('.modal');
@@ -73,7 +74,7 @@ check('no page errors', n.errs.length === 0, n.errs.join('\n'));
 
 /* a file that is not a settings file is refused */
 fs.writeFileSync(path.join(tmp, 'bad.json'), '{"hello":1}');
-await n.evaluate(() => { window.__dmforge.A.openSettings('data'); });
+await n.evaluate(() => { window.__dmforge.A.openSettings('server'); });
 await n.waitForSelector('#setImportFile', { state: 'attached' });
 await n.setInputFiles('#setImportFile', path.join(tmp, 'bad.json'));
 await sleep(400);

@@ -251,10 +251,15 @@ function useItems() {
     <Row key="undopush" id="undopush" title="Undo last push" desc={S.helper ? (S.undo ? 'Put back the ' + S.undo.files + ' note' + (S.undo.files === 1 ? '' : 's') + ' your last push changed. The last 10 pushes are kept.' : 'Put back the notes your last push changed. The last 10 pushes are kept.') : 'Needs the helper (start DM Forge with Start DM Forge.command).'}>
       <button class="btn btn-sm" id="setUndoPush" disabled={!S.helper} onClick={() => askUndoPush()}>Undo last push…</button>
     </Row>));
-  add('data', 'moveset', 'Move my settings', 'settings export import move transfer backup server new device theme fonts layout favourites', (
-    <Row key="moveset" id="moveset" title="Move my settings" desc="Save your theme, fonts, layout, favourites, list views and where you left off to a file, and bring them in on another device or after moving to the server. Notes are not part of it.">
-      <button class="btn btn-sm" id="setExport" onClick={() => exportSettings()}>Save my settings…</button>
-      <label class="btn btn-sm" id="setImportLabel" style="cursor:pointer">Bring my settings in…<input type="file" id="setImportFile" accept="application/json,.json" style="display:none" onChange={e => { const f = e.currentTarget.files && e.currentTarget.files[0]; e.currentTarget.value = ''; askImportSettings(f); }} /></label>
+  /* a file of your settings: on the server they are saved there already, so this is only a backup copy or a way to move to another server;
+     without the server it is the way to move them, so it stays under Data */
+  add(S.hosted ? 'server' : 'data', 'moveset', S.hosted ? 'Settings file (a backup copy)' : 'Move my settings', 'settings export import move transfer backup server new device theme fonts layout favourites file download', (
+    <Row key="moveset" id="moveset" title={S.hosted ? 'Settings file (a backup copy)' : 'Move my settings'}
+      desc={S.hosted
+        ? 'Your preferences are already saved on the server as you change them, so you do not need this. It downloads a copy of them as a file (a backup, or to move to a different server), and brings a file in. Notes are not part of it.'
+        : 'Save your theme, fonts, layout, favourites, list views and where you left off to a file, and bring them in on another device or after moving to the server. Notes are not part of it.'}>
+      <button class="btn btn-sm" id="setExport" onClick={() => exportSettings()}>{S.hosted ? 'Download a settings file…' : 'Save my settings…'}</button>
+      <label class="btn btn-sm" id="setImportLabel" style="cursor:pointer">{S.hosted ? 'Bring in a settings file…' : 'Bring my settings in…'}<input type="file" id="setImportFile" accept="application/json,.json" style="display:none" onChange={e => { const f = e.currentTarget.files && e.currentTarget.files[0]; e.currentTarget.value = ''; askImportSettings(f); }} /></label>
     </Row>));
   add('data', 'atlas', 'Import from DMAtlas', 'dmatlas atlas dungeon import map rooms levels pins', (
     <Row key="atlas" id="atlas" title="Import from DMAtlas" desc={S.hosted ? 'Bring a dungeon over from DMAtlas: its picture on the map, and a note with a section and a pin for every room. Importing again keeps your text.' : 'Needs the DM Forge server (V3), which stores the pictures.'}>

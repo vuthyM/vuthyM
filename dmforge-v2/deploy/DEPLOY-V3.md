@@ -220,6 +220,7 @@ release failed to install or the server has stopped looking.
 
 Your theme, layout, favourites and the like are saved on the server (Settings, Server shows the state), so a new browser, or one whose data was cleared, opens looking the way you left the last.
 They are in the database, so the nightly copies and the database download include them. If a browser shows the wrong settings: Settings, Server, **Use the server's settings here**.
+The per-campaign ones (favourites, last campaign, where you left off) are keyed by the server's name (`DMFORGE_NAME`), so if you ever rename the server, use Settings, Data, **Save my settings** before and **Bring my settings in** after, as in step 5a.
 
 ## Working with no connection
 

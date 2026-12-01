@@ -12,15 +12,16 @@ const check = (name, cond, extra) => { results.push(!!cond); console.log((cond ?
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dmf3s-'));
-const vault = path.join(tmp, 'vault'); const data = path.join(tmp, 'data');
+const vault = path.join(tmp, 'vault'); const data = path.join(tmp, 'data'); const data2 = path.join(tmp, 'data2');   // the new place is a different server: its own database, so its own preferences
 for (const [p, v] of Object.entries(demoFiles())) {
   const full = path.join(vault, p); fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, typeof v === 'string' ? v : Buffer.from(await v.arrayBuffer()));
 }
 spawnSync('python3', ['-I', path.join(root, 'server', 'dmforge_io.py'), 'import', '--data', data, vault], { encoding: 'utf8' });
+spawnSync('python3', ['-I', path.join(root, 'server', 'dmforge_io.py'), 'import', '--data', data2, vault], { encoding: 'utf8' });
 const TOKEN = 'move-test-token-0123456789';
-async function server(port, name) {
-  const proc = spawn('python3', ['-I', path.join(root, 'server', 'dmforge_hosted.py'), '--data', data, '--bind', '127.0.0.1', '--port', String(port), '--name', name, '--app', path.join(root, 'dist', 'DM-Forge.html')],
+async function server(port, name, dir = data) {
+  const proc = spawn('python3', ['-I', path.join(root, 'server', 'dmforge_hosted.py'), '--data', dir, '--bind', '127.0.0.1', '--port', String(port), '--name', name, '--app', path.join(root, 'dist', 'DM-Forge.html')],
     { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DMFORGE_TOKEN: TOKEN } });
   let out = ''; proc.stdout.on('data', d => { out += d; }); proc.stderr.on('data', d => { out += d; });
   for (let i = 0; i < 60 && !/listening/.test(out); i++) await sleep(100);
@@ -53,7 +54,7 @@ check('it holds nothing from a moment (timer, fight, unpushed changes, device)',
 await a.context().close(); oldSrv.kill();
 
 /* the new place: a different name, so a different browser store, starting empty */
-const newSrv = await server(8796, 'New');
+const newSrv = await server(8796, 'New', data2);
 const n = await open(8796);
 check('the new place starts with the default look', (await n.evaluate(() => localStorage.getItem('dmforge:theme'))) !== 'dark');
 await n.evaluate(() => { window.__dmforge.A.openSettings('data'); });

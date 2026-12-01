@@ -5,6 +5,7 @@
    edits are brought in only for notes you have not touched, and the rest are flagged by the push review as always. */
 import { S, emit, toast } from './store.js';
 import { topFolders } from '../core/campaign.js';
+import { prefsCheck } from './prefs.js';
 
 let started = false, beat = null, syncing = false;
 const seqKey = () => 'dmforge:seq:' + (S.vault ? S.vault.name : '');
@@ -95,6 +96,7 @@ export async function syncRemote() {
           if (S.working.base.get(p) !== text) { S.working.base.set(p, text); files.add(p); changed++; }
         }
       }
+      if (r.prefs_version !== undefined) prefsCheck(r.prefs_version);
       if (r.version && r.version !== __DMF_VERSION__ && S.newVersion !== r.version) S.newVersion = r.version;     // the server was updated while this page stayed open: offer the Reload (never done for you)
       since = r.seq;
       S.remoteSeq = r.seq;

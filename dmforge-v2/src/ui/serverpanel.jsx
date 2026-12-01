@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { S, toast, useApp } from './store.js';
 import { refreshServerInfo } from './actions.js';
+import { prefsStatus, prefsSendAll, prefsTakeServer, prefsRestoreBackup, flush as prefsFlush } from './prefs.js';
 import { bytesText, agoText, inText, lowDisk } from '../core/serverinfo.js';
 
 function Fact({ label, children, tone }) {
@@ -97,5 +98,25 @@ export function OfflineButtons() {
       {rep && <span class={'srv-state ' + (all ? 'ok' : 'warn')} id="srvOfflineState">{rep.mdHave} of {rep.md} notes{rep.other ? ', ' + rep.otherHave + ' of ' + rep.other + ' pictures and files' : ''} saved here{s.lastSync ? ' · synced ' + agoText(s.lastSync) : ''}{s.storagePersisted === true ? ' · protected from clearing' : s.storagePersisted === false ? ' · the browser may clear it if the disk gets short' : ''}</span>}
       <button class="btn btn-sm" id="srvOffline" disabled={!!busy || !s.online} onClick={run}>{busy || 'Save everything for offline'}</button>
     </span>
+  );
+}
+
+/* Where your preferences live: on the server, so any browser starts the way you left the last */
+export function PrefsRow() {
+  const s = useApp();
+  const st = prefsStatus();
+  if (!st) return <div class="muted small" id="prefsOff">Preferences are kept in this browser only (this page was not opened from the server).</div>;
+  return (
+    <div class="so-offline" id="prefsRow">
+      <span class={'srv-state ' + (st.error || st.waiting ? 'warn' : 'ok')} id="prefsState">
+        {st.error ? st.error + ' ' : ''}{st.waiting ? st.waiting + ' change' + (st.waiting === 1 ? '' : 's') + ' waiting to go to the server. ' : 'All saved on the server. '}
+        {st.lastSync ? 'Last sent ' + agoText(st.lastSync) + '.' : ''}
+      </span>
+      <span class="row-actions" style="gap:8px">
+        <button class="btn btn-sm" id="prefsSend" onClick={prefsSendAll}>Send this browser's settings now</button>
+        <button class="btn btn-sm" id="prefsTake" onClick={prefsTakeServer}>Use the server's settings here</button>
+        {st.backup > 0 && <button class="btn btn-sm" id="prefsRestore" title={'This browser had ' + st.backup + ' setting' + (st.backup === 1 ? '' : 's') + ' of its own before it was linked to the server, which the server\'s replaced'} onClick={prefsRestoreBackup}>Put back this browser's earlier settings ({st.backup})</button>}
+      </span>
+    </div>
   );
 }

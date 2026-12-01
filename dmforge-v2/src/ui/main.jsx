@@ -9,6 +9,7 @@ import { Welcome, FolderBrowser, Loading, MappingScreen, Inspector } from './scr
 import { Shell } from './shell.jsx';
 import { LibraryScreen } from './library.jsx';
 import { IdeasScreen } from './ideas.jsx';
+import { initPrefs } from './prefs.js';
 import * as L from './libraryactions.js';
 import { Toasts } from './common.jsx';
 import { FsaVault, MemoryVault } from '../core/vault.js';
@@ -45,6 +46,7 @@ function App() {
 }
 
 keepPasswordManagersOut();
+initPrefs();
 initTheme();
 initClaude();
 initSettings();

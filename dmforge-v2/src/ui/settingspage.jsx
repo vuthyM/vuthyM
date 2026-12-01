@@ -13,7 +13,7 @@ import { NEGLECT_CHOICES } from '../core/forgetting.js';
 import { FONT_SETS } from '../core/fontsets.js';
 import { SnapshotSection } from './snapshot.jsx';
 import { ClaudePanel } from './claude.jsx';
-import { ServerPanel, BackupButtons, HoldButtons, OfflineButtons } from './serverpanel.jsx';
+import { ServerPanel, BackupButtons, HoldButtons, OfflineButtons, PrefsRow } from './serverpanel.jsx';
 
 export const SETTINGS_CATS = [
   { id: 'appearance', title: 'Appearance', blurb: 'Colours and typeface' },
@@ -228,6 +228,10 @@ function useItems() {
   /* Server (V3) */
   if (S.hosted) {
     add('server', 'srvstatus', 'Server report', 'server version backup update disk space database status health', <ServerPanel key="srvstatus" />);
+    add('server', 'prefsync', 'Preferences on the server', 'preferences settings sync browser device theme favourites layout save server follow', (
+      <Row key="prefsync" id="prefsync" title="Your preferences live on the server" desc="Theme, fonts, layout, favourites, list sorting, where you left off and how each campaign's folders are sorted are saved on the server as you change them, so any browser you sign in on starts the way you left the last. Unpushed notes are not part of this (they stay on the device that wrote them)." stack>
+        <PrefsRow />
+      </Row>));
     add('server', 'srvbackup', 'Download a backup', 'backup download zip database copy export markdown off-site safe', (
       <Row key="srvbackup" id="srvbackup" title="Download a backup" desc="A copy of the whole campaign, made right now, on this device: every note as a Markdown file (a .zip you can open in Obsidian), or the database itself (with every earlier version of every note). Keep one somewhere that is not the server.">
         <BackupButtons />

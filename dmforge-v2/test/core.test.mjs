@@ -4049,3 +4049,73 @@ test('an idea remembers which campaign it became, and nothing else about it chan
   assert.equal(after.replace(/campaign: Drowned Bell\n/, ''), before);
   assert.equal(parseIdea(after, 'x').campaign, 'Drowned Bell');
 });
+
+
+/* ---------- preferences on the server: what a browser takes from the server before the page draws ---------- */
+await import('../src/ui/prefsboot.js');
+const PB = globalThis.__dmfPrefsBoot;
+const fakeLs = o => { const m = new Map(Object.entries(o || {})); return { get length() { return m.size; }, key: i => [...m.keys()][i] ?? null, getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, dump: () => Object.fromEntries(m) }; };
+test('a new browser takes everything from the server, and notes nothing of its own to send', () => {
+  const ls = fakeLs();
+  const did = PB.apply({ version: 4, data: { 'dmforge:theme': 'dark', 'dmforge:settings': '{"palette":"tide"}', 'dmforge:favs:http:Hosted|Ashfall': '["sec:party"]' } }, ls);
+  assert.deepEqual(did.set.sort(), ['dmforge:favs:http:Hosted|Ashfall', 'dmforge:settings', 'dmforge:theme']);
+  assert.equal(ls.getItem('dmforge:theme'), 'dark');
+  assert.equal(ls.getItem('dmforge:prefs:ver'), '4');
+  assert.deepEqual(JSON.parse(ls.getItem('dmforge:prefs:outbox')), { set: {}, remove: [] });
+});
+test('the first time a browser links up, the server wins, but what it replaces is kept aside', () => {
+  const ls = fakeLs({ 'dmforge:theme': 'light', 'dmforge:settings': '{"palette":"fig"}' });
+  PB.apply({ version: 2, data: { 'dmforge:theme': 'dark' } }, ls);
+  assert.equal(ls.getItem('dmforge:theme'), 'dark');
+  assert.deepEqual(JSON.parse(ls.getItem('dmforge:prefs:backup')), { 'dmforge:theme': 'light' });          // can be put back
+  assert.equal(ls.getItem('dmforge:settings'), '{"palette":"fig"}');                                         // not on the server: kept, and queued to go up
+  assert.deepEqual(JSON.parse(ls.getItem('dmforge:prefs:outbox')).set, { 'dmforge:settings': '{"palette":"fig"}' });
+  PB.apply({ version: 3, data: { 'dmforge:theme': 'light' } }, ls);                                           // later visits do not overwrite the backup
+  assert.deepEqual(JSON.parse(ls.getItem('dmforge:prefs:backup')), { 'dmforge:theme': 'light' });
+});
+test('a change this browser has not sent yet is never overwritten by the server\'s older copy', () => {
+  const ls = fakeLs({ 'dmforge:settings': 'mine', 'dmforge:prefs:ver': '3', 'dmforge:prefs:known': '["dmforge:settings"]', 'dmforge:prefs:outbox': JSON.stringify({ set: { 'dmforge:settings': 'mine' }, remove: [] }) });
+  const did = PB.apply({ version: 3, data: { 'dmforge:settings': 'old' } }, ls);
+  assert.equal(ls.getItem('dmforge:settings'), 'mine');
+  assert.deepEqual(did.kept, ['dmforge:settings']);
+  assert.deepEqual(JSON.parse(ls.getItem('dmforge:prefs:outbox')).set, { 'dmforge:settings': 'mine' });      // still waiting to go
+});
+test('a key removed elsewhere is removed here, but only one this browser had from the server', () => {
+  const ls = fakeLs({ 'dmforge:a': '1', 'dmforge:b': '2', 'dmforge:prefs:ver': '1', 'dmforge:prefs:known': '["dmforge:a"]' });
+  const did = PB.apply({ version: 2, data: {} }, ls);
+  assert.deepEqual(did.removed, ['dmforge:a']);
+  assert.equal(ls.getItem('dmforge:a'), null);
+  assert.equal(ls.getItem('dmforge:b'), '2');                                                                // never synced: queued instead
+  assert.deepEqual(did.queued, ['dmforge:b']);
+});
+test('nothing about one device, one moment, or the sync itself is synced', () => {
+  const ls = fakeLs({ 'dmforge:device': 'abc', 'dmforge:seq:Hosted': '9', 'dmforge:combat:v|c': '{}', 'dmforge:timer:v': '1', 'dmforge:ideas-run|v|Ideas/x.md': '{}', 'dmforge:theme': 'dark', 'other': 'x' });
+  const did = PB.apply({ version: 1, data: {} }, ls);
+  assert.deepEqual(did.queued, ['dmforge:theme']);
+  assert.equal(PB.syncable('dmforge:prefs:outbox'), false);
+  assert.equal(PB.syncable('dmforge:' + 'x'.repeat(400)), false);
+  assert.equal(PB.syncable('mapping|x'), false);
+});
+test('the list of things that are not synced matches the settings file\'s own list', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../src/core/settingsbundle.js', import.meta.url), 'utf8');
+  const m = src.match(/const SKIP = \[([^\]]*)\]/);
+  const bundleSkips = [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]);
+  for (const k of bundleSkips) assert.equal(PB.syncable(k + 'x'), false, k + ' would be synced but the settings file leaves it out');
+});
+test('with no preferences from the server (offline, or an old copy of the page) nothing changes', () => {
+  const ls = fakeLs({ 'dmforge:theme': 'light' });
+  assert.deepEqual(PB.apply(null, ls), { set: [], removed: [], queued: [], kept: [] });
+  assert.deepEqual(PB.apply({ version: 'x' }, ls), { set: [], removed: [], queued: [], kept: [] });
+  assert.equal(ls.getItem('dmforge:theme'), 'light');
+  assert.equal(ls.getItem('dmforge:prefs:ver'), null);
+});
+
+test('an old saved copy of the preferences (from before this browser saved more) never deletes or reverts anything', () => {
+  const ls = fakeLs({ 'dmforge:lastcampaign:x': 'Ashfall', 'dmforge:theme': 'dark', 'dmforge:prefs:ver': '5', 'dmforge:prefs:known': '["dmforge:lastcampaign:x","dmforge:theme"]' });
+  const did = PB.apply({ version: 0, data: {} }, ls);                                // the copy the offline page was kept with
+  assert.deepEqual(did, { set: [], removed: [], queued: [], kept: [] });
+  assert.equal(ls.getItem('dmforge:lastcampaign:x'), 'Ashfall');
+  assert.equal(ls.getItem('dmforge:prefs:ver'), '5');
+  PB.apply({ version: 5, data: { 'dmforge:theme': 'dark', 'dmforge:lastcampaign:x': 'Ashfall' } }, ls);   // the same version is fine
+  assert.equal(ls.getItem('dmforge:theme'), 'dark');
+});

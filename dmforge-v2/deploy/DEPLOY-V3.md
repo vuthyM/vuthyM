@@ -216,6 +216,11 @@ release failed to install or the server has stopped looking.
 
 **To pause automatic updates:** `crontab -e` and put a `#` at the start of the update.sh line. **To go back to manual updates:** copy a zip over as before (the git folder is just files).
 
+## Your preferences
+
+Your theme, layout, favourites and the like are saved on the server (Settings, Server shows the state), so a new browser, or one whose data was cleared, opens looking the way you left the last.
+They are in the database, so the nightly copies and the database download include them. If a browser shows the wrong settings: Settings, Server, **Use the server's settings here**.
+
 ## Working with no connection
 
 - Everything you open is saved on the device. Opening the campaign again downloads only the notes that changed. For pictures and files, Settings, Server, **Save everything for offline** fetches the rest before you travel. Opening DM Forge with no server (a train, bad signal at a table) works as long as that

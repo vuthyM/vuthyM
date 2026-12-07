@@ -165,7 +165,7 @@ export function CockpitBar({ search, trail, tools, leave, reload }) {
           )}
         </PopMenu>
         <div class="ck-tools">{tools}</div>
-        <button class="tb-icon ck-menu" id="navSettings" aria-label="Menu" title="Menu: settings, backups, history" onClick={() => set({ dialog: { kind: 'menu' } })}><Icon name="gear" size={18} /><span class="sr">Menu</span>{claudeOn() && <span class="ck-dot" title="Claude on" />}</button>
+        <button class="tb-icon ck-menu" id="navSettings" aria-label="Menu" title="Menu: settings, backups, history" onClick={() => set({ dialog: { kind: 'menu' } })}><Icon name="gear" size={18} /><span class="sr">Menu</span>{claudeOn() && <><span class="sr">Claude on</span><span class="ck-dot" title="Claude on" /></>}</button>
       </div>
       {/* the pages of every mode are always in the page (the ones not in view are hidden), as the Classic sidebar keeps its folded groups, so anything that looks for a page by its id or name finds it */}
       {['plan', 'world', 'library'].map(id => (

@@ -67,3 +67,13 @@ A session is a free-form markdown note, not structured data, and it must stay th
 - Cockpit is laptop-width only for now (>= 1024px); smaller windows show Classic.
 - Layout choice is a setting that is synced to the server like your other preferences, but narrow screens always fall back to Classic, so the phone is never stuck on an unfinished layout.
 - Version numbers: 2.63.0 is the opt-in preview, later steps are minor versions, the default flip is its own release.
+
+## 8. Feedback queue (from the owner's own use; nothing here is built yet)
+
+Released as 2.63.0 (opt-in preview, Classic is still the default). Owner: "looks good".
+
+- **Fight, empty state:** the first Combat screen (no fight yet, "Ready when you are" / Start combat) should be centred in the window, not tucked at the top left. Do this as part of step 4 (Fight).
+- **Party button on the top bar:** pin Party to the top bar and keep it under World as well, with a setting to hide the pinned one. Not yet built.
+- **Tab strip:** owner is fine with leaving it as it is for now.
+- **Log, dice and timer:** go into the floating bar on Run as part of step 5 (as in the concept), keeping the small icons on the top bar.
+- Waiting on more playthrough feedback before building steps 3 to 5.

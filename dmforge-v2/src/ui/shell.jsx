@@ -103,6 +103,16 @@ function LayoutButton() {
   );
 }
 
+/* Table mode is "on" while the Prep layout is showing the session, the Party and the NPCs (what the Table mode button sets up) */
+function tableModeOn(s) {
+  if (s.layout !== 'prep') return false;
+  const idx = getIndex();
+  const pane = p => s.tabs.find(t => t.id === (s.paneActive || [])[p]) || {};
+  const a = pane(0), b = pane(1), c = pane(2);
+  const sess = a.section === 'session' && (!a.selected || (idx.byPath.get(a.selected) || {}).type === 'session');
+  return !!sess && b.section === 'party' && !b.selected && c.section === 'npc' && !c.selected;
+}
+
 /* the View menu: the things you reach for now and then (cheat sheet, snapshot, how the window is divided, light or dark) in one place instead of four icons */
 function ViewMenu() {
   const s = useApp();
@@ -112,6 +122,7 @@ function ViewMenu() {
   const info = claudeOn() ? snapshotInfo() : null;
   const worth = !!(info && info.cmp && info.cmp.worth);
   const layouts = Object.keys(LAYOUTS);
+  const tableOn = tableModeOn(s);
   return (
     <PopMenu id="viewMenu" icon="layout" text="View" btnClass="btn btn-ghost btn-sm tb-view" title="Cheat sheet, layout and light or dark">
       {({ close }) => (
@@ -120,8 +131,8 @@ function ViewMenu() {
           {claudeOn() && !s.job && <button class={'pop-item' + (worth ? ' worth' : '')} id="snapBtn" role="menuitem" title={info ? describeSnapshot(info.snap, info.cmp) + (worth ? '. Worth refreshing.' : '') + ' Click to refresh it.' : 'No snapshot yet. Click to make one.'} onClick={() => { close(); set({ dialog: { kind: 'snapshot' } }); }}><Icon name="wand" size={16} />Snapshot of the campaign…{worth && <span class="snap-dot" aria-hidden="true" />}<span class="pop-hint">{worth ? 'worth refreshing' : info ? 'up to date' : 'not made yet'}</span></button>}
           <div class="pop-sep" />
           <div class="pop-label">Layout{narrow ? ' (needs a wider window)' : ''}</div>
-          {layouts.map(k => <button key={k} class={'pop-item' + (s.layout === k ? ' on' : '')} role="menuitemradio" aria-checked={s.layout === k} id={'viewLayout-' + k} disabled={narrow} onClick={() => { close(); setLayout(k); }}><span class="pop-check">{s.layout === k ? '✓' : ''}</span>{LAYOUTS[k].label}</button>)}
-          <button class="pop-item" id="viewTable" role="menuitem" disabled={narrow} onClick={() => { close(); tableMode(); }}><span class="pop-check" />Table mode<span class="pop-hint">session, party, NPCs</span></button>
+          {layouts.map(k => <button key={k} class={'pop-item' + (s.layout === k && !tableOn ? ' on' : '')} role="menuitemradio" aria-checked={s.layout === k && !tableOn} id={'viewLayout-' + k} disabled={narrow} onClick={() => { close(); setLayout(k); }}><span class="pop-check">{s.layout === k && !tableOn ? '✓' : ''}</span>{LAYOUTS[k].label}</button>)}
+          <button class={'pop-item' + (tableOn ? ' on' : '')} id="viewTable" role="menuitemcheckbox" aria-checked={tableOn} disabled={narrow} onClick={() => { close(); tableMode(); }}><span class="pop-check">{tableOn ? '✓' : ''}</span>Table mode<span class="pop-hint">session, party, NPCs</span></button>
           <div class="pop-sep" />
           <div class="pop-label">Colours</div>
           {[['auto', 'Follow my Mac'], ['light', 'Light'], ['dark', 'Dark']].map(([k, label]) => <button key={k} class={'pop-item' + (s.theme === k ? ' on' : '')} role="menuitemradio" aria-checked={s.theme === k} id={'viewTheme-' + k} onClick={() => { close(); setTheme(k); }}><span class="pop-check">{s.theme === k ? '✓' : ''}</span>{label}</button>)}

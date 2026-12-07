@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { S, set, useApp, getIndex } from './store.js';
-import { setSection, goto, openTab, wantsNewTab, claudeOn, isFav, toggleFav, moveFav, updateSetting, currentSessionPath } from './actions.js';
+import { setSection, goto, openTab, wantsNewTab, claudeOn, isFav, toggleFav, moveFav, updateSetting, currentSessionPath, setCurrentSession, setSessionMode } from './actions.js';
 import { openLibrary } from './libraryactions.js';
 import { openWorkshop } from './ideasactions.js';
 import { Icon } from './icons.jsx';
@@ -90,7 +90,7 @@ export function CockpitBar({ search, trail, tools, leave, reload }) {
   const goMode = (id, e) => {
     if (id === 'today') return setSection('overview');
     if (id === 'fight') return setSection('combat');
-    if (id === 'run') { if (live) goto(live.path, { newTab: wantsNewTab(e) }); return; }
+    if (id === 'run') { if (live) { setSessionMode(live.path, 'run'); goto(live.path, { newTab: wantsNewTab(e) }); } return; }
     const list = pages[id] || [];
     const remembered = list.find(i => i.key === last[id]);
     const first = id === 'library' ? (list.find(i => i.key === 'rules') || list[0]) : list[0];
@@ -127,6 +127,32 @@ export function CockpitBar({ search, trail, tools, leave, reload }) {
   };
   const favs = s.favs.map(metaFor).filter(Boolean);
   const camp = s.campaign;
+  const sessions = (idx.byType.session || []).slice(0, 7);
+  const short = n => n.name.replace(/^\d{4}-\d{2}-\d{2}\s+/, '');
+  const PAGE_NAME = { history: 'What has changed', settings: 'Settings', cheatsheet: 'Cheat sheet' };
+  const ctxRow = () => {
+    if (mode === 'today') {
+      const next = (idx.byType.session || [])[0];
+      return (<>
+        <span class="ck-ctx-t">{next ? <>Next up <strong>{short(next)}</strong></> : <>No session yet</>}</span>
+        {next && <button class="ck-tab" id="ckOpenNext" onClick={e => goto(next.path, { newTab: wantsNewTab(e) })}><Icon name="book" size={15} /><span>Open session</span></button>}
+        <button class="ck-tab" id="ckNewSession" onClick={() => set({ dialog: { kind: 'newSession' } })}><Icon name="plus" size={15} /><span>New session</span></button>
+      </>);
+    }
+    if (mode === 'run') {
+      return (<>
+        <nav class="ck-sub" aria-label="Sessions">
+          {sessions.map(n => { const on = n.path === sp; return <button key={n.path} class={'ck-tab' + (on ? ' on' : '')} data-runsession={n.path} aria-current={on && s.selected === n.path ? 'page' : undefined} title={n.name} onClick={e => { setCurrentSession(n.path); goto(n.path, { newTab: wantsNewTab(e) }); }}><Icon name="book" size={15} /><span>{short(n)}</span></button>; })}
+        </nav>
+        <button class="ck-tab ck-manage" id="ckAllSessions" onClick={() => setSection('session')}><Icon name="lines" size={14} /><span>All sessions</span></button>
+      </>);
+    }
+    if (mode === 'fight') {
+      const c = s.combat, cur = c && c.combatants[c.turn];
+      return (<span class="ck-ctx-t" id="ckFightLine">{c ? <>Round <strong>{c.round}</strong>{cur ? <> · <strong>{cur.name}</strong>’s turn</> : null} · {c.combatants.length} in the fight</> : 'No fight in progress'}</span>);
+    }
+    return <span class="ck-ctx-t">{PAGE_NAME[s.section] || ''}</span>;
+  };
 
   return (
     <header class="ck-top">
@@ -147,6 +173,7 @@ export function CockpitBar({ search, trail, tools, leave, reload }) {
           )}
         </div>
         <nav class="ck-modes" aria-label="Modes">{MODES.map(modeBtn)}</nav>
+        {s.settings.ckParty !== false && <button class={'ck-party' + (s.section === 'party' && !onAsset && !s.selected ? ' on' : '')} id="ckPartyBtn" title="Party: who is here, their numbers, the encounter budget" aria-current={s.section === 'party' && !onAsset ? 'page' : undefined} onClick={e => (wantsNewTab(e) ? openTab({ section: 'party' }) : setSection('party'))}><Icon name="party" size={17} /><span>Party</span></button>}
         {trail}
         {search}
         <PopMenu id="ckFavsMenu" icon="star" title="Favourites" btnClass="tb-icon ck-favs-btn">
@@ -185,6 +212,10 @@ export function CockpitBar({ search, trail, tools, leave, reload }) {
           {id === 'world' && <button class="ck-tab ck-manage" id="manageCats" onClick={() => set({ dialog: { kind: 'categories' } })}><Icon name="plus" size={14} /><span>Categories</span></button>}
         </div>
       ))}
+      {/* Today, Run and Fight have no list of pages, but the row stays (same height) so the page does not jump when you change mode */}
+      <div class="ck-sub-row ck-ctx" data-mode={mode || 'none'} hidden={['plan', 'world', 'library'].includes(mode)}>
+        {ctxRow()}
+      </div>
     </header>
   );
 }

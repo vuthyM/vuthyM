@@ -129,6 +129,10 @@ function useItems() {
     <Row key="shell" id="shell" title="Interface" desc="Classic has the sidebar. Cockpit (preview) puts Today, Plan, Run, Fight, World and Library along the top. Cockpit needs a window at least 1024 pixels wide; narrower windows always show Classic. Your notes are the same in both.">
       <Seg name="shell" label="Interface" value={st.shell === 'cockpit' ? 'cockpit' : 'classic'} onChange={v => updateSetting('shell', v)} options={[{ v: 'classic', label: 'Classic', id: 'setShellClassic' }, { v: 'cockpit', label: 'Cockpit (preview)', id: 'setShellCockpit' }]} />
     </Row>));
+  if (st.shell === 'cockpit') add('appearance', 'ckparty', 'Party button on the top bar', 'party button top bar cockpit pin', (
+    <Row key="ckparty" id="ckparty" title="Party button on the top bar" desc="Cockpit only. Party is always in World too; this puts it one click away at the table.">
+      <Seg name="ckParty" label="Party button on the top bar" value={st.ckParty === false ? 'off' : 'on'} onChange={v => updateSetting('ckParty', v === 'on')} options={[{ v: 'on', label: 'Show', id: 'setCkPartyOn' }, { v: 'off', label: 'Hide', id: 'setCkPartyOff' }]} />
+    </Row>));
   add('appearance', 'palette', 'Colour theme', 'palette colour color theme dark light night day tide fig olive classic navy plum rust rose brown gold', (
     <Row key="palette" id="palette" title="Colour theme" desc="The colours of the whole app, in a dark and a light version that follow the setting above." stack>
       <div id="paletteGroup" class="palette-row" role="radiogroup" aria-label="Colour theme">

@@ -205,3 +205,23 @@
   .ck-dock{bottom:82px}
   .ck .main{padding-bottom:80px}
 }
+
+/* Party: the party and the spotlight on the left, the encounter budget beside them */
+.ck-party-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.ck-pg-l,.ck-pg-r{min-width:0}
+.ck-pg-l>.card,.ck-pg-r>.card{margin-bottom:16px !important}
+@media (max-width:1250px){.ck-party-grid{grid-template-columns:minmax(0,1fr)}}
+/* Secrets: the add form is one compact block, the secrets sit in two columns */
+.ck #secAddForm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px}
+.ck #secAddForm .row-actions{grid-column:1/-1}
+.ck-sec-groups{columns:2;column-gap:16px}
+.ck-sec-groups>.card{break-inside:avoid;margin-bottom:16px !important}
+@media (max-width:1100px){.ck-sec-groups{columns:1}.ck #secAddForm{grid-template-columns:minmax(0,1fr)}}
+/* every page: the same page title and spacing */
+.ck .page-head{margin-bottom:18px}
+.ck .page-head h2{font-size:30px;line-height:1.1}
+.ck .card{border-radius:16px}
+.ck .list-item{border-radius:13px}
+.ck .list-item[aria-current="true"],.ck .list-item[aria-current="page"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.ck-pg-r #encounterCard td:not(:first-child){white-space:nowrap}
+.ck-pg-r #encounterCard td:not(:first-child) .btn{margin-left:4px}

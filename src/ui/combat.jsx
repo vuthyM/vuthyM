@@ -6,6 +6,7 @@ import { absentOf } from '../core/party.js';
 import * as C from '../core/combat.js';
 import { fieldDefs, getField } from '../core/schema.js';
 import { Empty, Modal } from './common.jsx';
+import { useCockpit } from './cockpit.jsx';
 
 const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const isNumeric = v => v !== '' && v !== '-' && v !== '+' && Number.isFinite(Number(v));
@@ -81,6 +82,7 @@ function CombatRow({ c, active, typed, mode }) {
   const [amt, setAmt] = useState('');
   const [draft, setDraft] = useState(null);
   const [open, setOpen] = useState(false);
+  const ck = useCockpit();
   const st = S.combat;
   const expanded = mode === 'all' || active || open;
   const pct = c.maxHp ? Math.max(0, Math.min(100, Math.round((c.hp / c.maxHp) * 100))) : 0;
@@ -130,6 +132,11 @@ function CombatRow({ c, active, typed, mode }) {
             onKeyDown={e => { if (e.key === 'Enter') apply(C.damage); }} />
           <button class="btn btn-sm btn-danger" onClick={() => apply(C.damage)}>Damage</button>
           <button class="btn btn-sm" onClick={() => apply(C.heal)}>Heal</button>
+          {ck && expanded && (
+            <span class="ck-quick" role="group" aria-label={'Quick hit point changes for ' + c.name}>
+              {[-10, -5, -1, 1, 5, 10].map(n => <button key={n} class={'ck-q ' + (n < 0 ? 'dmg' : 'heal')} data-q={n} aria-label={(n < 0 ? 'Damage ' : 'Heal ') + Math.abs(n)} onClick={() => { (n < 0 ? C.damage : C.heal)(st, c.id, Math.abs(n)); saveCombat(); }}>{n > 0 ? '+' + n : '−' + Math.abs(n)}</button>)}
+            </span>
+          )}
         </div>
         {C.deathState(c) && <DeathSaves c={c} st={st} />}
         {expanded && (
@@ -415,9 +422,25 @@ function EmptyCombat({ start }) {
   );
 }
 
+/* Cockpit: the order of play as a row of tokens, the one whose turn it is lit; a token takes you to that creature's row */
+const initials = name => { const w = name.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean); const num = /^\d+$/.test(w[w.length - 1] || '') ? w.pop() : ''; return (w.slice(0, 2).map(x => x[0]).join('') + num).toUpperCase(); };
+function TurnStrip({ st }) {
+  const go = id => { const el = document.querySelector('[data-cid="' + id + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); };
+  return (
+    <div class="ck-strip" id="turnStrip" role="list" aria-label="Order of play">
+      {st.combatants.map((c, i) => (
+        <button key={c.id} role="listitem" class={'ck-tok' + (i === st.turn ? ' cur' : '') + (c.pc ? '' : ' foe') + (C.isDown(c) ? ' down' : '')} data-tok={c.id} aria-current={i === st.turn ? 'true' : undefined} title={c.name + ', initiative ' + c.init} onClick={() => go(c.id)}>
+          <span class="ini">{c.init}</span><span class="av">{initials(c.name)}</span><b>{c.name.length > 11 ? c.name.slice(0, 10) + '…' : c.name}</b><small>{c.hp}/{c.maxHp}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function CombatPage() {
   const s = useApp();
   const st = s.combat;
+  const ck = useCockpit();
   const start = () => { S.combat = C.newCombat(); saveCombat(); };
   if (!st) return <EmptyCombat start={start} />;
   const cur = st.combatants[st.turn];
@@ -433,6 +456,7 @@ export function CombatPage() {
           <button class="btn" id="endCombat" onClick={() => set({ dialog: { kind: 'endCombat' } })}>End combat…</button>
         </div>
       </div>
+      {ck && st.combatants.length > 0 && <TurnStrip st={st} />}
       <div class="combat-grid">
         <div>
           {st.combatants.length > 1 && <div class="c-listbar"><button class="btn btn-sm btn-ghost" id="combatRowsToggle" title={rowsMode() === 'all' ? 'Show only the current turn in full; the other rows open with their chevron' : 'Show every control on every row'} onClick={() => setRowsMode(rowsMode() === 'all' ? 'focus' : 'all')}>{rowsMode() === 'all' ? 'Focus on the current turn' : 'Show all details'}</button></div>}

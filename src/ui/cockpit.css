@@ -1,8 +1,8 @@
 /* The Cockpit layout (Settings, Interface). Everything here is scoped under .ck, so the Classic layout is not touched.
    Colours come from the chosen colour theme (palettes.css); nothing in this file picks a colour of its own. */
-.app.ck{display:block;--ck-on-bg:var(--fg);--ck-on-fg:var(--bg)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .app.ck{--ck-on-bg:var(--accent);--ck-on-fg:var(--accent-fg)}}
-:root[data-theme="dark"] .app.ck{--ck-on-bg:var(--accent);--ck-on-fg:var(--accent-fg)}
+.app.ck{display:block;--ck-on-bg:var(--fg);--ck-on-fg:var(--bg);--ck-hero-bg:var(--fg);--ck-hero-fg:var(--bg)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .app.ck{--ck-on-bg:var(--accent);--ck-on-fg:var(--accent-fg);--ck-hero-bg:var(--surface-2);--ck-hero-fg:var(--fg)}}
+:root[data-theme="dark"] .app.ck{--ck-on-bg:var(--accent);--ck-on-fg:var(--accent-fg);--ck-hero-bg:var(--surface-2);--ck-hero-fg:var(--fg)}
 .ck .main{min-height:100vh}
 .ck .chrome{background:var(--surface);border-bottom:1px solid var(--border)}
 .ck-top{display:block}
@@ -16,7 +16,7 @@
 .ck-camp-text .path{font-size:11.5px;color:var(--fg-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ck-camp-pop{position:absolute;top:calc(100% + 6px);left:0;min-width:250px;z-index:60}
 .ck-modes{display:flex;flex:none;gap:2px;margin:0 auto;padding:3px;background:var(--bg);border:1px solid var(--border);border-radius:13px}
-.ck-mode{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--fg-muted);font:inherit;font-weight:600;font-size:14.5px;padding:8px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.ck-mode{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--fg-muted);font:inherit;font-weight:600;font-size:14.5px;padding:8px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
 .ck-mode svg{display:none}
 .ck-mode:hover:not(:disabled):not(.on){background:var(--surface-2);color:var(--fg)}
 .ck-mode.on{background:var(--ck-on-bg);color:var(--ck-on-fg)}
@@ -44,7 +44,9 @@
 .ck-fav-x.nav-unpin svg{transform:none}
 /* the pages inside Plan, World and Library */
 .ck-sub-row[hidden]{display:none}
-.ck-sub-row{display:flex;align-items:center;gap:8px;padding:0 20px 8px;overflow-x:auto}
+.ck-sub-row{display:flex;align-items:center;gap:8px;padding:0 20px 8px;min-height:50px;box-sizing:border-box;overflow-x:auto}
+.ck-ctx-t{color:var(--fg-muted);font-size:14px;padding:6px 4px;white-space:nowrap}.ck-ctx-t strong{color:var(--fg)}
+.ck-ctx .ck-tab{border-color:var(--border)}
 .ck-sub{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
 .ck-tab{position:relative;display:inline-flex;align-items:center;gap:7px;flex:none;border:1px solid transparent;background:transparent;color:var(--fg-muted);font:inherit;font-weight:600;font-size:14px;padding:6px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
 .ck-tab:hover{background:var(--surface-2);color:var(--fg)}
@@ -67,3 +69,82 @@
 .ck .map-scroll{max-height:calc(100vh - 250px - var(--ck-x))}
 .ck .combat-side{max-height:calc(100vh - 120px - var(--ck-x));max-height:calc(100dvh - 120px - var(--ck-x))}
 .ck .timerbox{top:calc(var(--chrome-h,62px) + 16px);max-height:calc(100vh - 100px - var(--ck-x))}
+
+/* the Party button next to the modes */
+.ck-party{display:inline-flex;flex:none;align-items:center;gap:7px;border:1px solid var(--border);background:var(--bg);color:var(--fg-muted);font:inherit;font-weight:600;font-size:14.5px;padding:8px 13px;border-radius:12px;cursor:pointer}
+.ck-party:hover{background:var(--surface-2);color:var(--fg)}
+.ck-party.on{background:var(--ck-on-bg);color:var(--ck-on-fg);border-color:transparent}
+@media (max-width:1300px){.ck-party span{display:none}.ck-party{padding:8px 10px}}
+/* the first Combat screen sits in the middle of the window */
+.ck .page-head:has(+ #combatEmpty){justify-content:center;text-align:center;margin-top:7vh}
+.ck #combatEmpty{margin:0 auto;max-width:560px;text-align:center}
+.ck .combat-lined{justify-content:center}
+@media (max-width:1100px){.ck-party{display:none}}
+[data-fg][hidden]{display:none}
+
+/* Today */
+.ck-today{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
+.ck-today-l{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ck-today .card,.ck-today .tidyups{margin-bottom:0 !important}
+.ck-today .overview-head{margin:0;padding:26px 28px;border-radius:18px;background:var(--ck-hero-bg);color:var(--ck-hero-fg);align-items:flex-end;border:1px solid var(--border)}
+.ck-today .overview-head h2{font-size:34px;line-height:1.1;color:inherit}
+.ck-today .overview-head .muted{color:inherit;opacity:.78;font-size:15px;margin-top:6px}
+.ck-today .overview-head .btn:not(.btn-primary){background:transparent;color:inherit;border-color:color-mix(in srgb,currentColor 35%,transparent)}
+.ck-today .overview-head .btn-primary{padding:11px 22px;font-size:15px}
+.ck-today .ov-grid{grid-template-columns:minmax(0,1fr)}
+.ck-today-r .fg-card{position:static}
+.ck-today-r .fg-cols{display:block}
+.ck-today-r .fg-cols>[data-fg]{padding:12px 0 6px;border-top:1px solid var(--border)}
+.ck-today-r .fg-cols>[data-fg]:first-child{border-top:0}
+.ck-chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.ck-chip{border:1px solid var(--border);background:var(--bg);color:var(--fg-muted);font:inherit;font-weight:600;font-size:13px;border-radius:99px;padding:3px 12px;cursor:pointer}
+.ck-chip:hover{color:var(--fg)}
+.ck-chip.on{background:var(--ck-on-bg);color:var(--ck-on-fg);border-color:transparent}
+.ck-ps-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ck-ps-head h3{margin:0}
+.ck-ps-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.ck-ps-pc{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--border);background:var(--bg);border-radius:12px;padding:10px 12px;color:inherit;font:inherit;cursor:pointer}
+.ck-ps-pc:hover{background:var(--surface-2)}
+@media (max-width:1180px){.ck-today{grid-template-columns:minmax(0,1fr)}}
+
+/* Fight */
+.ck-strip{display:flex;gap:10px;overflow-x:auto;padding:10px 4px 14px;margin:0 -4px 6px}
+.ck-tok{position:relative;flex:none;width:92px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px 8px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font:inherit;cursor:pointer}
+.ck-tok .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--fg);color:var(--bg);margin-bottom:3px}
+.ck-tok.foe .av{background:var(--danger);color:#fff}
+.ck-tok b{font-size:13px;font-weight:600;max-width:100%;white-space:nowrap}
+.ck-tok small{color:var(--fg-muted);font-size:12px}
+.ck-tok .ini{position:absolute;top:-8px;left:-6px;background:var(--fg);color:var(--bg);border-radius:8px;font-size:11px;font-weight:700;padding:0 6px;line-height:18px}
+.ck-tok.cur{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent);transform:translateY(-3px)}
+.ck-tok.down{opacity:.5}
+.ck .c-row{border-radius:14px}
+.ck .c-row.turn{background:var(--surface);box-shadow:0 0 0 1px var(--accent) inset,0 10px 26px -18px var(--accent)}
+.ck .c-row.turn .c-hp .mono{font-family:var(--font-display);font-size:30px;font-weight:600;line-height:1}
+.ck .c-row.turn .hpbar{flex:1 1 200px;height:10px;border-radius:6px}
+.ck-quick{display:flex;gap:6px;flex-basis:100%;margin-top:4px}
+.ck-q{flex:1;padding:11px 0;border-radius:11px;border:1px solid var(--border);background:var(--bg);font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.ck-q.dmg{color:var(--danger)}.ck-q.heal{color:var(--good)}
+.ck-q:hover{background:var(--surface-2)}
+.ck .combat-bar #nextTurn{padding:11px 26px;font-size:16px}
+
+/* Run */
+.ck-run{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.ck-run:has(.ck-run-l){grid-template-columns:230px minmax(0,1fr) 340px}
+.ck-run-c{min-width:0}
+.ck-run-l,.ck-run-r{position:sticky;top:0;align-self:start;max-height:calc(100vh - var(--chrome-h,62px) - 120px);overflow-y:auto}
+.ck-run-l{display:flex;flex-direction:column;gap:8px}
+.ck-scene{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface);cursor:pointer}
+.ck-scene input{flex:none;width:18px;height:18px;margin:2px 0 0;padding:0}
+.ck-scene>span{flex:1;min-width:0;text-align:left}
+.ck-scene small{display:block;color:var(--fg-muted)}
+.ck-scene.now{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.ck-scene.done{opacity:.55}.ck-scene.done .ck-scene-n{text-decoration:line-through}
+.ck-run-r .live{margin:0}
+.ck-run-r .live-grid{grid-template-columns:minmax(0,1fr)}
+.ck-run-r .live-head .small{display:none}
+.ck-golive h3{margin:0 0 6px}
+.ck-dock{grid-column:1/-1;position:sticky;bottom:14px;z-index:6;justify-self:center;display:flex;gap:4px;padding:6px;border-radius:16px;background:var(--fg);box-shadow:0 14px 34px -10px rgba(0,0,0,.45)}
+.ck-dock button{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--bg);font:inherit;font-weight:600;padding:10px 16px;border-radius:11px;cursor:pointer}
+.ck-dock button:hover,.ck-dock button.on{background:color-mix(in srgb,var(--bg) 20%,transparent)}
+.ck-dock button.hot{background:var(--accent);color:var(--accent-fg)}
+@media (max-width:1280px){.ck-run:has(.ck-run-l){grid-template-columns:minmax(0,1fr) 320px}.ck-run-l{display:none}}

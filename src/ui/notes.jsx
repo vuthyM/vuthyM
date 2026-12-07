@@ -1,8 +1,10 @@
+import { useCockpit } from './cockpit.jsx';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { PopMenu } from './popmenu.jsx';
 import { Icon } from './icons.jsx';
 import { S, set, useApp, getIndex, toast, registerDraft } from './store.js';
-import { goto, navTo, openTab, openAssetTab, wantsNewTab, sectionForType, setSection, saveNoteEdit, obsidianUrl, deleteNote, discardChange, startPush, reformatNote, undoReformat, dismissReformat, approveLinks, addLinks, askClaude, claudeOn, jumpToLine, clearLeftOff, declineLink, declinedLinks, openGraph, unlinkInNote } from './actions.js';
+import { goto, navTo, openTab, openAssetTab, wantsNewTab, sectionForType, setSection, saveNoteEdit, obsidianUrl, deleteNote, discardChange, startPush, reformatNote, undoReformat, dismissReformat, approveLinks, addLinks, askClaude, claudeOn, jumpToLine, clearLeftOff, declineLink, declinedLinks, openGraph, unlinkInNote, currentSessionPath } from './actions.js';
+import { partyRows, absentOf } from '../core/party.js';
 import { bodyLinks, groupForLinking } from '../core/linkedit.js';
 import { editorContextMenu } from './notemenu.js';
 import { insertAt } from '../core/sessiontemplates.js';
@@ -29,10 +31,10 @@ import { ListTools, BulkBar, loadView, saveView } from './listtools.jsx';
 import { facetFor, filterByFacet, sortNotes } from '../core/listview.js';
 import { seedersOf, seededThreads, seederFacet, filterBySeeder } from '../core/seeds.js';
 import { placesOf, textPlaces, threadsAt, appearsFacet, filterByPlace, groupByPlace } from '../core/appears.js';
-import { movePlace, duplicateNote, toggleLive, setNoteProp, sessionMode, setSessionMode, SESSION_MODES } from './actions.js';
+import { movePlace, duplicateNote, toggleLive, setNoteProp, sessionMode, setSessionMode, SESSION_MODES, tickTask, setDiceOpen, timerOpen, setLogOpen } from './actions.js';
+import { parseScenes } from '../core/scenes.js';
 import { locationTree, canMoveInto } from '../core/locations.js';
 import { startTour, tourSeen, lastSessionInfo, importLastSession, isFav, toggleFav, timerToggle, timerElapsed } from './actions.js';
-import { parseScenes } from '../core/scenes.js';
 import { parseLog } from '../core/sessionlog.js';
 import { splitFrontmatter as splitFm } from '../core/frontmatter.js';
 
@@ -482,6 +484,46 @@ function CastFold({ note, idx }) {
   );
 }
 
+/* Cockpit, Run: the scenes you planned (the "## Scenes" tasks, tick them as you go) beside the note, the live tools on the right, and a bar
+   of what you reach for at the table. Nothing here is new data: it is the same note, the same live panel, the same dice, timer and log. */
+function RunDeck({ note, card, live }) {
+  const s = useApp();
+  const scenes = parseScenes(note.body || '');
+  const cur = scenes.find(x => !x.done);
+  const goFight = () => set({ section: 'combat', combatTarget: note.path, selected: null });
+  return (
+    <div class="ck-run" id="runDeck">
+      {scenes.length > 0 && (
+        <aside class="ck-run-l" id="runOrder" aria-label="Run order">
+          <div class="lbl">Run order · {scenes.filter(x => x.done).length} of {scenes.length}</div>
+          {scenes.map((sc, i) => (
+            <label key={sc.raw + i} class={'ck-scene' + (sc.done ? ' done' : sc === cur ? ' now' : '')} data-scene={i}>
+              <input type="checkbox" checked={sc.done} aria-label={'Scene done: ' + sc.name} onChange={() => tickTask(note.path, sc.raw)} />
+              <span><span class="ck-scene-n">{sc.name}</span>{sc.est ? <small>{sc.est} min</small> : null}</span>
+            </label>
+          ))}
+        </aside>
+      )}
+      <div class="ck-run-c">{card}</div>
+      <aside class="ck-run-r" id="runTools" aria-label="Live tools">
+        {live ? <LivePanel note={note} /> : (
+          <div class="card ck-golive">
+            <h3>Live tools</h3>
+            <p class="muted small">Must-happen items, clocks, secrets to reveal, open threads and the session log, all in one place while you play.</p>
+            <button class="btn btn-primary" id="liveBtn2" onClick={() => toggleLive(note.path)}>Go live</button>
+          </div>
+        )}
+      </aside>
+      <div class="ck-dock" id="runDock" role="toolbar" aria-label="Table tools">
+        <button class={s.diceOpen ? 'on' : ''} id="dockDice" aria-pressed={!!s.diceOpen} onClick={() => setDiceOpen(!s.diceOpen)}><Icon name="dice" size={17} />Roll</button>
+        <button class={s.timer.open ? 'on' : ''} id="dockTimer" aria-pressed={!!s.timer.open} onClick={() => timerOpen(!s.timer.open)}><Icon name="timer" size={17} />Timer</button>
+        <button class={s.logOpen ? 'on' : ''} id="dockLog" aria-pressed={!!s.logOpen} onClick={() => setLogOpen(!s.logOpen)}><Icon name="pencil" size={17} />Log</button>
+        <button class="hot" id="dockFight" onClick={goFight}><Icon name="swords" size={17} />Start fight</button>
+      </div>
+    </div>
+  );
+}
+
 /* A session note, laid out for what you are doing: Prep, Run or Wrap up. The note comes first; the cast, properties, outline and links are folded under Details. */
 function SessionPage({ note, idx }) {
   const s = useApp();
@@ -490,7 +532,9 @@ function SessionPage({ note, idx }) {
   const back = idx.backlinks.get(note.path) || [];
   const del = () => set({ dialog: { kind: 'confirm', title: 'Delete “' + note.name + '”?', body: 'It is removed from the app now and moved to the vault’s .trash folder when you push. Until then you can undo it from Pending changes.', confirmLabel: 'Delete', danger: true, onConfirm: () => { deleteNote(note.path); toast('Deleted ' + note.name + '. Push changes to move it to the trash.'); } } });
   const sub = [note.sdate, note.snum != null ? 'Session ' + note.snum : ''].filter(Boolean).join(' · ');
-  return (
+  const ck = useCockpit();
+  const deck = ck && mode === 'run';          // the Cockpit's Run: the run order on the left, the live tools on the right, a bar of tools at the bottom
+  const card = (
     <div class="card session-page" data-mode={mode}>
       {note.pending && (
         <div class="unpushed-bar">
@@ -526,7 +570,7 @@ function SessionPage({ note, idx }) {
           <button class="btn btn-primary" id="closeoutBtn" title="After the session: a recap for you, thread and NPC updates, and what to carry to next time" onClick={() => set({ dialog: { kind: 'closeout', path: note.path } })}>Close out…</button>
         </>}
       </div>
-      {mode === 'run' && live && <LivePanel note={note} />}
+      {mode === 'run' && live && !deck && <LivePanel note={note} />}
       {mode === 'wrap' && <TidyStrip path={note.path} />}
       {mode === 'wrap' && <UnrunStrip note={note} />}
       <ReformatBar note={note} />
@@ -554,6 +598,8 @@ function SessionPage({ note, idx }) {
       {note.body.trim() ? <EditableBody note={note} idx={idx} rev={s.dataRev} fallback={<Markdown body={viewBody(note)} index={idx} rev={s.dataRev} ctx={note.path} />} jump={s.jump} /> : <p class="muted">This note has no text yet. Choose Edit to add some.</p>}
     </div>
   );
+  if (!deck) return card;
+  return <RunDeck note={note} card={card} live={live} />;
 }
 
 export function NoteView({ note }) {
@@ -725,8 +771,8 @@ export function Overview() {
     ? [date, played ? 'played, so the next one is yours to start' : scenes.length ? scenes.length + ' scene' + (scenes.length === 1 ? '' : 's') + (mins ? ', about ' + mins + ' minutes' : '') : 'no scenes planned yet'].filter(Boolean).join(' · ')
     : 'Make your first session to see what is next.';
   const running = s.timer.run || timerElapsed(s.timer) > 0;
-  return (
-    <>
+  const ck = useCockpit();
+  const head = (
       <div class="page-head overview-head">
         <div>
           <h2 aria-level="1" id="overviewTitle">{latest ? (played ? 'Last played: ' : 'Next: ') + latest.name : s.campaign.name}</h2>
@@ -750,7 +796,8 @@ export function Overview() {
           )}
         </div>
       </div>
-      <StartCard />
+  );
+  const tidy = (
       <div class="tidyups">
       {pend.length > 0 && (
         <div class="unpushed-bar">
@@ -760,7 +807,8 @@ export function Overview() {
       )}
       <UnplacedNudge />
       </div>
-      <ForgettingCard />
+  );
+  const grid = (
       <div class="ov-grid">
         <div class="card">
           <h3 style="margin-bottom:12px">Active plot threads</h3>
@@ -773,7 +821,50 @@ export function Overview() {
           </details>
         )}
       </div>
+  );
+  if (ck) {
+    /* the Cockpit's Today: what is next and the little jobs on the left, "What am I forgetting?" down the right */
+    return (
+      <div class="ck-today">
+        <div class="ck-today-l">
+          {head}
+          <StartCard />
+          <PartyStrip />
+          {tidy}
+          {grid}
+        </div>
+        <div class="ck-today-r"><ForgettingCard /></div>
+      </div>
+    );
+  }
+  return (
+    <>
+      {head}
+      <StartCard />
+      {tidy}
+      <ForgettingCard />
+      {grid}
     </>
+  );
+}
+
+/* a line for each player who is here: level, hit points and armour class (Cockpit's Today) */
+function PartyStrip() {
+  const s = useApp();
+  const idx = getIndex();
+  const session = idx.byPath.get(currentSessionPath());
+  const rows = partyRows(idx, absentOf(session ? session.fm : {})).filter(r => r.here);
+  if (!rows.length) return null;
+  return (
+    <div class="card ck-party-strip" id="partyStrip">
+      <div class="ck-ps-head"><h3>The party</h3><button class="btn btn-sm btn-ghost" id="partyStripOpen" onClick={() => setSection('party')}>Open Party</button></div>
+      <div class="ck-ps-row">{rows.map(r => (
+        <button key={r.path} class="ck-ps-pc" data-pc={r.name} onClick={e => navTo(r.path, e)}>
+          <strong>{r.name}</strong>
+          <span class="small muted">{[r.level != null ? 'L' + r.level : '', r.hp != null ? r.hp + ' HP' : '', r.ac != null ? 'AC ' + r.ac : ''].filter(Boolean).join(' · ')}</span>
+        </button>
+      ))}</div>
+    </div>
   );
 }
 

@@ -930,7 +930,7 @@ export function initTheme() {
 /* The colours fade over THEME_MS. The fading itself is plain CSS (registered colour variables on the root, see
    styles.css), so the page stays live and nothing is snapshotted. The only thing to do here is keep the graph
    canvas repainting while it runs, because it reads its colours from those variables. */
-const THEME_MS = 3000;
+const THEME_MS = 1000;
 let fadeUntil = 0;
 function followFade() {
   const g = window.__dmfGraph;
@@ -1028,6 +1028,7 @@ function cleanSettings(o) {
   if (o && [5, 10, 20, 30].includes(o.autoPushMins)) out.autoPushMins = o.autoPushMins;
   if (o && [15, 30, 60].includes(o.ideasSaveSecs)) out.ideasSaveSecs = o.ideasSaveSecs;
   if (o && (o.shell === 'classic' || o.shell === 'cockpit')) out.shell = o.shell;
+  if (o && typeof o.ckParty === 'boolean') out.ckParty = o.ckParty;
   if (o && Array.isArray(o.recentGens)) out.recentGens = [...new Set(o.recentGens.filter(x => typeof x === 'string' && x.length < 40))].slice(0, 6);
   return out;
 }

@@ -22,7 +22,7 @@
 @property --c-danger{syntax:"<color>";inherits:true;initial-value:#a1392f}
 @property --c-story{syntax:"<color>";inherits:true;initial-value:#64782c}
 :root{
-  --theme-ms:.3s; --theme-ease:ease-in-out;
+  --theme-ms:.9s; --theme-ease:ease-in-out;
   transition:--bg var(--theme-ms) var(--theme-ease),--surface var(--theme-ms) var(--theme-ease),--surface-2 var(--theme-ms) var(--theme-ease),--border var(--theme-ms) var(--theme-ease),--fg var(--theme-ms) var(--theme-ease),--fg-muted var(--theme-ms) var(--theme-ease),--accent var(--theme-ms) var(--theme-ease),--accent-fg var(--theme-ms) var(--theme-ease),--danger var(--theme-ms) var(--theme-ease),--danger-bg var(--theme-ms) var(--theme-ease),--good var(--theme-ms) var(--theme-ease),--good-bg var(--theme-ms) var(--theme-ease),--warn var(--theme-ms) var(--theme-ease),--warn-bg var(--theme-ms) var(--theme-ease),--c-people var(--theme-ms) var(--theme-ease),--c-places var(--theme-ms) var(--theme-ease),--c-items var(--theme-ms) var(--theme-ease),--c-danger var(--theme-ms) var(--theme-ease),--c-story var(--theme-ms) var(--theme-ease);
   --bg:#efece2; --surface:#ffffff; --surface-2:#f4f0e5; --border:#d9d3c2;
   --fg:#211f1c; --fg-muted:#6b6558;

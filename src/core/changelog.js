@@ -7,6 +7,18 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.64.0', date: '2026-12-07', title: 'Cockpit: Today, Fight and Run',
+    changes: [
+      ['new', 'Cockpit (still an option in View, Interface; Classic is still the default). Today now has a hero card for the next session, the party at a glance (level, hit points, armour class), and "What am I forgetting?" down the right as one list you can filter (Waiting, Threads, Secrets, Spotlight, NPCs).'],
+      ['new', 'Cockpit, Fight: the order of play is a row of tokens along the top with whoever is acting lit up, the creature acting has a big hit-point number and quick buttons (-10, -5, -1, +1, +5, +10), and the first Combat screen sits in the middle of the window.'],
+      ['new', 'Cockpit, Run: the scenes you planned (the tasks under "## Scenes") are the run order on the left and tick off in the note itself; the live tools (must happen, clocks, secrets, threads, the log) sit on the right; a bar at the bottom has Roll, Timer, Log and Start fight. The Run button opens your session straight in Run.'],
+      ['new', 'Cockpit: a Party button on the top bar (and still under World). Settings, Appearance can hide it.'],
+      ['improved', 'Cockpit: the bar under the modes is always there and always the same height, so the page no longer jumps when you change mode: Today shows what is next, Run lists your sessions, Fight shows the round and whose turn it is.'],
+      ['fixed', 'The View menu now ticks Table mode while it is on, instead of leaving "Prep and two panes" ticked.'],
+      ['improved', 'Changing between light and dark now fades for about a second instead of a third of a second, which looked instant.'],
+    ],
+  },
+  {
     version: '2.63.0', date: '2026-12-07', title: 'A new layout to try: Cockpit (preview)',
     changes: [
       ['new', 'Cockpit is a new way to get around DM Forge, in preview. Instead of the sidebar there is a bar along the top with six modes: Today (the Overview), Plan (sessions, plot threads, secrets, clocks), Run (the session you are running), Fight (combat), World (the party, people, places, factions, items, maps) and Library (rules, monsters, graph, generators, your characters, the Workshop). Plan, World and Library show their pages in a row under the bar, and each mode opens the page you last used in it. Search, back and forward, the timer, dice and log, View, Push and the Menu are all still on the bar.'],

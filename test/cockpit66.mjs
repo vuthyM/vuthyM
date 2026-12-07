@@ -35,7 +35,7 @@ for (const [label, vp, touch] of [['phone', { width: 390, height: 844 }, true], 
   for (const [id, expect] of [['#modePlan', 'session'], ['#navCombat', 'combat'], ['#modeWorld', null], ['#modeLibrary', 'rules'], ['#navOverview', 'overview']]) {
     await pg.click(id); await settle();
     const sec = await pg.evaluate(() => window.__dmforge.S.section);
-    check(P + id + ' works' + (expect ? ' (opens ' + expect + ')' : ''), expect ? sec === expect : true, sec);
+    check(P + id + ' works' + (expect ? ' (opens ' + expect + ')' : '') + ', and the page fits the window', (expect ? sec === expect : true) && await noSideways(), sec + ' ' + (await pg.evaluate(() => document.documentElement.scrollWidth)));
   }
   check(P + 'still no sideways scroll after moving around', await noSideways());
 

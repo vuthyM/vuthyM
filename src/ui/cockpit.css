@@ -223,5 +223,5 @@
 .ck .card{border-radius:16px}
 .ck .list-item{border-radius:13px}
 .ck .list-item[aria-current="true"],.ck .list-item[aria-current="page"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-.ck-pg-r #encounterCard td:not(:first-child){white-space:nowrap}
-.ck-pg-r #encounterCard td:not(:first-child) .btn{margin-left:4px}
+@media (min-width:1251px){.ck-pg-r #encounterCard td:not(:first-child){white-space:nowrap}.ck-pg-r #encounterCard td:not(:first-child) .btn{margin-left:4px}}
+@media (max-width:1250px){.ck-pg-r #encounterCard{overflow-x:auto}}

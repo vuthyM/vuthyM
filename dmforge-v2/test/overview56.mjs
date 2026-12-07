@@ -10,7 +10,7 @@ const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', a
 const pg = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
-await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar'); await pg.waitForSelector('#overviewTitle');
+await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar, .ck-top'); await pg.waitForSelector('#overviewTitle');
 const head = '.overview-head .row-actions';
 check('the next session is not played yet: Open session is the one main button', (await pg.locator(head + ' > .btn-primary').count()) === 1 && (await pg.textContent(head + ' > .btn-primary')) === 'Open session');
 check('the header shows one button and a menu, not four buttons', (await pg.locator(head + ' > button:visible, ' + head + ' .popmenu > button:visible').count()) === 2);

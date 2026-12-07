@@ -40,13 +40,13 @@ const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 pg.on('console', msg => { if (msg.type() === 'error' && !/fonts\.g|Failed to load resource|ERR_/.test(msg.text())) errors.push(msg.text()); });
 await pg.goto(base + '/?t=' + token);
-await pg.waitForSelector('.dir-list, .sidebar');
-if (!(await pg.locator('.sidebar').count())) {
+await pg.waitForSelector('.dir-list, .sidebar, .ck-top');
+if (!(await pg.locator('.sidebar, .ck-top').count())) {
   await pg.click('.dir-row:has-text("Ashfall")');
   await pg.click('text=Use “Ashfall” as the campaign');
-  await pg.waitForFunction(() => document.querySelector('.sidebar') || /What is in/.test(document.body.innerText));
+  await pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || /What is in/.test(document.body.innerText));
   if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good');
-  await pg.waitForSelector('.sidebar');
+  await pg.waitForSelector('.sidebar, .ck-top');
 }
 const get = p => pg.evaluate(p => window.__dmforge.S.working.get(p), p);
 const comb = () => pg.evaluate(() => JSON.parse(JSON.stringify(window.__dmforge.S.combat)));
@@ -171,8 +171,8 @@ if (await pg.locator('.modal .btn-primary:has-text("Switch campaign")').count())
 await pg.waitForSelector('.dir-row:has-text("Ashfall (sample)")');
 await pg.click('.dir-row:has-text("Ashfall (sample)")');
 await pg.click('text=Use “Ashfall (sample)” as the campaign');
-await pg.waitForFunction(() => document.querySelector('.sidebar') || /What is in/.test(document.body.innerText));
-check('the sample campaign opens straight into the app, with its Bestiary as a category', await pg.locator('.sidebar').count() === 1 && (await pg.locator('.nav-btn:has-text("Bestiary")').count()) === 1);
+await pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || /What is in/.test(document.body.innerText));
+check('the sample campaign opens straight into the app, with its Bestiary as a category', await pg.locator('.sidebar, .ck-top').count() === 1 && (await pg.locator('.nav-btn:has-text("Bestiary")').count()) === 1);
 // remove the sample again: notes you added or changed stay
 fs.writeFileSync(path.join(vault, 'Ashfall (sample)/NPCs/My Own NPC.md'), '# My Own NPC\nmine');
 fs.appendFileSync(path.join(vault, 'Ashfall (sample)/NPCs/Old Tam.md'), '\nmy edit');

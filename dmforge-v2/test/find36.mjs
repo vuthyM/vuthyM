@@ -10,7 +10,7 @@ const pg = await (await b.newContext({ viewport: { width: 1440, height: 1100 } }
 const errors = []; pg.on('pageerror', e => errors.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
 await pg.click('text=Try the demo vault');
-await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('.sidebar, .ck-top');
 const P = '.pane:not([hidden]) ';
 const text = sel => pg.textContent(sel);
 const nav = label => pg.evaluate(l => [...document.querySelectorAll('.nav-btn')].find(e => new RegExp(l).test(e.textContent)).click(), label);

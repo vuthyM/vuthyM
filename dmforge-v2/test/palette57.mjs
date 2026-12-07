@@ -12,7 +12,7 @@ const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, colorSc
 const pg = await ctx.newPage();
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
-await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar');
+await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar, .ck-top');
 const rgb = () => pg.evaluate(() => { const cs = getComputedStyle(document.documentElement); const g = n => cs.getPropertyValue(n).trim(); return { bg: g('--bg'), surface: g('--surface'), fg: g('--fg'), accent: g('--accent'), page: getComputedStyle(document.body).backgroundColor }; });
 const settle = () => sleep(3400);          // the theme fades over about three seconds
 
@@ -39,7 +39,7 @@ c = await rgb();
 check('Classic brings back the original brown-black and gold', c.page === 'rgb(24, 23, 20)' && c.accent === 'rgb(217, 164, 65)', JSON.stringify(c));
 check('and the dark-style row comes back with it', (await pg.locator('#setDarkWarm').count()) === 1);
 await pg.click('#setPalette-fig'); await sleep(300);
-await pg.reload(); await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar'); await settle();
+await pg.reload(); await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar, .ck-top'); await settle();
 check('the choice survives a restart', (await pg.evaluate(() => document.documentElement.dataset.palette)) === 'fig' && (await rgb()).page === 'rgb(29, 18, 27)');
 
 // light follows

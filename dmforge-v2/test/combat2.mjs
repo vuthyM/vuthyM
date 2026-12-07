@@ -40,13 +40,13 @@ const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 pg.on('console', msg => { if (msg.type() === 'error' && !/fonts\.g|Failed to load resource|ERR_/.test(msg.text())) errors.push(msg.text()); });
 await pg.goto(base + '/?t=' + token);
-await pg.waitForSelector('.dir-list, .sidebar');
-if (!(await pg.locator('.sidebar').count())) {
+await pg.waitForSelector('.dir-list, .sidebar, .ck-top');
+if (!(await pg.locator('.sidebar, .ck-top').count())) {
   await pg.click('.dir-row:has-text("Ashfall")');
   await pg.click('text=Use “Ashfall” as the campaign');
-  await pg.waitForFunction(() => document.querySelector('.sidebar') || /What is in/.test(document.body.innerText));
+  await pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || /What is in/.test(document.body.innerText));
   if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good');
-  await pg.waitForSelector('.sidebar');
+  await pg.waitForSelector('.sidebar, .ck-top');
 }
 const get = p => pg.evaluate(p => window.__dmforge.S.working.get(p), p);
 const comb = () => pg.evaluate(() => JSON.parse(JSON.stringify(window.__dmforge.S.combat)));
@@ -220,13 +220,13 @@ check('saving again updates it (one log, not two)', (sess.match(/\[!note\]- Comb
 // a fight survives closing the tab
 const nBefore = (await comb()).combatants.length;
 await pg.reload();
-await pg.waitForSelector('.dir-list, .sidebar');
-if (!(await pg.locator('.sidebar').count())) {
+await pg.waitForSelector('.dir-list, .sidebar, .ck-top');
+if (!(await pg.locator('.sidebar, .ck-top').count())) {
   await pg.click('.dir-row:has-text("Ashfall")');
   await pg.click('text=Use “Ashfall” as the campaign');
-  await pg.waitForFunction(() => document.querySelector('.sidebar') || /What is in/.test(document.body.innerText));
+  await pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || /What is in/.test(document.body.innerText));
   if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good');
-  await pg.waitForSelector('.sidebar');
+  await pg.waitForSelector('.sidebar, .ck-top');
 }
 await pg.waitForFunction(() => /Restored the fight/.test((document.querySelector('.toasts') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
 check('after closing and reopening the page the fight is back, and it says so', (await comb()).combatants.length === nBefore && /Restored the fight in progress/.test(await pg.textContent('.toasts')), await pg.textContent('.toasts'));

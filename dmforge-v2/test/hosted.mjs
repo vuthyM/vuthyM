@@ -34,7 +34,7 @@ const pg = await (await b.newContext({ viewport: { width: 1360, height: 900 } })
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
 pg.on('console', mm => { if (mm.type() === 'error' && !/Failed to load resource|ERR_/.test(mm.text())) errs.push(mm.text()); });
 await pg.goto(base + '/');
-check('signed out: the page asks for the token and has no app in it', (await pg.locator('input[name=token]').count()) === 1 && (await pg.locator('.sidebar').count()) === 0);
+check('signed out: the page asks for the token and has no app in it', (await pg.locator('input[name=token]').count()) === 1 && (await pg.locator('.sidebar, .ck-top').count()) === 0);
 await pg.fill('input[name=token]', 'wrong'); await pg.click('button[type=submit]'); await pg.waitForSelector('.err');
 check('a wrong token is refused', (await pg.textContent('body')).includes('not right'));
 await pg.goto(base + '/'); await pg.fill('input[name=token]', TOKEN); await pg.click('button[type=submit]');
@@ -46,7 +46,7 @@ check('the session cookie is HttpOnly and SameSite=Strict', cookies.some(c => c.
 
 await pg.click('.dir-row:has-text("Ashfall")');
 await pg.click('text=Use “Ashfall” as the campaign');
-await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar, .ck-top');
 check('the campaign loads from the database', (await pg.textContent('.nav-btn:has-text("NPCs")')).includes('4'));
 await pg.click('.nav-btn:has-text("Maps")'); await pg.waitForSelector('.thumb img[src^="blob:"]');
 check('map images load from the database', true);
@@ -63,7 +63,7 @@ const hist = await (await api('history', 'Ashfall/NPCs/Old Tam.md')).json();
 check('the old text is kept in the note history', hist.length === 2 && (await (await api('version', 'Ashfall/NPCs/Old Tam.md', {})).status) !== 500);
 
 // undo the push
-await pg.reload(); await pg.waitForSelector('.sidebar');
+await pg.reload(); await pg.waitForSelector('.sidebar, .ck-top');
 const ui = await (await api('undo-info', '')).json();
 check('the server remembers the push for undo', ui.available && ui.available.written === 1);
 await pg.evaluate(() => window.__dmforge.A.askUndoPush && window.__dmforge.A.askUndoPush());

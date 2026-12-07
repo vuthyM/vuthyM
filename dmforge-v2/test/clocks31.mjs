@@ -10,9 +10,9 @@ const pg = await (await b.newContext({ viewport: { width: 1360, height: 900 } })
 const errors = []; pg.on('pageerror', e => errors.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
 await pg.evaluate(() => window.__dmforge.A.openPlainDemo());
-await pg.waitForFunction(() => document.querySelector('.sidebar') || /What is in/.test(document.body.innerText));
+await pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || /What is in/.test(document.body.innerText));
 if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good');
-await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('.sidebar, .ck-top');
 await pg.click('#navClocks');
 await pg.waitForSelector('#clockAdd');
 const sizes = await pg.locator('#clockSize option').allTextContents();

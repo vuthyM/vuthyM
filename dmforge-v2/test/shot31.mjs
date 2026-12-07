@@ -10,9 +10,9 @@ const pg = await (await b.newContext({ viewport: { width: 1360, height: 900 } })
 const errors = []; pg.on('pageerror', e => errors.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
 await pg.evaluate(() => window.__dmforge.A.openPlainDemo());
-await pg.waitForFunction(() => document.querySelector('.sidebar') || /What is in/.test(document.body.innerText));
+await pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || /What is in/.test(document.body.innerText));
 if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good');
-await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('.sidebar, .ck-top');
 
 const S='/tmp/claude-0/-home-user-vuthyM/1d654b07-7e86-58fc-b4c9-13f1eaeef043/scratchpad/shots31/';
 import('node:fs').then(f=>f.mkdirSync(S,{recursive:true}));

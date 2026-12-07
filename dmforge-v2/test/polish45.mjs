@@ -10,7 +10,7 @@ const pg = await (await b.newContext({ viewport: { width: 1440, height: 900 } })
 const errors = []; pg.on('pageerror', e => errors.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
 await pg.click('text=Try the demo vault');
-await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('.sidebar, .ck-top');
 const P = '.pane:not([hidden]) ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(Number).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
@@ -36,7 +36,7 @@ await pg.evaluate(() => window.__dmforge.A.toggleCheat && window.__dmforge.A.tog
 check('the cheat sheet has no unit switch', await pg.locator('.cs-units').count() === 0);
 await pg.keyboard.press('Escape'); await sleep(200);
 await pg.evaluate(() => localStorage.setItem('dmforge:settings', JSON.stringify({ units: 'imperial' })));
-await pg.reload(); await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar');
+await pg.reload(); await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar, .ck-top');
 check('an old saved "imperial" setting is ignored', await pg.evaluate(() => window.__dmforge.S.settings.units === undefined));
 
 // ---- Combat and Party are pinned

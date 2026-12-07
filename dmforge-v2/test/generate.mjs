@@ -26,9 +26,9 @@ async function demo(w = 1360, h = 900, scheme = 'dark', ctx) {
   const pg = await newPage(ctx, w, h);
   await pg.goto('http://localhost:8783/');
   await pg.evaluate(() => window.__dmforge.A.openPlainDemo());
-  await pg.waitForFunction(() => document.querySelector('.sidebar') || /What is in/.test(document.body.innerText));
+  await pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || /What is in/.test(document.body.innerText));
   if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good');
-  await pg.waitForSelector('.sidebar');
+  await pg.waitForSelector('.sidebar, .ck-top');
   return pg;
 }
 const openGen = async (pg, name) => {

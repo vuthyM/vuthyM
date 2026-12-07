@@ -6,7 +6,7 @@ const S = '/tmp/claude-0/-home-user-vuthyM/1d654b07-7e86-58fc-b4c9-13f1eaeef043/
 const b = await chromium.launch({ args: ['--no-sandbox'] });
 const pg = await (await b.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
-await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar');
+await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar, .ck-top');
 await pg.evaluate(() => window.__dmforge.A.updateSetting('groupAfter', 10));
 await pg.evaluate(() => [...document.querySelectorAll('.nav-btn')].find(e => /NPCs/.test(e.textContent)).click());
 await pg.waitForSelector('.grp-head');

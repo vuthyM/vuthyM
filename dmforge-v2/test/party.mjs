@@ -40,13 +40,13 @@ const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 pg.on('console', msg => { if (msg.type() === 'error' && !/fonts\.g|Failed to load resource|ERR_/.test(msg.text())) errors.push(msg.text()); });
 await pg.goto(base + '/?t=' + token);
-await pg.waitForSelector('.dir-list, .sidebar');
-if (!(await pg.locator('.sidebar').count())) {
+await pg.waitForSelector('.dir-list, .sidebar, .ck-top');
+if (!(await pg.locator('.sidebar, .ck-top').count())) {
   await pg.click('.dir-row:has-text("Ashfall")');
   await pg.click('text=Use “Ashfall” as the campaign');
-  await pg.waitForFunction(() => document.querySelector('.sidebar') || /What is in/.test(document.body.innerText));
+  await pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || /What is in/.test(document.body.innerText));
   if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good');
-  await pg.waitForSelector('.sidebar');
+  await pg.waitForSelector('.sidebar, .ck-top');
 }
 const get = p => pg.evaluate(p => window.__dmforge.S.working.get(p), p);
 const comb = () => pg.evaluate(() => JSON.parse(JSON.stringify(window.__dmforge.S.combat)));
@@ -131,12 +131,12 @@ const names = (await pg.evaluate(() => window.__dmforge.S.combat.combatants.filt
 check('Add the party in Combat leaves out the one who is away', names.length === 2 && !names.includes('Sorrel Vance'), names.join());
 // the saved encounter is remembered across a reload
 await pg.reload();
-await pg.waitForSelector('.dir-list, .sidebar');
-if (!(await pg.locator('.sidebar').count())) {
+await pg.waitForSelector('.dir-list, .sidebar, .ck-top');
+if (!(await pg.locator('.sidebar, .ck-top').count())) {
   await pg.click('.dir-row:has-text("Ashfall")'); await pg.click('text=Use “Ashfall” as the campaign');
-  await pg.waitForFunction(() => document.querySelector('.sidebar') || /What is in/.test(document.body.innerText));
+  await pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || /What is in/.test(document.body.innerText));
   if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good');
-  await pg.waitForSelector('.sidebar');
+  await pg.waitForSelector('.sidebar, .ck-top');
 }
 await pg.click('#navParty');
 await pg.waitForSelector('#ptColumns'); if (await pg.locator('#ptColumns').getAttribute('aria-pressed') !== 'true') await pg.click('#ptColumns');
@@ -158,7 +158,7 @@ await prow('Inline Ina').locator('[data-pt="gold"]').fill('300'); await prow('In
 const ina = await get('Ashfall/Players/Inline Ina.md');
 check('editing changes the line on the sheet itself, and adds no duplicate property', ina.includes('**Level:** 4') && ina.includes('- **HP:** 25') && ina.includes('AC:: 16') && !/^level:/m.test(ina) && !/^hp:/m.test(ina), ina);
 check('a value the sheet does not have yet (gold) is added as a property', /^---\ngold: 300\n---/.test(ina), ina.slice(0, 60));
-await pg.setViewportSize({ width: 390, height: 800 });
+await pg.setViewportSize({ width: 390, height: 800 }); await pg.waitForTimeout(400);       // the page re-lays itself out when the window crosses 1024 pixels
 check('on a phone-sized window nothing spills sideways', await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), await pg.evaluate(() => document.documentElement.scrollWidth + ' vs ' + window.innerWidth));
 await pg.setViewportSize({ width: 1360, height: 900 });
 check('no page errors (party)', errors.length === 0, errors.join('\n'));

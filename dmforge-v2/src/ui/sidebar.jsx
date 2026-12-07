@@ -7,12 +7,12 @@ import { TYPES, TYPE_ORDER, OTHER, isCustom, typeLabel } from '../core/schema.js
 import { IMAGE_EXT, ext } from '../core/util.js';
 import { Icon } from './icons.jsx';
 
-const TYPE_ICON = { npc: 'people', player: 'id', location: 'pin', faction: 'flag', plot: 'lines', session: 'book', item: 'bag', map: 'map', other: 'file' };
-const TOOL_ICON = { monsters: 'paw', secrets: 'lock', clocks: 'clock', party: 'party', combat: 'swords', generate: 'spark', rules: 'rules', graph: 'graph' };
+export const TYPE_ICON = { npc: 'people', player: 'id', location: 'pin', faction: 'flag', plot: 'lines', session: 'book', item: 'bag', map: 'map', other: 'file' };
+export const TOOL_ICON = { monsters: 'paw', secrets: 'lock', clocks: 'clock', party: 'party', combat: 'swords', generate: 'spark', rules: 'rules', graph: 'graph' };
 const GROUP_LABEL = { story: 'Story', world: 'World', table: 'Table', ref: 'Reference' };
 
 /* every page in the sidebar, in its group */
-function buildGroups(s, idx) {
+export function buildGroups(s, idx) {
   const images = s.files.filter(p => IMAGE_EXT.includes(ext(p))).length;
   const mapped = new Set(Object.values(s.mapping).filter(t => t !== OTHER));
   const type = t => {
@@ -32,7 +32,7 @@ function buildGroups(s, idx) {
 }
 
 /* Party and Combat are what the table reaches for all night, so they are always on show, not behind a group */
-function pinnedItems(s) {
+export function pinnedItems(s) {
   const tool = (key, label, navId, extra) => Object.assign({ key, label, icon: TOOL_ICON[key], navId }, extra || {});
   return [tool('party', 'Party', 'navParty'), tool('combat', 'Combat', 'navCombat', { badge: s.combat ? 'R' + s.combat.round : null })];
 }

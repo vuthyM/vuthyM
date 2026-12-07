@@ -65,13 +65,13 @@ const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 pg.on('console', m => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource|ERR_/.test(m.text())) errors.push(m.text()); });
 await pg.goto(base + '/?t=' + token);
-await pg.waitForSelector('.dir-list, .sidebar');
-if (!(await pg.locator('.sidebar').count())) {
+await pg.waitForSelector('.dir-list, .sidebar, .ck-top');
+if (!(await pg.locator('.sidebar, .ck-top').count())) {
   await pg.click('.dir-row:has-text("Ashfall")');
   await pg.click('text=Use “Ashfall” as the campaign');
-  await pg.waitForFunction(() => document.querySelector('.sidebar') || /What is in/.test(document.body.innerText));
+  await pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || /What is in/.test(document.body.innerText));
   if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good');
-  await pg.waitForSelector('.sidebar');
+  await pg.waitForSelector('.sidebar, .ck-top');
 }
 const tick = async keys => { await pg.click('#ctNone'); for (const k of keys) await pg.check('[data-ct-field="' + k + '"]'); };
 const pending = p => pg.evaluate(p => window.__dmforge.S.working.get(p), p);

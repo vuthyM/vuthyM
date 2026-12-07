@@ -16,6 +16,7 @@ import { FsaVault, MemoryVault } from '../core/vault.js';
 import './fonts.css';
 import './palettes.css';
 import './styles.css';
+import './cockpit.css';
 
 function App() {
   const s = useApp();

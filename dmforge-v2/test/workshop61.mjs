@@ -13,14 +13,14 @@ await ctx.addInitScript(() => { try { localStorage.setItem('dmforge:settings', J
 const pg = await ctx.newPage();
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
-await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar');
+await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar, .ck-top');
 const read = p => pg.evaluate(p => window.__dmforge.S.vault.readText(p), p);
 const exists = p => pg.evaluate(p => window.__dmforge.S.vault.exists(p), p);
 
 /* ---------- getting there, and the empty shelf ---------- */
 await pg.click('#navWorkshop');
 await pg.waitForSelector('#ideas');
-check('the Workshop opens from the sidebar as its own screen, apart from the campaign', await pg.locator('#ideas').count() === 1 && await pg.locator('.sidebar').count() === 0);
+check('the Workshop opens from the sidebar as its own screen, apart from the campaign', await pg.locator('#ideas').count() === 1 && await pg.locator('.sidebar, .ck-top').count() === 0);
 check('with nothing on the shelf it explains itself and offers a first idea', (await pg.textContent('#ideasEmpty')).includes('one big page') && await pg.locator('#ideaNewEmpty').count() === 1);
 
 /* ---------- making an idea ---------- */
@@ -138,8 +138,8 @@ await pg.waitForFunction(() => [...document.querySelectorAll('.idea-card')].some
 check('"Make a copy" adds a Spark with the same content', (await read('Ideas/The Drowned Bell (v2) copy.md')).includes('Mira Voss') && (await read('Ideas/The Drowned Bell (v2) copy.md')).includes('status: spark'));
 
 /* ---------- back out ---------- */
-await pg.click('#ideasBack'); await pg.waitForSelector('.sidebar');
-check('Back returns to the campaign', await pg.locator('.sidebar').count() === 1);
+await pg.click('#ideasBack'); await pg.waitForSelector('.sidebar, .ck-top');
+check('Back returns to the campaign', await pg.locator('.sidebar, .ck-top').count() === 1);
 check('no page errors', errs.length === 0, errs.join('\n'));
 await b.close();
 const failed = results.filter(x => !x).length;

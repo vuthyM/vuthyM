@@ -10,7 +10,7 @@ const pg = await (await b.newContext({ viewport: { width: 1440, height: 900 } })
 const errors = []; pg.on('pageerror', e => errors.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
 await pg.click('text=Try the demo vault');
-await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('.sidebar, .ck-top');
 const P = '.pane:not([hidden]) ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const top = sel => pg.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().top), sel);

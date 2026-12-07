@@ -13,7 +13,7 @@ await ctx.addInitScript(() => { try { if (!localStorage.getItem('dmforge:setting
 const pg = await ctx.newPage();
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
-await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar');
+await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar, .ck-top');
 const IDEA = `---
 type: idea
 status: ready

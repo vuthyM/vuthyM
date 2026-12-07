@@ -46,7 +46,7 @@ await sleep(300);
 const fight = await comb();
 check('a fight is under way (round 2 or later, a player hurt, a note on them)', fight.round >= 2 && fight.combatants.find(c => c.name === 'Kestra Dune').hp === 29, 'round ' + fight.round);
 await pg.reload();
-await pg.waitForSelector('.sidebar', { timeout: 30000 });
+await pg.waitForSelector('.sidebar, .ck-top', { timeout: 30000 });
 await sleep(500);
 const back = await comb();
 check('after a refresh the fight is exactly as it was (round, turn, hit points, notes, log)', JSON.stringify(back) === JSON.stringify(fight), back ? 'round ' + back.round + ' turn ' + back.turn : 'gone');

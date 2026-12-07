@@ -174,7 +174,7 @@ async function tidyWith(marker) {
 // restore the pushed state first: the app holds the "put back" result as pending, so drop it
 await pg.evaluate(() => window.__dmforge.A.reloadCampaign());
 await sleep(1500);
-await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('.sidebar, .ck-top');
 
 await tidyWith('DROP-NUMBER the ferry costs 40 gold and there were 12 guards');
 await pg.click('#jobPill'); await pg.waitForSelector('#tdReview');

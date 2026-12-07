@@ -125,6 +125,10 @@ function useItems() {
     <Row key="theme" id="theme" title="Colours" desc="Auto follows your Mac, light or dark.">
       <Seg name="theme" label="Colours" value={S.theme} onChange={setTheme} options={[{ v: 'auto', label: 'Auto', id: 'setThemeAuto' }, { v: 'light', label: 'Light', id: 'setThemeLight' }, { v: 'dark', label: 'Dark', id: 'setThemeDark' }]} />
     </Row>));
+  add('appearance', 'shell', 'Interface layout', 'interface layout cockpit classic sidebar modes top bar navigation preview', (
+    <Row key="shell" id="shell" title="Interface" desc="Classic has the sidebar. Cockpit (preview) puts Today, Plan, Run, Fight, World and Library along the top. Cockpit needs a window at least 1024 pixels wide; narrower windows always show Classic. Your notes are the same in both.">
+      <Seg name="shell" label="Interface" value={st.shell === 'cockpit' ? 'cockpit' : 'classic'} onChange={v => updateSetting('shell', v)} options={[{ v: 'classic', label: 'Classic', id: 'setShellClassic' }, { v: 'cockpit', label: 'Cockpit (preview)', id: 'setShellCockpit' }]} />
+    </Row>));
   add('appearance', 'palette', 'Colour theme', 'palette colour color theme dark light night day tide fig olive classic navy plum rust rose brown gold', (
     <Row key="palette" id="palette" title="Colour theme" desc="The colours of the whole app, in a dark and a light version that follow the setting above." stack>
       <div id="paletteGroup" class="palette-row" role="radiogroup" aria-label="Colour theme">

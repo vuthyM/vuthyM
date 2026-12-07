@@ -39,11 +39,11 @@ async function open(ctxOpts = {}, init) {
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.errs = errs;
   await pg.goto(base + '/'); await pg.fill('input[name=token]', TOKEN); await pg.click('button[type=submit]');
-  await pg.waitForSelector('.dir-list, .sidebar', { timeout: 20000 });      // a browser that has the last campaign from the server opens straight into it
+  await pg.waitForSelector('.dir-list, .sidebar, .ck-top', { timeout: 20000 });      // a browser that has the last campaign from the server opens straight into it
   return pg;
 }
 const ls = (pg, k) => pg.evaluate(k => localStorage.getItem(k), k);
-const campaign = async pg => { if (await pg.locator('.sidebar').count()) return; await pg.click('.dir-row:has-text("Ashfall")'); await pg.click('text=Use “Ashfall” as the campaign'); await pg.waitForSelector('text=What is in').then(() => pg.click('text=Looks good')).catch(() => {}); await pg.waitForSelector('.sidebar'); };
+const campaign = async pg => { if (await pg.locator('.sidebar, .ck-top').count()) return; await pg.click('.dir-row:has-text("Ashfall")'); await pg.click('text=Use “Ashfall” as the campaign'); await pg.waitForSelector('text=What is in').then(() => pg.click('text=Looks good')).catch(() => {}); await pg.waitForSelector('.sidebar, .ck-top'); };
 
 /* ---------- browser A: the first one. Its choices go to the server. ---------- */
 const A = await open();
@@ -72,18 +72,18 @@ await A.waitForSelector('#prefsBar', { timeout: 15000 });
 check('A is told, with a way to reload, and is not changed under the user', (await A.textContent('#prefsBar')).includes('another browser') && (await A.evaluate(() => document.documentElement.getAttribute('data-palette'))) === 'fig');
 check('A\'s stored settings already hold the new ones, ready for the reload', /"olive"/.test(await ls(A, 'dmforge:settings')));
 await A.click('#reloadForPrefs');
-await A.waitForSelector('.dir-list, .sidebar', { timeout: 15000 });
+await A.waitForSelector('.dir-list, .sidebar, .ck-top', { timeout: 15000 });
 check('after the reload A looks like B', (await A.evaluate(() => document.documentElement.getAttribute('data-palette'))) === 'olive');
 
 /* ---------- no connection: changes wait, and go when the server is back ---------- */
-await B.evaluate(() => navigator.serviceWorker.ready); await B.reload(); await B.waitForSelector('.sidebar'); await sleep(800);       // a reload while online lets the worker keep the page, as in real use
+await B.evaluate(() => navigator.serviceWorker.ready); await B.reload(); await B.waitForSelector('.sidebar, .ck-top'); await sleep(800);       // a reload while online lets the worker keep the page, as in real use
 await stopServer();
 await B.evaluate(() => window.__dmforge.A.updateSetting('palette', 'tide'));
 await sleep(2500);
 const out1 = JSON.parse(await ls(B, 'dmforge:prefs:outbox'));
 check('with the server gone the change waits in the browser', Object.keys(out1.set).includes('dmforge:settings'));
 await B.reload().catch(() => {});
-await B.waitForSelector('.dir-list, .sidebar', { timeout: 20000 }).catch(() => {});
+await B.waitForSelector('.dir-list, .sidebar, .ck-top', { timeout: 20000 }).catch(() => {});
 check('and survives a reload with the server still down', Object.keys(JSON.parse(await ls(B, 'dmforge:prefs:outbox')).set).includes('dmforge:settings') && /"tide"/.test(await ls(B, 'dmforge:settings')));
 await startServer();
 await B.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -101,7 +101,7 @@ await C.waitForSelector('#prefsRow');
 check('Settings, Server says where things stand', (await C.textContent('#prefsState')).includes('All saved on the server'));
 check('and offers to put back what the server replaced', await C.locator('#prefsRestore').count() === 1);
 await C.click('#prefsRestore');
-await sleep(1500); await C.waitForLoadState('load'); await C.waitForFunction(() => window.__dmforge && document.querySelector('.sidebar'), null, { timeout: 20000 });
+await sleep(1500); await C.waitForLoadState('load'); await C.waitForFunction(() => window.__dmforge && document.querySelector('.sidebar, .ck-top'), null, { timeout: 20000 });
 check('which does, here and on the server', /"neglectAfter":7/.test(await ls(C, 'dmforge:settings')) && /"neglectAfter":7/.test((await serverPrefs()).data['dmforge:settings']));
 await C.evaluate(() => window.__dmforge.A.openSettings('server'));
 await C.waitForSelector('#prefsRow');
@@ -111,7 +111,7 @@ check('and the offer goes away', await C.locator('#prefsRestore').count() === 0)
 await B.evaluate(() => window.__dmforge.A.openSettings('server'));
 await B.waitForSelector('#prefsTake');
 await B.click('#prefsTake');
-await sleep(1500); await B.waitForLoadState('load'); await B.waitForFunction(() => window.__dmforge && document.querySelector('.sidebar'), null, { timeout: 20000 });
+await sleep(1500); await B.waitForLoadState('load'); await B.waitForFunction(() => window.__dmforge && document.querySelector('.sidebar, .ck-top'), null, { timeout: 20000 });
 check('"Use the server\'s settings here" brings them in and reloads', /"neglectAfter":7/.test(await ls(B, 'dmforge:settings')));
 
 /* ---------- signed out: nothing about anyone's preferences ---------- */

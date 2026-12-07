@@ -12,7 +12,7 @@ const errors = []; pg.on('pageerror', e => errors.push(e.message));
 const external = []; pg.on('request', r => { const u = r.url(); if (!/^(file|data|blob|about):/.test(u)) external.push(u); });
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
 await pg.click('text=Try the demo vault');
-await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('.sidebar, .ck-top');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const settings = () => pg.evaluate(() => window.__dmforge.S.settings);
 const shown = () => pg.evaluate(() => [...document.querySelectorAll('#settingsPage [data-set]')].map(e => e.dataset.set));
@@ -98,11 +98,11 @@ for (const id of Object.keys(wantFonts)) {
 }
 check('no font or anything else was fetched from the internet', external.length === 0, external.join(' '));
 await pg.check('#setFont-storybook');
-await pg.reload(); await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar');
+await pg.reload(); await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar, .ck-top');
 await pg.waitForFunction(() => document.documentElement.dataset.type === 'storybook'); await pg.evaluate(() => document.fonts.ready); await pg.waitForTimeout(250);
 check('the choice survives a restart', (await pg.evaluate(() => document.documentElement.dataset.type)) === 'storybook' && (await fam('body')) === 'Alegreya Sans');
 await pg.evaluate(() => localStorage.setItem('dmforge:settings', JSON.stringify({ fontSet: 'comic-sans' })));
-await pg.reload(); await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar');
+await pg.reload(); await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar, .ck-top');
 await pg.evaluate(() => document.fonts.ready); await pg.waitForTimeout(400);
 check('an unknown saved typeface is ignored (Today)', (await pg.evaluate(() => document.documentElement.dataset.type)) === undefined && (await fam('body')) === 'Work Sans');
 

@@ -31,9 +31,9 @@ const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.goto(base + '/'); await pg.fill('input[name=token]', TOKEN); await pg.click('button[type=submit]');
 await pg.waitForSelector('.dir-list');
 await pg.click('.dir-row:has-text("Ashfall")'); await pg.click('text=Use “Ashfall” as the campaign');
-await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar, .ck-top');
 await pg.evaluate(() => navigator.serviceWorker.ready);
-await pg.reload(); await pg.waitForSelector('.sidebar'); await sleep(600);
+await pg.reload(); await pg.waitForSelector('.sidebar, .ck-top'); await sleep(600);
 
 const enc = await pg.evaluate(async () => { const r = await fetch('/', { credentials: 'same-origin' }); return { enc: r.headers.get('content-encoding'), tag: r.headers.get('etag') }; });
 check('the app page is gzip-compressed on the wire', enc.enc === 'gzip', JSON.stringify(enc));
@@ -45,7 +45,7 @@ check('the browser was asked to keep the saved data (and it was recorded)', pers
 process.kill(proc.pid, 'SIGSTOP');
 const t0 = Date.now();
 await pg.goto(base + '/', { waitUntil: 'commit', timeout: 20000 });
-await pg.waitForSelector('.sidebar', { timeout: 20000 });
+await pg.waitForSelector('.sidebar, .ck-top', { timeout: 20000 });
 const took = Date.now() - t0;
 check('a stalled server does not leave a blank page: the saved app opens', true);
 check('and it takes seconds, not minutes (' + took + ' ms)', took < 12000, took);

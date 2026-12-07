@@ -13,7 +13,7 @@ await ctx.addInitScript(() => { try { localStorage.setItem('dmforge:settings', J
 const pg = await ctx.newPage();
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
-await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar');
+await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar, .ck-top');
 await pg.click('#navWorkshop'); await pg.click('#ideaNewEmpty'); await pg.fill('#ideaNameInput', 'Spark Test'); await pg.press('#ideaNameInput', 'Enter'); await pg.waitForSelector('#ideaTitle');
 const model = () => pg.evaluate(() => { const m = window.__dmforge.S.ideas.model; return JSON.parse(JSON.stringify(m.sec)); });
 

@@ -4119,3 +4119,41 @@ test('an old saved copy of the preferences (from before this browser saved more)
   PB.apply({ version: 5, data: { 'dmforge:theme': 'dark', 'dmforge:lastcampaign:x': 'Ashfall' } }, ls);   // the same version is fine
   assert.equal(ls.getItem('dmforge:theme'), 'dark');
 });
+
+/* ---- the Cockpit layout: which mode a page belongs to, and the choice of layout ---- */
+import { MODES, MODE_IDS, modeOf, shellId, shellFromQuery, COCKPIT_MIN_WIDTH } from '../src/core/modes.js';
+test('modes: six, in the order of the top bar', () => {
+  assert.deepEqual(MODE_IDS, ['today', 'plan', 'run', 'fight', 'world', 'library']);
+  assert.ok(MODES.every(m => m.label && m.icon && m.hint));
+});
+test('modes: every page of the app lands in a mode (or in none, for settings)', () => {
+  const m = section => modeOf({ section });
+  assert.equal(m('overview'), 'today');
+  assert.equal(m('combat'), 'fight');
+  for (const k of ['session', 'plot', 'secrets', 'clocks']) assert.equal(m(k), 'plan', k);
+  for (const k of ['rules', 'monsters', 'graph', 'generate']) assert.equal(m(k), 'library', k);
+  for (const k of ['party', 'npc', 'location', 'faction', 'item', 'map', 'player', 'other', 'my-own-category']) assert.equal(m(k), 'world', k);
+  for (const k of ['history', 'settings', 'cheatsheet']) assert.equal(m(k), '', k);
+});
+test('modes: an open note goes by its type; the session being run is Run, other sessions are Plan', () => {
+  assert.equal(modeOf({ section: 'session', noteType: 'session', noteIsLive: true }), 'run');
+  assert.equal(modeOf({ section: 'session', noteType: 'session', noteIsLive: false }), 'plan');
+  assert.equal(modeOf({ section: 'plot', noteType: 'plot' }), 'plan');
+  assert.equal(modeOf({ section: 'npc', noteType: 'npc' }), 'world');
+  assert.equal(modeOf({ section: 'item', noteType: 'item' }), 'world');
+  assert.equal(modeOf({ section: 'overview', asset: true }), 'world', 'an image opened in a tab');
+  assert.equal(modeOf(), 'world');
+});
+test('layout choice: only "cockpit" turns it on; anything else is Classic', () => {
+  assert.equal(shellId('cockpit'), 'cockpit');
+  for (const v of ['classic', '', undefined, null, 'Cockpit', 'x', 3]) assert.equal(shellId(v), 'classic');
+  assert.equal(COCKPIT_MIN_WIDTH, 1024);
+});
+test('layout choice: the address can force it, and ?layout=classic is the way back', () => {
+  assert.equal(shellFromQuery('?layout=classic'), 'classic');
+  assert.equal(shellFromQuery('?t=abc&layout=cockpit'), 'cockpit');
+  assert.equal(shellFromQuery('?shell=Cockpit'), 'cockpit');
+  assert.equal(shellFromQuery('?layout=weird'), '');
+  assert.equal(shellFromQuery(''), '');
+  assert.equal(shellFromQuery(undefined), '');
+});

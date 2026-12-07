@@ -11,7 +11,7 @@ const pg = await (await b.newContext({ viewport: { width: 1360, height: 900 } })
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
 await pg.evaluate(() => window.__dmforge.A.openPlainDemo());
-await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar, .ck-top');
 const sessions = await pg.evaluate(() => window.__dmforge.getIndex().byType.session.map(n => ({ path: n.path, name: n.name })));
 const [newest, older] = sessions;
 const bodyOf = p => pg.evaluate(x => window.__dmforge.getIndex().byPath.get(x).body, p);

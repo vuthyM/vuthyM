@@ -44,7 +44,7 @@ const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 pg.on('console', msg => { if (msg.type() === 'error' && !/fonts\.g|Failed to load resource|ERR_/.test(msg.text())) errors.push(msg.text()); });
 await pg.goto(base + '/?t=' + token);
-await pg.waitForSelector('.dir-list, .sidebar');
+await pg.waitForSelector('.dir-list, .sidebar, .ck-top');
 const onDisk = p => fs.existsSync(path.join(vault, p));
 const read = p => fs.readFileSync(path.join(vault, p), 'utf8');
 const next = async () => { await pg.click('#ccNext'); await pg.waitForTimeout(80); };

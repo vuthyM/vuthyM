@@ -16,12 +16,12 @@ Branch: `ui-overhaul` (from 2.62.1, tag `pre-overhaul-2.62.1`). Nothing reaches 
 
 | What | Where | Gets back |
 |---|---|---|
-| Git tag `pre-overhaul-2.62.1` -> f2c6024 | local; pushed to GitHub once approved | exact source of 2.62.1 |
+| Branch `backup/pre-overhaul-2.62.1` (and a local tag of the same name) -> f2c6024 | GitHub (the tag could not be pushed, so a branch holds it); never touched again | exact source of 2.62.1 |
 | Live release `dmforge-release` @ d715a37 | GitHub, already deployed | the built 2.62.1 the server runs today |
-| `git bundle` of every ref + source tarball + built `DM-Forge.html` + SHA256 list | session scratchpad (`backup-2.62.1/`) | whole repo offline (this container is temporary, so the GitHub tag is the durable copy) |
+| `git bundle` of every ref + source tarball + built `DM-Forge.html` + SHA256 list | session scratchpad (`backup-2.62.1/`) | whole repo offline (this container is temporary, so the GitHub backup branch is the durable copy) |
 | Server data and `.env` | **on "water", not reachable from here** | Server page -> *Download backup* (zip and db) before the first release; Mac `pull-backup` already keeps copies; nightly backups already verified |
 
-Rollback ladder, quickest first: (1) switch Layout to Classic; (2) *Hold updates* on the Server page, so a bad release is not installed; (3) `update.sh` already rolls back a build that fails its health check; (4) re-release the tag: `git checkout pre-overhaul-2.62.1 && tools/release.sh` returns the server to 2.62.1 within a minute.
+Rollback ladder, quickest first: (1) switch Layout to Classic; (2) *Hold updates* on the Server page, so a bad release is not installed; (3) `update.sh` already rolls back a build that fails its health check; (4) re-release the tag: `git checkout backup/pre-overhaul-2.62.1 && dmforge-v2/tools/release.sh` returns the server to 2.62.1 within a minute.
 
 ## 3. Where everything goes
 

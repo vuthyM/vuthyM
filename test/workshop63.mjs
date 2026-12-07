@@ -13,7 +13,7 @@ await ctx.addInitScript(() => { try { localStorage.setItem('dmforge:settings', J
 const pg = await ctx.newPage();
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
-await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar');
+await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar, .ck-top');
 const IDEA = `---
 type: idea
 status: ready
@@ -85,8 +85,8 @@ check('and the idea itself is otherwise unchanged', (await read('Ideas/The Drown
 
 /* ---------- open it ---------- */
 await pg.click('#promoteOpen');
-await pg.waitForSelector('.sidebar', { timeout: 15000 });
-check('the campaign opens straight away, without asking how to sort its folders', await pg.locator('#mappingScreen, .mapping').count() === 0 && (await pg.textContent('.sidebar')).includes('Drowned Bell Campaign'));
+await pg.waitForSelector('.sidebar, .ck-top', { timeout: 15000 });
+check('the campaign opens straight away, without asking how to sort its folders', await pg.locator('#mappingScreen, .mapping').count() === 0 && (await pg.textContent('.sidebar, .ck-top')).includes('Drowned Bell Campaign'));
 check('its categories hold what was made (2 NPCs, 2 places, 1 session)', (await pg.textContent('.nav-btn:has-text("NPCs")')).includes('2') && (await pg.textContent('.nav-btn:has-text("Locations")')).includes('2') && (await pg.textContent('.nav-btn:has-text("Sessions")')).includes('1'));
 await pg.click('.nav-btn:has-text("Sessions")'); await pg.click('.pane:not([hidden]) .list-item:has-text("Session 1")');
 await pg.waitForSelector('.pane:not([hidden]) .md');

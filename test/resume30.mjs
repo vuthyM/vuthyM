@@ -38,7 +38,7 @@ const b = await chromium.launch({ args: ['--no-sandbox'] });
 const pg = await (await b.newContext({ viewport: { width: 1360, height: 900 } })).newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
-const settle = () => pg.waitForFunction(() => document.querySelector('.sidebar') || document.querySelector('.dir-list') || /What is in/.test(document.body.innerText), null, { timeout: 20000 });
+const settle = () => pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || document.querySelector('.dir-list') || /What is in/.test(document.body.innerText), null, { timeout: 20000 });
 const screenNow = () => pg.evaluate(() => window.__dmforge.S.screen);
 await pg.goto(link);
 await pg.waitForSelector('.dir-list');
@@ -46,7 +46,7 @@ check('the first time there is no last campaign, so the list shows', (await scre
 await pg.click('.dir-row:has-text("Ashfall")');
 await pg.click('text=Use “Ashfall” as the campaign');
 await settle(); if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good');
-await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('.sidebar, .ck-top');
 check('it remembers the campaign opened', await pg.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('dmforge:last-campaign:') && localStorage.getItem(k) === 'Ashfall')));
 
 await pg.goto(link);
@@ -62,7 +62,7 @@ check('and stays there', (await screenNow()) === 'browse');
 
 // the setting
 await pg.click('.dir-row:has-text("Ashfall")'); await pg.click('text=Use “Ashfall” as the campaign');
-await settle(); await pg.waitForSelector('.sidebar');
+await settle(); await pg.waitForSelector('.sidebar, .ck-top');
 await pg.click('#navSettings'); await pg.click('#menuSettings'); await pg.click('[data-setcat="writing"]'); await pg.waitForSelector('#setAutoOpen');
 check('Settings has "Open the campaign I was last in", on by default', await pg.isChecked('#setAutoOpen'));
 await pg.uncheck('#setAutoOpen');
@@ -70,7 +70,7 @@ await pg.goto(link);
 await pg.waitForSelector('.dir-list');
 check('switched off, the list shows at start', (await screenNow()) === 'browse');
 await pg.click('.dir-row:has-text("Ashfall")'); await pg.click('text=Use “Ashfall” as the campaign');
-await settle(); await pg.waitForSelector('.sidebar');
+await settle(); await pg.waitForSelector('.sidebar, .ck-top');
 await pg.click('#navSettings'); await pg.click('#menuSettings'); await pg.click('[data-setcat="writing"]'); await pg.waitForSelector('#setAutoOpen');
 await pg.check('#setAutoOpen');
 

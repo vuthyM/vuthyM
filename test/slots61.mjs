@@ -10,7 +10,7 @@ const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', a
 const pg = await (await b.newContext({ viewport: { width: 1360, height: 1000 }, deviceScaleFactor: 1 })).newPage();
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
-await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar');
+await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar, .ck-top');
 await pg.click('.nav-btn:has-text("Sessions")');
 await pg.click('.pane:not([hidden]) .list-item:has-text("Session 12")');
 await pg.click('#addTemplateBtn'); await pg.click('#tplAdd');

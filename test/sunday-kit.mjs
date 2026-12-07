@@ -182,13 +182,13 @@ export async function openApp(browser, h, campaign, { viewport = { width: 1360, 
   pg.on('pageerror', e => pg.errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_|fonts\.g/.test(m.text())) pg.errors.push(m.text()); });
   await pg.goto(h.url);
-  await pg.waitForSelector('.dir-list, .sidebar');
-  if (!(await pg.locator('.sidebar').count())) {
+  await pg.waitForSelector('.dir-list, .sidebar, .ck-top');
+  if (!(await pg.locator('.sidebar, .ck-top').count())) {
     await pg.click(`.dir-row:has-text("${campaign}")`);
     await pg.click(`text=Use “${campaign}” as the campaign`);
-    await pg.waitForFunction(() => document.querySelector('.sidebar') || /What is in/.test(document.body.innerText), null, { timeout: 60000 });
+    await pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || /What is in/.test(document.body.innerText), null, { timeout: 60000 });
     if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good');
-    await pg.waitForSelector('.sidebar');
+    await pg.waitForSelector('.sidebar, .ck-top');
   }
   return pg;
 }

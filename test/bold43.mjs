@@ -11,7 +11,7 @@ await pg.addInitScript(() => { try { if (!localStorage.getItem('dmforge:settings
 const errors = []; pg.on('pageerror', e => errors.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
 await pg.click('text=Try the demo vault');
-await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('.sidebar, .ck-top');
 const P = '.pane:not([hidden]) ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const accent = () => pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
@@ -52,7 +52,7 @@ await pg.evaluate(() => window.__dmforge.A.setAccent('gold'));
 
 // ---- weight and scale: combat
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
-await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar');
+await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar, .ck-top');
 await pg.evaluate(() => window.__dmforge.A.addMonstersToCombat([{ m: { n: 'Goblin', key: 'srd:goblin', hp: 7, ac: 15, ini: 2 }, qty: 2 }]));
 await pg.evaluate(() => window.__dmforge.A.setSection('combat'));
 await pg.waitForSelector('#nextTurn');

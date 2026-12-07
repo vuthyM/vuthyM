@@ -38,14 +38,14 @@ const reads = []; pg.on('request', r => { if (r.url().includes('/api/read')) rea
 await pg.goto(base + '/'); await pg.fill('input[name=token]', TOKEN); await pg.click('button[type=submit]');
 await pg.waitForSelector('.dir-list');
 await pg.click('.dir-row:has-text("Ashfall")'); await pg.click('text=Use “Ashfall” as the campaign');
-await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar, .ck-top');
 const firstLoadReads = reads.filter(p => p.endsWith('.md')).length;
 check('the first open downloads the notes (' + firstLoadReads + ')', firstLoadReads > 10, firstLoadReads);
 
 /* ---------- opening again downloads only what changed ---------- */
 await sleep(800);
 reads.length = 0;
-await pg.reload(); await pg.waitForSelector('.sidebar'); await sleep(800);
+await pg.reload(); await pg.waitForSelector('.sidebar, .ck-top'); await sleep(800);
 check('opening again downloads no notes it already holds', reads.filter(p => p.endsWith('.md')).length === 0, reads.filter(p => p.endsWith('.md')).join(', '));
 { const t = await pg.textContent('.nav-btn:has-text("NPCs")'); check('and the notes are all there', t.includes('4') && (await pg.evaluate(() => window.__dmforge.S.working.base.size)) === 16, JSON.stringify(t) + ' files=' + await pg.evaluate(() => window.__dmforge.S.files.length) + ' base=' + await pg.evaluate(() => window.__dmforge.S.working.base.size)); }
 const tamPath = 'Ashfall/NPCs/Old Tam.md';
@@ -53,7 +53,7 @@ const tam0 = await read(tamPath);
 await api('write', tamPath, { method: 'POST', body: tam0 + '\nChanged elsewhere.\n' });
 await sleep(300);
 reads.length = 0;
-await pg.reload(); await pg.waitForSelector('.sidebar'); await sleep(800);
+await pg.reload(); await pg.waitForSelector('.sidebar, .ck-top'); await sleep(800);
 check('a note changed on the server is the only one downloaded', reads.filter(p => p.endsWith('.md')).join('|') === tamPath, reads.join('|'));
 check('and it is the new text', (await pg.evaluate(p => window.__dmforge.S.working.get(p), tamPath)).includes('Changed elsewhere'));
 

@@ -27,7 +27,7 @@ async function demo(w = 1360, h = 900) {
   await pg.evaluate(() => window.__dmforge.A.openPlainDemo());
   await pg.waitForSelector('text=What is in');
   await pg.click('text=Looks good');
-  await pg.waitForSelector('.sidebar');
+  await pg.waitForSelector('.sidebar, .ck-top');
   return pg;
 }
 const W = pg => pg.evaluate(() => window.__dmforge.S.working.list().map(e => e.kind + ':' + e.path));
@@ -872,13 +872,14 @@ for (const width of [1000, 1360, 1800, 860]) {
   });
   const c0 = await cols();
   check('the page itself does not scroll; the list and the note are each scrollable', c0.docMax <= 1 && c0.rMax > 300 && c0.lMax > 100, JSON.stringify(c0));
-  await pg.mouse.move(900, 400);
+  const mid = async i => { const b = await pg.evaluate(i => { const r = document.querySelector('.pane:not([hidden]) .scroll-split').children[i].getBoundingClientRect(); return { x: r.left + r.width / 2, y: Math.max(r.top, 0) + 300 }; }, i); return pg.mouse.move(b.x, b.y); };   // the middle of the column, wherever the layout puts it
+  await mid(1);
   await pg.mouse.wheel(0, 1500);
   await pg.waitForTimeout(200);
   const c1 = await cols();
   check('scrolling the note moves only the note', c1.r > 500 && c1.l === 0 && c1.doc === 0, JSON.stringify(c1));
   check('so the list (its filter box) and the title are still in view', c1.filterTop === c0.filterTop && c1.headTop === c0.headTop && c1.filterTop > 0 && c1.filterTop < 300, JSON.stringify([c0, c1]));
-  await pg.mouse.move(400, 400);
+  await mid(0);
   await pg.mouse.wheel(0, 600);
   await pg.waitForTimeout(200);
   const c2 = await cols();

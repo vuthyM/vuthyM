@@ -1,7 +1,8 @@
 import { canBack, canForward, navStep } from './store.js';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { S, set, useApp, getIndex } from './store.js';
-import { setSection, goto, startPush, setLayout, tableMode, toggleCheat, setTheme, LAYOUTS, snapshotInfo, closeCampaign, reloadCampaign, discardAll, openTab, activateTab, wantsNewTab, claudeOn, openLayoutMenu, setDiceOpen, timerOpen, setLogOpen, checkForUpdate, askInstallUpdate, laterUpdate, autoPushTick, refreshServerInfo, openSettings } from './actions.js';
+import { shellId } from '../core/modes.js';
+import { setSection, goto, startPush, setLayout, tableMode, toggleCheat, setTheme, LAYOUTS, snapshotInfo, closeCampaign, reloadCampaign, discardAll, openTab, activateTab, wantsNewTab, claudeOn, openLayoutMenu, setDiceOpen, timerOpen, setLogOpen, checkForUpdate, askInstallUpdate, laterUpdate, autoPushTick, refreshServerInfo, openSettings, updateSetting } from './actions.js';
 import { Sidebar } from './sidebar.jsx';
 import { describeSnapshot } from '../core/snapshot.js';
 import { PopMenu } from './popmenu.jsx';
@@ -31,6 +32,7 @@ import { ClocksPage } from './clocks.jsx';
 import { TourLayer } from './tour.jsx';
 import { SettingsPage } from './settingspage.jsx';
 import { openLibrary } from './libraryactions.js';
+import { CockpitBar, useCockpit, useWide } from './cockpit.jsx';
 
 /* back and forward through where this tab has been, and the notes opened last */
 function NavButtons() {
@@ -50,7 +52,7 @@ function NavButtons() {
   );
 }
 
-function SearchBox() {
+function SearchBox({ compact }) {
   const s = useApp();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
@@ -68,7 +70,7 @@ function SearchBox() {
   const pick = (n, e) => { setQ(''); setOpen(false); goto(n.path, { newTab: wantsNewTab(e) }); };
   return (
     <div class="search-wrap">
-      <input ref={ref} type="search" placeholder={'Search notes ( / )   ·   ' + keysText('mod+K') + ' for anything'} aria-label="Search notes" value={q}
+      <input ref={ref} type="search" placeholder={compact ? 'Search ( / )  ·  ' + keysText('mod+K') : 'Search notes ( / )   ·   ' + keysText('mod+K') + ' for anything'} aria-label="Search notes" value={q}
         onInput={e => { setQ(e.currentTarget.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
@@ -105,6 +107,8 @@ function LayoutButton() {
 function ViewMenu() {
   const s = useApp();
   const narrow = useNarrow();
+  const wide = useWide();
+  const shell = shellId(s.settings.shell);
   const info = claudeOn() ? snapshotInfo() : null;
   const worth = !!(info && info.cmp && info.cmp.worth);
   const layouts = Object.keys(LAYOUTS);
@@ -121,6 +125,9 @@ function ViewMenu() {
           <div class="pop-sep" />
           <div class="pop-label">Colours</div>
           {[['auto', 'Follow my Mac'], ['light', 'Light'], ['dark', 'Dark']].map(([k, label]) => <button key={k} class={'pop-item' + (s.theme === k ? ' on' : '')} role="menuitemradio" aria-checked={s.theme === k} id={'viewTheme-' + k} onClick={() => { close(); setTheme(k); }}><span class="pop-check">{s.theme === k ? '✓' : ''}</span>{label}</button>)}
+          <div class="pop-sep" />
+          <div class="pop-label">Interface{wide ? '' : ' (Cockpit needs a wider window)'}</div>
+          {[['classic', 'Classic', 'sidebar'], ['cockpit', 'Cockpit', 'preview']].map(([k, label, hint]) => <button key={k} class={'pop-item' + (shell === k ? ' on' : '')} role="menuitemradio" aria-checked={shell === k} id={'viewShell-' + k} disabled={k === 'cockpit' && !wide} onClick={() => { close(); updateSetting('shell', k); }}><span class="pop-check">{shell === k ? '✓' : ''}</span>{label}<span class="pop-hint">{hint}</span></button>)}
         </>
       )}
     </PopMenu>
@@ -232,8 +239,25 @@ function useRenameKey() {
   }, []);
 }
 
+/* the right-hand side of the top bar, shared by the Classic and Cockpit layouts: connection chips, the job pill, the island, View, discard and Push */
+function TopTools({ pend }) {
+  const s = useApp();
+  return (
+    <>
+      {s.hosted && !s.online && <span class="tb-offline" id="offlineChip" role="status" title="The server cannot be reached. You can keep working: everything is saved on this device, and pushing waits until it is back (this page checks for you).">Offline<span class="tb-offline-note"> · saved on this device</span></span>}
+      {s.hosted && s.online && s.serverWarn && <button class="tb-offline tb-warn" id="serverWarnChip" title={s.serverWarn + ' Click to see the server report.'} onClick={() => openSettings('server')}>Server needs a look</button>}
+      <JobPill />
+      <Island />
+      <ViewMenu />
+      {pend > 0 && <button class="btn btn-ghost btn-sm tb-discard" onClick={() => set({ dialog: { kind: 'confirm', title: 'Discard all unpushed changes?', body: 'Every edit, new note and deletion since your last push will be thrown away. Your vault is not touched.', confirmLabel: 'Discard ' + pend + ' change' + (pend === 1 ? '' : 's'), danger: true, onConfirm: discardAll } })}>Discard all</button>}
+      <button class={'btn tb-push' + (pend ? ' btn-primary has' : '')} disabled={!pend} onClick={startPush} id="pushBtn">{pend ? 'Push ' + pend + ' change' + (pend === 1 ? '' : 's') : 'Nothing to push'}</button>
+    </>
+  );
+}
+
 export function Shell() {
   const s = useApp();
+  const ck = useCockpit();
   useNewVersionCheck();
   useHostedWatch();
   useChromeHeight();
@@ -250,9 +274,9 @@ export function Shell() {
     else reloadCampaign();
   };
   return (
-    <div class={'app' + (drawer ? ' drawer-open' : '')}>
+    <div class={'app' + (ck ? ' ck' : '') + (drawer ? ' drawer-open' : '')}>
       <button class="drawer-scrim" aria-label="Close the menu" tabindex="-1" onClick={() => setDrawer(false)} />
-      <Sidebar reload={reload} leave={leave} onNavigate={() => setDrawer(false)} />
+      {!ck && <Sidebar reload={reload} leave={leave} onNavigate={() => setDrawer(false)} />}
       <div class="main">
         <div class="chrome">
         {!s.newVersion && s.updateAvail && s.updateLater !== s.updateAvail.version && (
@@ -276,19 +300,15 @@ export function Shell() {
             <button class="btn btn-sm btn-primary" id="reloadForPrefs" onClick={() => location.reload()}>Reload to use them</button>
           </div>
         )}
+        {ck ? <CockpitBar search={<SearchBox compact />} trail={<NavButtons />} tools={<TopTools pend={pend} />} leave={leave} reload={reload} /> : (
         <div class="topbar">
           <button class="tb-icon tb-menu" id="drawerBtn" aria-label="Open the menu" title="Menu" onClick={() => setDrawer(true)}><Icon name="menu" /></button>
           <NavButtons />
           <SearchBox />
           <div class="spacer" />
-          {s.hosted && !s.online && <span class="tb-offline" id="offlineChip" role="status" title="The server cannot be reached. You can keep working: everything is saved on this device, and pushing waits until it is back (this page checks for you).">Offline<span class="tb-offline-note"> · saved on this device</span></span>}
-          {s.hosted && s.online && s.serverWarn && <button class="tb-offline tb-warn" id="serverWarnChip" title={s.serverWarn + ' Click to see the server report.'} onClick={() => openSettings('server')}>Server needs a look</button>}
-          <JobPill />
-          <Island />
-          <ViewMenu />
-          {pend > 0 && <button class="btn btn-ghost btn-sm tb-discard" onClick={() => set({ dialog: { kind: 'confirm', title: 'Discard all unpushed changes?', body: 'Every edit, new note and deletion since your last push will be thrown away. Your vault is not touched.', confirmLabel: 'Discard ' + pend + ' change' + (pend === 1 ? '' : 's'), danger: true, onConfirm: discardAll } })}>Discard all</button>}
-          <button class={'btn tb-push' + (pend ? ' btn-primary has' : '')} disabled={!pend} onClick={startPush} id="pushBtn">{pend ? 'Push ' + pend + ' change' + (pend === 1 ? '' : 's') : 'Nothing to push'}</button>
+          <TopTools pend={pend} />
         </div>
+        )}
         </div>
         <Workspace render={renderPage} />
         <div class="bottombar" role="toolbar" aria-label="Table tools">

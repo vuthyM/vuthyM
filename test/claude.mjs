@@ -70,13 +70,13 @@ const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 pg.on('console', m => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource|ERR_/.test(m.text())) errors.push(m.text()); });
 const openApp = async () => {
-  await pg.waitForSelector('.dir-list, .sidebar');
-  if (await pg.locator('.sidebar').count()) return;
+  await pg.waitForSelector('.dir-list, .sidebar, .ck-top');
+  if (await pg.locator('.sidebar, .ck-top').count()) return;
   await pg.click('.dir-row:has-text("Ashfall")');
   await pg.click('text=Use “Ashfall” as the campaign');
-  await pg.waitForFunction(() => document.querySelector('.sidebar') || /What is in/.test(document.body.innerText));
+  await pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || /What is in/.test(document.body.innerText));
   if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good');
-  await pg.waitForSelector('.sidebar');
+  await pg.waitForSelector('.sidebar, .ck-top');
 };
 await pg.goto(base + '/?t=' + token);
 await openApp();

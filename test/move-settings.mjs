@@ -35,7 +35,7 @@ async function open(port) {
   await pg.goto('http://127.0.0.1:' + port + '/'); await pg.fill('input[name=token]', TOKEN); await pg.click('button[type=submit]');
   await pg.waitForSelector('.dir-list');
   await pg.click('.dir-row:has-text("Ashfall")'); await pg.click('text=Use “Ashfall” as the campaign');
-  await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar');
+  await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar, .ck-top');
   return pg;
 }
 
@@ -64,7 +64,7 @@ await n.setInputFiles('#setImportFile', file);
 await n.waitForSelector('.modal');
 check('it asks before replacing anything', (await n.textContent('.modal')).includes('Bring in'));
 await Promise.all([n.waitForEvent('load'), n.click('.modal button:has-text("Bring them in")')]);
-await n.waitForSelector('.sidebar', { timeout: 20000 });
+await n.waitForSelector('.sidebar, .ck-top', { timeout: 20000 });
 const got = await n.evaluate(() => ({ theme: localStorage.getItem('dmforge:theme'), set: JSON.parse(localStorage.getItem('dmforge:settings') || '{}'), last: localStorage.getItem('dmforge:last-campaign:http:New'), old: Object.keys(localStorage).filter(k => k.includes('http:Old')) }));
 check('the theme came across', got.theme === 'dark');
 check('the other settings came across', got.set.groupAfter === 50 && got.set.sidebarAuto === true);

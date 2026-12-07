@@ -11,9 +11,9 @@ const pg = await ctx.newPage();
 const errors = []; pg.on('pageerror', e => errors.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
 await pg.click('text=Try the demo vault');
-await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('.sidebar, .ck-top');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const w = () => pg.evaluate(() => Math.round(document.querySelector('.sidebar').getBoundingClientRect().width));
+const w = () => pg.evaluate(() => Math.round(document.querySelector('.sidebar, .ck-top').getBoundingClientRect().width));
 const contentLeft = () => pg.evaluate(() => Math.round(document.querySelector('.pane:not([hidden]) .content, .main, .pane').getBoundingClientRect().left));
 const away = () => pg.mouse.move(900, 500);
 
@@ -25,7 +25,7 @@ await away(); await sleep(900);
 check('and the sidebar closes to a column of icons when the mouse leaves', (await w()) === 60, String(await w()));
 check('the page gets the room', (await contentLeft()) <= full - 150, (await contentLeft()) + ' vs ' + full);
 check('icons are still there, labels are not', await pg.locator('.sidebar .nav-btn .ico').first().isVisible() && !(await pg.locator('.sidebar .nav-label').first().isVisible()));
-check('there is a groove on its edge', await pg.evaluate(() => { const c = getComputedStyle(document.querySelector('.sidebar'), '::after'); return c.content !== 'none' && c.width === '4px'; }));
+check('there is a groove on its edge', await pg.evaluate(() => { const c = getComputedStyle(document.querySelector('.sidebar, .ck-top'), '::after'); return c.content !== 'none' && c.width === '4px'; }));
 const rail = await contentLeft();
 
 // a short visit does not open it
@@ -34,7 +34,7 @@ check('resting the mouse for under 2 seconds does not open it', (await w()) === 
 // a long one does
 await pg.mouse.move(30, 300);
 await sleep(1200);
-check('after one second it is still closed (and the groove is filling)', (await w()) === 60 && await pg.evaluate(() => document.querySelector('.sidebar').classList.contains('sb-waiting')));
+check('after one second it is still closed (and the groove is filling)', (await w()) === 60 && await pg.evaluate(() => document.querySelector('.sidebar, .ck-top').classList.contains('sb-waiting')));
 await sleep(1300);
 check('after two seconds it opens', (await w()) === 252, String(await w()));
 check('over the page, without moving it', (await contentLeft()) === rail, (await contentLeft()) + ' vs ' + rail);
@@ -107,7 +107,7 @@ for (const width of [760, 900, 1100, 1500]) {
   await pg.waitForSelector('.pane:not([hidden]) #noteMore');
   await pg.evaluate(() => { const pm = document.querySelector('.pane:not([hidden]) #noteMore').closest('.popmenu'); pm.style.transform = ''; const x = pm.getBoundingClientRect().left; pm.style.transform = 'translateX(' + (100 - x) + 'px)'; });   // the ... sits near the left edge, as when the buttons wrap
   await pg.evaluate(() => document.querySelector('.pane:not([hidden]) #noteMore').click()); await sleep(150);
-  const r = await pg.evaluate(() => { const m = document.querySelector('.pane:not([hidden]) .popmenu-pop:not([hidden])'); const sb = document.querySelector('.sidebar').getBoundingClientRect(); const b = m.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right), sbRight: Math.round(sb.right), vw: innerWidth, side: m.className }; });
+  const r = await pg.evaluate(() => { const m = document.querySelector('.pane:not([hidden]) .popmenu-pop:not([hidden])'); const sb = document.querySelector('.sidebar, .ck-top').getBoundingClientRect(); const b = m.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right), sbRight: Math.round(sb.right), vw: innerWidth, side: m.className }; });
   check('at ' + width + 'px the note menu is fully visible, not under the sidebar', r.left >= r.sbRight && r.right <= r.vw, JSON.stringify(r));
   await pg.keyboard.press('Escape'); await sleep(100);
   await pg.evaluate(() => { const b = document.querySelector('.pane:not([hidden]) #noteMore'); if (b.getAttribute('aria-expanded') === 'true') b.click(); });
@@ -136,7 +136,7 @@ await pg.evaluate(p => window.__dmforge.A.setCurrentSession(p), older); await sl
 check('it follows the session the log box is pointed at', (await sess()).path === older);
 await pg.evaluate(p => window.__dmforge.A.setCurrentSession(p), created); await sleep(200);
 await pg.evaluate(() => window.__dmforge.A.createSession({ title: 'An extremely long title that cannot possibly fit in the sidebar however wide it is made', date: '2027-02-01', number: 92, word: 'Session' })); await sleep(250);
-check('a very long name is cut with an ellipsis and stays inside the sidebar', await pg.evaluate(() => { const b = document.querySelector('#navSession'), sb = document.querySelector('.sidebar'); const l = b.querySelector('.nav-label'); return l.scrollWidth > l.clientWidth && b.getBoundingClientRect().right <= sb.getBoundingClientRect().right + 1; }));
+check('a very long name is cut with an ellipsis and stays inside the sidebar', await pg.evaluate(() => { const b = document.querySelector('#navSession'), sb = document.querySelector('.sidebar, .ck-top'); const l = b.querySelector('.nav-label'); return l.scrollWidth > l.clientWidth && b.getBoundingClientRect().right <= sb.getBoundingClientRect().right + 1; }));
 await pg.evaluate(() => window.__dmforge.A.updateSetting('sidebarAuto', true)); await away(); await sleep(900);
 check('in the icon column it shows as an icon, with the name on hover', await pg.evaluate(() => { const b = document.querySelector('#navSession'); const r = b.getBoundingClientRect(); return r.width > 30 && getComputedStyle(b.querySelector('.nav-label')).display === 'none' && /Open the session/.test(b.title); }));
 await pg.evaluate(() => window.__dmforge.A.updateSetting('sidebarAuto', false)); await sleep(300);

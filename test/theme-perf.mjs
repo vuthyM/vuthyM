@@ -9,7 +9,7 @@ const big = process.argv[2] === 'big';
 const ctx = await b.newContext({ viewport: { width: 1360, height: 900 } });
 const pg = await ctx.newPage();
 await pg.goto('http://localhost:8773/');
-await pg.click('text=Try the demo vault'); await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar');
+await pg.click('text=Try the demo vault'); await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar, .ck-top');
 if (big) {
   await pg.evaluate(() => { const { S, touch } = window.__dmforge; for (let i = 0; i < 1500; i++) S.working.create('Ashfall/NPCs/Bulk ' + i + '.md', '# Bulk ' + i + '\n' + 'word '.repeat(200) + ' [[Bram Ironhollow]]\n'); touch(); });
   await pg.click('.nav-btn:has-text("NPCs")'); await pg.waitForTimeout(500);

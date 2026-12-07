@@ -65,7 +65,7 @@ pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ER
 await pg.goto(base + '/'); await pg.fill('input[name=token]', TOKEN); await pg.click('button[type=submit]');
 await pg.waitForSelector('.dir-list');
 await pg.click('.dir-row:has-text("Ashfall")'); await pg.click('text=Use “Ashfall” as the campaign');
-await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar, .ck-top');
 
 const S = f => pg.evaluate(f);
 const note = name => pg.evaluate(n => { const x = window.__dmforge.getIndex().notes.find(y => y.name === n); return x ? { path: x.path, text: window.__dmforge.S.working.get(x.path), fm: x.fm } : null; }, name);
@@ -144,7 +144,7 @@ await push();
 const mapPath = await pg.evaluate(() => window.__dmforge.getIndex().byType.map.find(x => x.fm && x.fm['dmatlas-map'] === 'm-e1').fm.image);
 const savedMap = await (await api('read', 'Ashfall/Maps/ember-hollow/level-1.md')).text();
 check('the heading anchors are in the saved map note', savedMap.includes('[[Ember Hollow#2. Glowing Pool]]') && savedMap.includes('<!-- room:e-b -->'), savedMap);
-await pg.reload(); await pg.waitForSelector('.sidebar');
+await pg.reload(); await pg.waitForSelector('.sidebar, .ck-top');
 await pg.evaluate(img => window.__dmforge.A.openAssetTab(img), 'Ashfall/Maps/ember-hollow/' + mapPath);
 await pg.waitForSelector('.map-pin[data-pin="2. Glowing Pool"]');
 check('a pin on the map is named for its room', (await pg.locator('.map-pin').count()) === 3);

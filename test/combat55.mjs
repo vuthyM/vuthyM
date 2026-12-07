@@ -11,7 +11,7 @@ const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
 const pg = await ctx.newPage();
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
-await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar');
+await pg.click('text=Try the demo vault'); await pg.waitForSelector('.sidebar, .ck-top');
 await pg.evaluate(() => window.__dmforge.A.setSection('combat'));
 await pg.click('#startAll'); await pg.waitForSelector('.c-row');
 const rows = pg.locator('.c-row'); const n = await rows.count();
@@ -72,7 +72,7 @@ check('a player at 0 shows death saves even with the row collapsed', (await pcRo
 // the switch for everything-open, and that it is remembered
 await pg.click('#combatRowsToggle');
 check('"Show all details" opens every row', (await more()) === 8);
-await pg.reload(); await pg.waitForSelector('.sidebar').catch(() => {});
+await pg.reload(); await pg.waitForSelector('.sidebar, .ck-top').catch(() => {});
 check('the choice is remembered in the browser', (await pg.evaluate(() => localStorage.getItem('dmforge:combat-rows'))) === 'all');
 check('no page errors', errs.length === 0, errs.join('\n'));
 await b.close();

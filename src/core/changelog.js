@@ -7,6 +7,15 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.63.0', date: '2026-12-07', title: 'A new layout to try: Cockpit (preview)',
+    changes: [
+      ['new', 'Cockpit is a new way to get around DM Forge, in preview. Instead of the sidebar there is a bar along the top with six modes: Today (the Overview), Plan (sessions, plot threads, secrets, clocks), Run (the session you are running), Fight (combat), World (the party, people, places, factions, items, maps) and Library (rules, monsters, graph, generators, your characters, the Workshop). Plan, World and Library show their pages in a row under the bar, and each mode opens the page you last used in it. Search, back and forward, the timer, dice and log, View, Push and the Menu are all still on the bar.'],
+      ['new', 'Favourites are one menu on the bar (the star). Click the star on any page to pin it; move or unpin it from the menu.'],
+      ['new', 'Choose the layout in Settings, Appearance, Interface, or in the View menu on the top bar. Classic (the sidebar) is still the default, nothing changes unless you choose Cockpit, and one click gets you back. If anything ever looks wrong, add ?layout=classic to the address. Cockpit needs a window about 1000 pixels wide; narrower windows (and phones) always show Classic.'],
+      ['improved', 'Your notes, tabs, a fight in progress and unpushed changes are exactly the same in both layouts, so you can switch back and forth at any time.'],
+    ],
+  },
+  {
     version: '2.62.1', date: '2026-12-01', title: 'Clearer wording for the settings file',
     changes: [
       ['improved', 'On the server, "Save my settings" (which downloads a file) sounded like it saved your settings, but they are saved on the server automatically. It is now called "Download a settings file…" with "Bring in a settings file…" beside it, says plainly that you do not need it, and sits under Settings, Server next to your preferences instead of under Data. Without the server, where the file is the way to move settings, it is unchanged.'],

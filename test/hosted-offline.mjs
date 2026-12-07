@@ -42,10 +42,10 @@ pg.on('console', mm => { if (mm.type() === 'error' && !/Failed to load resource|
 await pg.goto(base + '/'); await pg.fill('input[name=token]', TOKEN); await pg.click('button[type=submit]');
 await pg.waitForSelector('.dir-list');
 await pg.click('.dir-row:has-text("Ashfall")'); await pg.click('text=Use “Ashfall” as the campaign');
-await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('text=What is in'); await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar, .ck-top');
 await pg.evaluate(() => navigator.serviceWorker.ready);
 check('the service worker is active', await pg.evaluate(() => !!navigator.serviceWorker.controller || navigator.serviceWorker.ready.then(r => !!r.active)));
-await pg.reload(); await pg.waitForSelector('.sidebar');            // a reload while online lets the worker keep the app page
+await pg.reload(); await pg.waitForSelector('.sidebar, .ck-top');            // a reload while online lets the worker keep the app page
 await sleep(500);
 
 /* ---------- another device changes things while this one is open ---------- */
@@ -72,7 +72,7 @@ await sleep(700);                                                               
 
 /* ---------- open the app cold with no server ---------- */
 await pg.reload();
-await pg.waitForSelector('.sidebar', { timeout: 15000 });
+await pg.waitForSelector('.sidebar, .ck-top', { timeout: 15000 });
 check('the app and the campaign open with the server down', (await pg.textContent('.nav-btn:has-text("NPCs")')).includes('5'));
 check('the unpushed change came back', (await pg.evaluate(() => window.__dmforge.S.working.count)) === 1);
 check('the note shows what was typed', (await pg.evaluate(p => window.__dmforge.S.working.get(p), tamPath)).includes('race: Human'));

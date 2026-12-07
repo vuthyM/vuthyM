@@ -61,9 +61,9 @@ await pg.goto(base + '/?t=' + token);
 await pg.waitForSelector('.dir-list');
 await pg.click('.dir-row:has-text("Ashfall")');
 await pg.click('text=Use “Ashfall” as the campaign');
-await pg.waitForFunction(() => document.querySelector('.sidebar') || /What is in/.test(document.body.innerText));
+await pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || /What is in/.test(document.body.innerText));
 if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good');
-await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('.sidebar, .ck-top');
 check('no update bar when there is nothing newer', await pg.locator('#updateReady').count() === 0);
 await pg.click('#navSettings'); await pg.click('#menuSettings'); await pg.click('[data-setcat="data"]');
 check('Settings has a Check for an update button', await pg.locator('#setUpdate').count() === 1);
@@ -91,8 +91,8 @@ check('the helper installed it and the page came back on the same link', fs.read
 check('the old version is kept for rolling back', fs.readFileSync(path.join(app, '.previous', 'VERSION'), 'utf8').trim() === current);
 check('the zip was moved to the Trash', !fs.existsSync(path.join(dl, 'DM-Forge-V2.zip')) && fs.existsSync(path.join(trash, 'DM-Forge-V2.zip')));
 check('the helper restarted on the same port', (await api('ping')).ok);
-await pg.waitForSelector('.sidebar, .dir-list');
-if (await pg.locator('.dir-list').count()) { await pg.click('.dir-row:has-text("Ashfall")'); await pg.click('text=Use “Ashfall” as the campaign'); await pg.waitForFunction(() => document.querySelector('.sidebar') || /What is in/.test(document.body.innerText)); if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar'); }
+await pg.waitForSelector('.sidebar, .ck-top, .dir-list');
+if (await pg.locator('.dir-list').count()) { await pg.click('.dir-row:has-text("Ashfall")'); await pg.click('text=Use “Ashfall” as the campaign'); await pg.waitForFunction(() => document.querySelector('.sidebar, .ck-top') || /What is in/.test(document.body.innerText)); if (await pg.locator('text=Looks good').count()) await pg.click('text=Looks good'); await pg.waitForSelector('.sidebar, .ck-top'); }
 check('and the unpushed change is still there', /Push 1 change/.test(await pg.textContent('#pushBtn')), await pg.textContent('#pushBtn'));
 check('no errors from the page', errors.length === 0, errors.join('\n'));
 await b.close(); proc.kill();

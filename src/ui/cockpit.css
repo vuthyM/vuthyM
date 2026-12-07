@@ -1,0 +1,69 @@
+/* The Cockpit layout (Settings, Interface). Everything here is scoped under .ck, so the Classic layout is not touched.
+   Colours come from the chosen colour theme (palettes.css); nothing in this file picks a colour of its own. */
+.app.ck{display:block;--ck-on-bg:var(--fg);--ck-on-fg:var(--bg)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .app.ck{--ck-on-bg:var(--accent);--ck-on-fg:var(--accent-fg)}}
+:root[data-theme="dark"] .app.ck{--ck-on-bg:var(--accent);--ck-on-fg:var(--accent-fg)}
+.ck .main{min-height:100vh}
+.ck .chrome{background:var(--surface);border-bottom:1px solid var(--border)}
+.ck-top{display:block}
+.ck .ck-row{display:flex;align-items:center;gap:8px;padding:0 20px;height:62px;flex-wrap:nowrap}
+.ck-brand{position:relative;flex:none}
+.ck-camp{display:flex;align-items:center;gap:9px;max-width:210px;border:1px solid var(--border);background:var(--bg);color:var(--fg);border-radius:12px;padding:5px 10px 5px 6px;cursor:pointer;font:inherit;text-align:left}
+.ck-camp:hover,.ck-camp[aria-expanded="true"]{background:var(--surface-2)}
+.ck-camp .brand-mark{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--fg);color:var(--bg);font:700 16px var(--font-display)}
+.ck-camp-text{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.ck-camp-text .name{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ck-camp-text .path{font-size:11.5px;color:var(--fg-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ck-camp-pop{position:absolute;top:calc(100% + 6px);left:0;min-width:250px;z-index:60}
+.ck-modes{display:flex;flex:none;gap:2px;margin:0 auto;padding:3px;background:var(--bg);border:1px solid var(--border);border-radius:13px}
+.ck-mode{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--fg-muted);font:inherit;font-weight:600;font-size:14.5px;padding:8px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.ck-mode svg{display:none}
+.ck-mode:hover:not(:disabled):not(.on){background:var(--surface-2);color:var(--fg)}
+.ck-mode.on{background:var(--ck-on-bg);color:var(--ck-on-fg)}
+.ck-mode:disabled{opacity:.45;cursor:not-allowed}
+.ck-badge{font-size:11.5px;font-weight:700;background:var(--accent);color:var(--accent-fg);border-radius:99px;padding:0 7px;line-height:18px}
+.ck-mode.on .ck-badge{background:var(--ck-on-fg);color:var(--ck-on-bg)}
+.ck-row .nav-trail{flex:none}
+.ck-row .search-wrap{flex:0 1 230px;min-width:110px;max-width:none;transition:flex-basis .15s ease}
+.ck-row .search-wrap:focus-within{flex-basis:360px}
+.ck-row .search-wrap input{height:38px;border-radius:11px;background:var(--bg)}
+.ck-tools{display:flex;align-items:center;gap:6px;flex:none}
+.ck-tools .tb-view .pm-text{display:none}
+.ck-tools .tb-view{padding:0 9px;min-width:36px}
+.ck-favs-btn,.ck-menu{position:relative}
+.ck-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+#ckFavsMenu+.popmenu-pop,.ck-row .popmenu-pop{z-index:60}
+#navFavs{min-width:260px}
+.ck-fav{display:flex;align-items:center;gap:2px}
+.ck-fav .pop-item{flex:1;min-width:0}
+.ck-fav-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ck-fav-x{flex:none;width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:7px;background:none;color:var(--fg-muted);cursor:pointer}
+.ck-fav-x:hover:not(:disabled){background:var(--surface-2);color:var(--fg)}
+.ck-fav-x:disabled{opacity:.3;cursor:default}
+.ck-fav-x svg{transform:rotate(180deg)}
+.ck-fav-x.nav-unpin svg{transform:none}
+/* the pages inside Plan, World and Library */
+.ck-sub-row[hidden]{display:none}
+.ck-sub-row{display:flex;align-items:center;gap:8px;padding:0 20px 8px;overflow-x:auto}
+.ck-sub{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
+.ck-tab{position:relative;display:inline-flex;align-items:center;gap:7px;flex:none;border:1px solid transparent;background:transparent;color:var(--fg-muted);font:inherit;font-weight:600;font-size:14px;padding:6px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.ck-tab:hover{background:var(--surface-2);color:var(--fg)}
+.ck-tab.on{background:var(--bg);border-color:var(--border);color:var(--accent)}
+.ck-count{font-size:12px;font-weight:600;background:var(--surface-2);color:var(--fg-muted);border-radius:99px;padding:0 7px;line-height:18px}
+.ck-tab.on .ck-count{background:var(--surface)}
+.ck-star{display:none;width:20px;height:20px;border-radius:6px;place-items:center;color:var(--fg-muted);margin-left:2px}
+.ck-tab:hover .ck-star,.ck-tab:focus-within .ck-star,.ck-star.is{display:grid}
+.ck-star:hover{background:var(--surface);color:var(--accent)}
+.ck-star.is{color:var(--accent)}
+.ck-manage{margin-left:auto;color:var(--fg-muted);border-color:var(--border);border-style:dashed}
+/* laptops: give the modes the room */
+@media (min-width:1500px){.ck-mode svg{display:block}.ck .ck-row{gap:10px}}
+@media (max-width:1300px){.ck .ck-row{padding:0 12px;gap:5px}.ck-mode{padding:8px 9px;font-size:14px}.ck-row .search-wrap{flex-basis:178px}.ck-camp{max-width:132px}.ck-tools{gap:3px}}
+@media (max-width:1240px){.ck-camp-text{display:none}.ck-camp{padding-right:7px}.ck-row .nav-trail .popmenu{display:none}}
+@media (max-width:1100px){.ck-row .search-wrap{flex-basis:130px;min-width:90px}.ck-mode{padding:8px 7px}.ck-tools{gap:1px}}
+/* things sized from the window height assume a top bar about 60px tall; the Cockpit bar is a little taller when a row of pages is showing */
+.app.ck{--ck-x:calc(var(--chrome-h,62px) - 60px)}
+.ck .graph-wrap{height:calc(100vh - 210px - var(--ck-x))}
+.ck .map-scroll{max-height:calc(100vh - 250px - var(--ck-x))}
+.ck .combat-side{max-height:calc(100vh - 120px - var(--ck-x));max-height:calc(100dvh - 120px - var(--ck-x))}
+.ck .timerbox{top:calc(var(--chrome-h,62px) + 16px);max-height:calc(100vh - 100px - var(--ck-x))}

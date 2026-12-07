@@ -10,7 +10,7 @@ const pg = await (await b.newContext({ viewport: { width: 1280, height: 800 } })
 const errors = []; pg.on('pageerror', e => errors.push(e.message));
 await pg.goto('file://' + path.join(here, '..', 'dist', 'DM-Forge.html'));
 await pg.click('text=Try the demo vault');
-await pg.waitForSelector('.sidebar');
+await pg.waitForSelector('.sidebar, .ck-top');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const away = () => pg.mouse.move(700, 650);
 const state = () => pg.evaluate(() => { const S = window.__dmforge.S; return { timer: !!S.timer.open, dice: !!S.diceOpen, log: !!S.logOpen, pin: !!S.islandPin }; });

@@ -40,6 +40,7 @@ await pg.goto(base + '/'); await pg.fill('input[name=token]', TOKEN); await pg.c
 await pg.waitForSelector('.dir-list');
 check('the folder picker has a Workshop button next to the Character Library', await pg.locator('#openWorkshop').count() === 1);
 await pg.click('#openWorkshop'); await pg.waitForSelector('#ideas');
+await pg.waitForSelector('#ideasEmpty', { timeout: 10000 }).catch(() => {});       // the shelf is read from the server a moment after the page opens
 check('the Workshop opens before any campaign is chosen', await pg.locator('#ideasEmpty').count() === 1);
 await pg.click('#ideaNewEmpty'); await pg.fill('#ideaNameInput', 'Hosted Idea'); await pg.press('#ideaNameInput', 'Enter'); await pg.waitForSelector('#ideaTitle');
 check('a new idea is on the server at once', (await read('Ideas/Hosted Idea.md')).includes('# Hosted Idea'));

@@ -126,7 +126,7 @@ function useItems() {
       <Seg name="theme" label="Colours" value={S.theme} onChange={setTheme} options={[{ v: 'auto', label: 'Auto', id: 'setThemeAuto' }, { v: 'light', label: 'Light', id: 'setThemeLight' }, { v: 'dark', label: 'Dark', id: 'setThemeDark' }]} />
     </Row>));
   add('appearance', 'shell', 'Interface layout', 'interface layout cockpit classic sidebar modes top bar navigation preview', (
-    <Row key="shell" id="shell" title="Interface" desc="Classic has the sidebar. Cockpit (preview) puts Today, Plan, Run, Fight, World and Library along the top. Cockpit needs a window at least 1024 pixels wide; narrower windows always show Classic. Your notes are the same in both.">
+    <Row key="shell" id="shell" title="Interface" desc="Classic has the sidebar. Cockpit (preview) puts Today, Plan, Run, Fight, World and Library along the top. On a small window or a phone the modes sit in a bar along the bottom. Your notes are the same in both.">
       <Seg name="shell" label="Interface" value={st.shell === 'cockpit' ? 'cockpit' : 'classic'} onChange={v => updateSetting('shell', v)} options={[{ v: 'classic', label: 'Classic', id: 'setShellClassic' }, { v: 'cockpit', label: 'Cockpit (preview)', id: 'setShellCockpit' }]} />
     </Row>));
   if (st.shell === 'cockpit') add('appearance', 'ckparty', 'Party button on the top bar', 'party button top bar cockpit pin', (

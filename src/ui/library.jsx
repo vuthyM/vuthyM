@@ -1,3 +1,4 @@
+import { ModeStrip } from './cockpit.jsx';
 import { useMemo, useState } from 'preact/hooks';
 import { useApp, emit, toast } from './store.js';
 import { renderMarkdown } from './render.js';
@@ -30,6 +31,7 @@ export function LibraryScreen() {
     <div class="lib" id="library">
       <div class="lib-wrap">
         <div class="lib-top">
+          {L.back === 'app' && <ModeStrip onLeave={closeLibrary} />}
           <button class="btn btn-sm" id="libBack" onClick={closeLibrary}>← {L.back === 'app' && s.campaign ? 'Back to ' + s.campaign.name : 'Back to campaigns'}</button>
           {L.view !== 'list' && <button class="btn btn-sm btn-ghost" id="libToList" onClick={libBackToList}>Character Library</button>}
           <span class="spacer" style="flex:1" />

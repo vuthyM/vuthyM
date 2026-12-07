@@ -83,3 +83,9 @@ Released as 2.63.0 (opt-in preview, Classic is still the default). Owner: "looks
 1. **Light/dark change looks instant.** Measured in both layouts: the colours do fade, over 0.3 seconds, the same in Classic and Cockpit (styles.css has said `--theme-ms:.3s` since 2.51.2, while a code comment in actions.js says the fade is 3 seconds). So the Cockpit did not change it, but 0.3s reads as instant. Ask the owner what they remember; if they want a visible fade, make it about 0.8 to 1 second (one number, `--theme-ms`, plus `THEME_MS` for the graph) and check the graph repaints through it.
 2. **Table mode is not highlighted in the View menu; "Prep and two panes" stays ticked.** Table mode is an action (it sets the Prep layout and fills the three panes with the session, Party and NPCs), not a state, so the menu has nothing to tick. Same in Classic. Fix: treat it as on while the Prep layout is showing those three pages, tick "Table mode" and not the layout line, and untick it when any pane is changed.
 3. **Run hides the second row.** Today, Run and Fight have no page row, so the bar changes height and the page jumps when you move between modes. Make the row always there, with the same height in every mode, and put something useful in it for Today, Run and Fight (for Run: Prep, Run, Wrap up and the other sessions; to be decided with the owner).
+
+### Status after 2.65.0
+
+Built and released or ready: the Cockpit shell (2.63.0), Today, Fight and Run plus the Party button, Table mode highlight, steady bar and slower theme fade (2.64.0), the phone, tablet and small-window layout, and the mode strip on the Character Library and Workshop (2.65.0).
+Not redesigned (they already use the Cockpit's colours and sit inside its shell): the layouts of Party, Secrets, Clocks, Rules, Graph, Generate, Settings, History and the note pages.
+Classic is still the default and is unchanged. Removing it is a separate decision for the owner.

@@ -7,6 +7,15 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.65.0', date: '2026-12-07', title: 'Cockpit on a phone, a tablet and a small window',
+    changes: [
+      ['new', 'Cockpit now works at every width. Below about 1000 pixels (a phone, a tablet, a small window) the six modes sit in a bar along the bottom of the screen, with a round badge on Fight while a fight is on, and the top bar wraps to two lines (the campaign, search, Favourites, dice, timer and log, Push and the Menu). Before, a narrow window always showed Classic.'],
+      ['new', 'On a phone Run stacks into one column: the sessions to run along the top, then the scenes you planned as cards you can swipe, your note, the live tools, and the bar of table tools (Roll, Timer, Log, Start fight) just above the mode bar. Fight and Today stack too, and the quick hit-point buttons are sized for a finger.'],
+      ['new', 'The Character Library and the Workshop keep the six modes along their top, so you can go straight from either to Today, Plan, Run, Fight, World or Library without finding the back button first.'],
+      ['improved', 'To go back to Classic on a phone, use the gear, Settings, Appearance, Interface (the View menu is hidden on a phone to save room).'],
+    ],
+  },
+  {
     version: '2.64.0', date: '2026-12-07', title: 'Cockpit: Today, Fight and Run',
     changes: [
       ['new', 'Cockpit (still an option in View, Interface; Classic is still the default). Today now has a hero card for the next session, the party at a glance (level, hit points, armour class), and "What am I forgetting?" down the right as one list you can filter (Waiting, Threads, Secrets, Spotlight, NPCs).'],

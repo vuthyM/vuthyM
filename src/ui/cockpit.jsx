@@ -30,13 +30,14 @@ export function useWide() {
   }, []);
   return wide;
 }
-/* true when the Cockpit is chosen and the window is wide enough for it (a narrow window always gets the Classic layout) */
+/* true when the Cockpit is chosen. At any width: below 1024 pixels the mode bar moves to the bottom of the window (see cockpit.css) */
 export function useCockpit() {
   const s = useApp();
   const wide = useWide();
   applyQuery();
-  const forced = typeof window !== 'undefined' && window.__DMF_SHELL__;           // the browser tests set this to run a whole suite on one layout
-  return wide && shellId(forced || s.settings.shell) === 'cockpit';
+  const forced = typeof window !== 'undefined' && window.__DMF_SHELL__;           // the browser tests set this to run a whole suite on one layout (wide windows only, so the phone checks of the Classic suites stay Classic)
+  if (forced) return wide && shellId(forced) === 'cockpit';
+  return shellId(s.settings.shell) === 'cockpit';
 }
 
 /* ---------------------------------------------------------------- where are we? */
@@ -217,5 +218,31 @@ export function CockpitBar({ search, trail, tools, leave, reload }) {
         {ctxRow()}
       </div>
     </header>
+  );
+}
+
+/* ---------------------------------------------------------------- from the Character Library and the Workshop (their own screens) */
+export function openModeFromAnywhere(id, e) {
+  S.screen = 'app';
+  const idx = getIndex();
+  const pages = pagesOf(S, idx);
+  if (id === 'today') return setSection('overview');
+  if (id === 'fight') return setSection('combat');
+  if (id === 'run') { const p = currentSessionPath(); if (p) { setSessionMode(p, 'run'); goto(p, { newTab: wantsNewTab(e) }); } else setSection('overview'); return; }
+  const list = pages[id] || [];
+  const it = list.find(i => i.key === last[id]) || (id === 'library' ? list.find(i => i.key === 'rules') : null) || list[0];
+  if (!it) return setSection('overview');
+  if (it.key === 'monsters') { setSection('overview'); set({ dialog: { kind: 'monsters' } }); return; }
+  setSection(it.key);
+}
+/* a row of the six modes at the top of a screen that is not part of the main window, so the Cockpit's way around is never lost */
+export function ModeStrip({ onLeave }) {
+  const on = useCockpit();
+  const s = useApp();
+  if (!on || !s.campaign) return null;
+  return (
+    <nav class="ck-strip-modes" id="modeStrip" aria-label="Modes">
+      {MODES.map(m => <button key={m.id} class="ck-mode" data-mode={m.id} title={m.hint} onClick={e => { if (onLeave) onLeave(); openModeFromAnywhere(m.id, e); }}><Icon name={m.icon} size={16} /><span>{m.label}</span></button>)}
+    </nav>
   );
 }

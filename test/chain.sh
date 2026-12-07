@@ -7,8 +7,8 @@
 cd "$(dirname "$0")/.." || exit 1
 OUT=${OUT:-/tmp/dmforge-chain}; mkdir -p "$OUT"; : > "$OUT/chain.log"
 # suites that must not have the nav preload (they set up their own settings or are not about navigation)
-NOPRE=" prefs62 cockpit65 combat55 overview56 palette57 ui29 gap30 update30 resume30 clocks31 loc32 maps33 group35 find36 cast37 safe38 tools39 prep40 sb41 table42 bold43 island44 polish45 fix48 enc48 settings48 seed49 monster50 appears51 "
-for t in session combat2 party rename tools24 story25 onboard26 library28 lib30 gap30 update30 resume30 clocks31 loc32 maps33 group35 find36 cast37 safe38 tools39 prep40 sb41 table42 bold43 island44 polish45 showcase ui29 e2e e2e2 generate snapshot claude claudetables helper opfs tidy47 leftoff47 fix48 enc48 settings48 seed49 monster50 appears51 hosted hosted-offline move-settings moveenc54 combat55 overview56 palette57 atlas58 hosted59 server60 slots61 workshop61 workshop-hosted61 workshop62 workshop63 workshop64 prefs62 cockpit65; do
+NOPRE=" prefs62 cockpit65 cockpit66 combat55 overview56 palette57 ui29 gap30 update30 resume30 clocks31 loc32 maps33 group35 find36 cast37 safe38 tools39 prep40 sb41 table42 bold43 island44 polish45 fix48 enc48 settings48 seed49 monster50 appears51 "
+for t in session combat2 party rename tools24 story25 onboard26 library28 lib30 gap30 update30 resume30 clocks31 loc32 maps33 group35 find36 cast37 safe38 tools39 prep40 sb41 table42 bold43 island44 polish45 showcase ui29 e2e e2e2 generate snapshot claude claudetables helper opfs tidy47 leftoff47 fix48 enc48 settings48 seed49 monster50 appears51 hosted hosted-offline move-settings moveenc54 combat55 overview56 palette57 atlas58 hosted59 server60 slots61 workshop61 workshop-hosted61 workshop62 workshop63 workshop64 prefs62 cockpit65 cockpit66; do
   echo "=== $t" >> "$OUT/chain.log"
   PRE="--import ./test/open-nav.mjs"; case "$NOPRE" in *" $t "*) PRE="";; esac
   timeout 600 node $PRE test/$t.mjs > "$OUT/$t.out" 2>&1

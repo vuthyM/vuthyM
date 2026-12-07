@@ -148,3 +148,60 @@
 .ck-dock button:hover,.ck-dock button.on{background:color-mix(in srgb,var(--bg) 20%,transparent)}
 .ck-dock button.hot{background:var(--accent);color:var(--accent-fg)}
 @media (max-width:1280px){.ck-run:has(.ck-run-l){grid-template-columns:minmax(0,1fr) 320px}.ck-run-l{display:none}}
+
+/* the modes at the top of the Character Library and the Workshop */
+.lib-top:has(.ck-strip-modes),.ideas-top:has(.ck-strip-modes){flex-wrap:wrap;row-gap:10px}
+.ck-strip-modes{display:flex;flex:0 0 100%;order:-1;gap:2px;flex-wrap:wrap}
+.ck-strip-modes .ck-mode{border:1px solid var(--border);background:var(--surface)}
+.ck-strip-modes .ck-mode svg{display:block}
+
+/* below 1024 pixels (a small window, a tablet, a phone): the modes become a bar along the bottom of the window,
+   the top bar wraps onto two lines, and the Run page stacks. Same pages, same controls. */
+@media (max-width:1023px){
+  .ck .ck-row{flex-wrap:wrap;height:auto;padding:8px 12px;gap:6px}
+  .ck .ck-modes{position:fixed;left:0;right:0;bottom:0;z-index:45;margin:0;border-radius:0;border-width:1px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:var(--surface);justify-content:space-around;gap:0}
+  .ck .ck-mode{flex:1 1 0;min-width:0;flex-direction:column;gap:2px;padding:6px 2px;font-size:11.5px;border-radius:10px}
+  .ck .ck-mode svg{display:block}
+  .ck-party,.ck-row .nav-trail .popmenu{display:none}
+  .ck-row .search-wrap{flex:1 1 120px;min-width:0}
+  .ck-row .search-wrap:focus-within{flex-basis:200px}
+  .ck .main{padding-bottom:72px}
+  .ck .bottombar{display:none !important}
+  .ck .island,.ck .tb-solo{display:flex}
+  .ck-sub-row{padding:0 12px 8px;min-height:46px}
+  .ck-ctx-t{white-space:normal}
+  .ck-run,.ck-run:has(.ck-run-l){grid-template-columns:minmax(0,1fr)}
+  .ck-run-l{display:flex;flex-direction:row;overflow-x:auto;position:static;max-height:none;gap:8px}
+  .ck-run-l .lbl{display:none}
+  .ck-scene{flex:0 0 190px}
+  .ck-run-r{position:static;max-height:none}
+  .ck-dock{bottom:76px}
+  .ck-today{grid-template-columns:minmax(0,1fr)}
+  .ck-today .overview-head{padding:18px 18px;flex-wrap:wrap;gap:12px}
+  .ck-today .overview-head h2{font-size:26px}
+  .ck-strip{margin:0 -12px 6px;padding-left:12px}
+  .ck-q{padding:13px 0}
+  .ck-tab{padding:8px 12px}
+  .ck .page-head:has(+ #combatEmpty){margin-top:3vh}
+}
+@media (max-width:700px){
+  .ck-camp-text{display:none}
+  .ck-row .nav-trail{margin-left:auto}
+  .ck .tb-push{font-size:13px}
+}
+@media (max-width:1023px){
+  .ck-ctx .ck-sub{flex:none}
+  .ck-ctx .ck-tab{flex:none}
+  .ck-dock button{white-space:nowrap;padding:10px 12px}
+  .ck .toasts{bottom:84px}
+}
+@media (max-width:700px){
+  .ck-ctx[data-mode="today"],.ck-ctx[data-mode="fight"],.ck-ctx[data-mode="none"]{display:none}
+  .ck-tools .tb-view{display:none}
+}
+@media (max-width:1023px){
+  .ck .ck-mode{position:relative}
+  .ck .ck-mode .ck-badge{position:absolute;top:1px;right:calc(50% - 26px);line-height:15px;font-size:10.5px;padding:0 5px}
+  .ck-dock{bottom:82px}
+  .ck .main{padding-bottom:80px}
+}

@@ -72,7 +72,7 @@ await go('Party'); await sleep(500);
 { const bt = await pg.evaluate(() => (document.querySelector('.pane:not([hidden])') || document.body).textContent); const m = bt.match(/.{40}last last.{40}/); check('the Spotlight no longer says "last last session"', !m, m && m[0]); }
 await pg.evaluate(() => window.__dmforge.A.setSection('combat')); await sleep(300);
 check('ghost buttons have an outline, so they read as buttons', await pg.evaluate(() => { const g = document.querySelector('.btn-ghost'); return !g || getComputedStyle(g).borderTopColor !== 'rgba(0, 0, 0, 0)'; }));
-check('the theme fade is short (0.5 seconds at most)', await pg.evaluate(() => { const v = getComputedStyle(document.documentElement).getPropertyValue('--theme-ms').trim(); return parseFloat(v) * (/ms$/.test(v) ? 0.001 : 1) <= 0.5; }));
+check('the theme fade is short but visible (between 0.5 and 1 second; the owner found 0.3 looked instant)', await pg.evaluate(() => { const v = getComputedStyle(document.documentElement).getPropertyValue('--theme-ms').trim(); const sec = parseFloat(v) * (/ms$/.test(v) ? 0.001 : 1); return sec >= 0.5 && sec <= 1; }));
 await sleep(600);
 const pairs = await pg.evaluate(() => {
   // the colour a background really shows: translucent layers (the soft tint behind the active page) are blended over what is under them

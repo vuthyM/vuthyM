@@ -256,6 +256,18 @@ await pg.click('#dockFight'); await settle();
 check('Start fight goes to Combat for this session', (await pg.evaluate(() => window.__dmforge.S.section)) === 'combat' && (await pg.evaluate(() => window.__dmforge.S.combatTarget)) === paths.live);
 await pg.evaluate(() => window.__dmforge.S.working.discardAll()); await pg.evaluate(() => window.__dmforge.touch());
 
+// Party and Secrets laid out for the Cockpit
+await pg.click('#ckPartyBtn'); await pg.waitForSelector('.ck-party-grid .ck-pg-r #encounterCard', { timeout: 8000 }).catch(() => {}); await settle();
+check('Party: the party and spotlight are on the left, the encounter budget beside them', (await pg.locator('.ck-party-grid .ck-pg-l #partyCard').count()) >= 1 && (await pg.locator('.ck-party-grid .ck-pg-r .card').count()) >= 1, JSON.stringify(await pg.evaluate(() => ({ sec: window.__dmforge.S.section, dlg: window.__dmforge.S.dialog && window.__dmforge.S.dialog.kind, grid: !!document.querySelector('.ck-party-grid'), l: document.querySelectorAll('.ck-pg-l #partyCard').length, r: document.querySelectorAll('.ck-pg-r .card').length, ck: !!document.querySelector('.app.ck') }))));
+const pgb = await pg.evaluate(() => { const vis = sel => [...document.querySelectorAll(sel)].find(e => e.getBoundingClientRect().width > 0); const l = vis('.ck-pg-l').getBoundingClientRect(), r = vis('.ck-pg-r').getBoundingClientRect(); return { sameRow: Math.abs(l.top - r.top) < 4, side: r.left >= l.right - 1 }; });
+check('and they really are side by side at this width', pgb.sameRow && pgb.side, JSON.stringify(pgb));
+await pg.click('#modePlan'); await pg.click('#navSecrets'); await settle();
+check('Secrets: the secrets sit in two columns', (await pg.locator('.ck-sec-groups > .card').count()) >= 2 && await pg.evaluate(() => getComputedStyle(document.querySelector('.ck-sec-groups')).columnCount === '2'));
+await pg.fill('#secText', 'The ferryman sold the bells'); await pg.fill('#secClues', "Old Tam's ledger; the missing rope");
+await pg.click('#secAdd'); await settle();
+check('adding a secret from the compact form still works', await pg.evaluate(() => [...window.__dmforge.S.working.list()].length >= 1));
+await pg.evaluate(() => window.__dmforge.S.working.discardAll()); await pg.evaluate(() => window.__dmforge.touch()); await settle();
+
 // the light/dark change fades for a visible time
 await pg.click('#navOverview'); await settle();
 const fade = await pg.evaluate(async () => { const A = window.__dmforge.A, bg = () => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); A.setTheme('light'); await new Promise(r => setTimeout(r, 1500)); const a = bg(); A.setTheme('dark'); await new Promise(r => setTimeout(r, 300)); const mid = bg(); await new Promise(r => setTimeout(r, 1500)); return { a, mid, b: bg() }; });

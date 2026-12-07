@@ -3,10 +3,12 @@ import { useApp, getIndex, toast } from './store.js';
 import { secretsNow, setSecretRevealed, addSecretTo, currentSessionPath, goto, wantsNewTab } from './actions.js';
 import { needsClues, CLUES_WANTED } from '../core/secrets.js';
 import { Inline, plainInline } from './common.jsx';
+import { useCockpit } from './cockpit.jsx';
 
 /* every secret in your session and plot notes, what the players could find to learn it, and whether they have */
 export function SecretsPage() {
   const s = useApp();
+  const ck = useCockpit();
   const idx = getIndex();
   const groups = secretsNow();
   const [hide, setHide] = useState(true);
@@ -41,6 +43,7 @@ export function SecretsPage() {
         <p class="small muted" style="margin:8px 0 0">Secrets are tasks under “## Secrets and clues” in a session or plot thread note, so you can also write them in Obsidian. Three ways to find each one is a good number.</p>
       </div>
       {groups.length === 0 && <div class="card muted" id="secNone">No secrets yet. Add one above, or write them as tasks under “## Secrets and clues” in a session note.</div>}
+      {ck ? <div class="ck-sec-groups">
       {groups.map(g => {
         const items = g.items.filter(it => !(hide && it.done));
         if (!items.length) return null;
@@ -58,6 +61,27 @@ export function SecretsPage() {
           </div>
         );
       })}
+      </div> : (
+        <>
+      {groups.map(g => {
+        const items = g.items.filter(it => !(hide && it.done));
+        if (!items.length) return null;
+        return (
+          <div class="card" key={g.path} style="margin-bottom:12px" data-sec-note={g.name}>
+            <h3 style="margin:0 0 6px"><a href="#" onClick={e => { e.preventDefault(); open(g.path, e); }}>{g.name}</a> <span class="muted small">{g.type === 'plot' ? 'plot thread' : 'session'}</span></h3>
+            <ul class="sec-list">
+              {items.map(it => (
+                <li key={it.raw} class={it.done ? 'done' : ''} data-secret={it.secret}>
+                  <label class="set-opt"><input type="checkbox" checked={it.done} aria-label={'Revealed: ' + plainInline(it.secret)} onChange={() => tick(g, it)} /> <span><strong><Inline text={it.secret} /></strong>{it.revealedIn && <span class="muted small"> · revealed in {it.revealedIn}</span>}</span></label>
+                  <div class="sec-clues">{it.clues.map((c, i) => <span key={i} class="chip-link"><Inline text={c} /></span>)}{needsClues(it) && <span class="sec-warn small" data-thin>{it.clues.length} of {CLUES_WANTED} ways to find it</span>}</div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+        </>
+      )}
     </>
   );
 }

@@ -7,6 +7,14 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.66.0', date: '2026-12-07', title: 'Cockpit: Party and Secrets laid out for it',
+    changes: [
+      ['new', 'Cockpit, Party: the party table and the spotlight are on the left and the encounter budget sits beside them, so you can see how hard a fight is while you look at who is here.'],
+      ['new', 'Cockpit, Secrets: the add form is one compact block and the secrets sit in two columns.'],
+      ['improved', 'Cockpit: every page has the same page title size and spacing, rounder cards, and the open note in a list is outlined in the accent colour.'],
+    ],
+  },
+  {
     version: '2.65.0', date: '2026-12-07', title: 'Cockpit on a phone, a tablet and a small window',
     changes: [
       ['new', 'Cockpit now works at every width. Below about 1000 pixels (a phone, a tablet, a small window) the six modes sit in a bar along the bottom of the screen, with a round badge on Fight while a fight is on, and the top bar wraps to two lines (the campaign, search, Favourites, dice, timer and log, Push and the Menu). Before, a narrow window always showed Classic.'],

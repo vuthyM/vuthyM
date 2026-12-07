@@ -5,6 +5,7 @@ import { currentSessionPath, setCurrentSession, setNoteProp, setPresence, setEnc
 import { absentOf, partyRows, budgetFor, difficulty, fitCounts, TIER_LABELS } from '../core/party.js';
 import { searchMonsters, crLabel, crXp } from '../core/monsters.js';
 import { useMonsters } from './monsters.jsx';
+import { useCockpit } from './cockpit.jsx';
 
 const nf = n => Number(n).toLocaleString('en-US');
 
@@ -14,6 +15,7 @@ function Stat({ row, field, label, width = 64 }) {
 
 export function PartyPage() {
   const s = useApp();
+  const ck = useCockpit();
   const idx = getIndex();
   const sessions = idx.byType.session || [];
   const path = currentSessionPath();
@@ -29,6 +31,9 @@ export function PartyPage() {
       <div class="page-head"><div><h2 aria-level="1">Party</h2><div class="muted">Who is here, their numbers, and how hard a fight is for them.</div></div>
         <button class="btn btn-sm" id="ptColumns" aria-pressed={money} title="Show or hide the Gold and XP columns" onClick={toggleMoney}>{money ? 'Hide gold and XP' : 'Show gold and XP'}</button>
       </div>
+      {ck ? (
+        <div class="ck-party-grid">
+          <div class="ck-pg-l">
       <div class="card" id="partyCard" style="margin-bottom:16px">
         {rows.length === 0 ? (
           <p class="muted" style="margin:0">There are no player notes yet. Add your players under Players, with their level, hit points and armour class as properties.</p>
@@ -63,8 +68,50 @@ export function PartyPage() {
           </>
         )}
       </div>
-      <SpotlightCard />
-      <EncounterCard rows={here} />
+            <SpotlightCard />
+          </div>
+          <div class="ck-pg-r"><EncounterCard rows={here} /></div>
+        </div>
+      ) : (
+        <>
+      <div class="card" id="partyCard" style="margin-bottom:16px">
+        {rows.length === 0 ? (
+          <p class="muted" style="margin:0">There are no player notes yet. Add your players under Players, with their level, hit points and armour class as properties.</p>
+        ) : (
+          <>
+            <div class="pt-head">
+              <h3 style="margin:0">The party</h3>
+              {sessions.length > 0 && <label class="small">At <select id="ptSession" value={path} onChange={e => setCurrentSession(e.currentTarget.value)} style="width:auto;display:inline-block">{sessions.map(n => <option key={n.path} value={n.path}>{n.name}</option>)}</select></label>}
+              <span class="muted small">{here.length} of {rows.length} here</span>
+            </div>
+            <div class="pt-scroll">
+              <table class="pt-table">
+                <thead><tr><th scope="col">Here</th><th scope="col">Character</th><th scope="col">Level</th><th scope="col">HP</th><th scope="col">AC</th><th scope="col" title="Passive Perception">PP</th>{money && <th scope="col">Gold</th>}{money && <th scope="col">XP</th>}</tr></thead>
+                <tbody>
+                  {rows.map(r => (
+                    <tr key={r.path} class={r.here ? '' : 'away'} data-player={r.name}>
+                      <td><input type="checkbox" checked={r.here} disabled={!session} aria-label={r.name + ' is here'} data-here={r.name} onChange={e => setPresence(path, r.name, e.currentTarget.checked)} /></td>
+                      <th scope="row"><a href="#" onClick={e => { e.preventDefault(); open(r.path, e); }}>{r.name}</a></th>
+                      <td><Stat row={r} field="level" label="Level" width={56} /></td>
+                      <td><Stat row={r} field="hp" label="Max HP" /></td>
+                      <td><Stat row={r} field="ac" label="AC" width={56} /></td>
+                      <td><Stat row={r} field="perception" label="Passive Perception" width={56} /></td>
+                      {money && <td><Stat row={r} field="gold" label="Gold" width={84} /></td>}
+                      {money && <td><Stat row={r} field="xp" label="XP" width={84} /></td>}
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot><tr><th></th><th scope="row">Here tonight</th><td id="ptAvg">{here.filter(r => r.level).length ? 'avg ' + (here.reduce((a, r) => a + (r.level || 0), 0) / here.filter(r => r.level).length).toFixed(1) : ''}</td><td></td><td></td><td></td>{money && <td id="ptGold">{nf(here.reduce((a, r) => a + (r.gold || 0), 0))}</td>}{money && <td></td>}</tr></tfoot>
+              </table>
+            </div>
+            <div class="small muted" style="margin-top:6px">{session ? 'Untick someone who is away: it is saved on ' + session.name + ' (an “absent” list in its properties), and they are left out of the budget below and of “Add the party” in Combat.' : 'Make a session note to record who was here.'} Numbers are saved on each player’s note.</div>
+          </>
+        )}
+      </div>
+          <SpotlightCard />
+          <EncounterCard rows={here} />
+        </>
+      )}
     </>
   );
 }

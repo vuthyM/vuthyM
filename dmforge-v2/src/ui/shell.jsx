@@ -32,7 +32,7 @@ import { ClocksPage } from './clocks.jsx';
 import { TourLayer } from './tour.jsx';
 import { SettingsPage } from './settingspage.jsx';
 import { openLibrary } from './libraryactions.js';
-import { CockpitBar, useCockpit, useWide } from './cockpit.jsx';
+import { CockpitBar, useCockpit } from './cockpit.jsx';
 
 /* back and forward through where this tab has been, and the notes opened last */
 function NavButtons() {
@@ -117,7 +117,6 @@ function tableModeOn(s) {
 function ViewMenu() {
   const s = useApp();
   const narrow = useNarrow();
-  const wide = useWide();
   const shell = shellId(s.settings.shell);
   const info = claudeOn() ? snapshotInfo() : null;
   const worth = !!(info && info.cmp && info.cmp.worth);
@@ -137,8 +136,8 @@ function ViewMenu() {
           <div class="pop-label">Colours</div>
           {[['auto', 'Follow my Mac'], ['light', 'Light'], ['dark', 'Dark']].map(([k, label]) => <button key={k} class={'pop-item' + (s.theme === k ? ' on' : '')} role="menuitemradio" aria-checked={s.theme === k} id={'viewTheme-' + k} onClick={() => { close(); setTheme(k); }}><span class="pop-check">{s.theme === k ? '✓' : ''}</span>{label}</button>)}
           <div class="pop-sep" />
-          <div class="pop-label">Interface{wide ? '' : ' (Cockpit needs a wider window)'}</div>
-          {[['classic', 'Classic', 'sidebar'], ['cockpit', 'Cockpit', 'preview']].map(([k, label, hint]) => <button key={k} class={'pop-item' + (shell === k ? ' on' : '')} role="menuitemradio" aria-checked={shell === k} id={'viewShell-' + k} disabled={k === 'cockpit' && !wide} onClick={() => { close(); updateSetting('shell', k); }}><span class="pop-check">{shell === k ? '✓' : ''}</span>{label}<span class="pop-hint">{hint}</span></button>)}
+          <div class="pop-label">Interface</div>
+          {[['classic', 'Classic', 'sidebar'], ['cockpit', 'Cockpit', 'preview']].map(([k, label, hint]) => <button key={k} class={'pop-item' + (shell === k ? ' on' : '')} role="menuitemradio" aria-checked={shell === k} id={'viewShell-' + k} onClick={() => { close(); updateSetting('shell', k); }}><span class="pop-check">{shell === k ? '✓' : ''}</span>{label}<span class="pop-hint">{hint}</span></button>)}
         </>
       )}
     </PopMenu>

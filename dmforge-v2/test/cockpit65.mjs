@@ -49,12 +49,11 @@ if (await pg.locator('text=Try the demo vault').count()) await pg.click('text=Tr
 await pg.waitForSelector('.ck-top'); await settle();
 check('?layout=cockpit turns it on', await ck());
 
-// a narrow window always gets Classic; the choice is kept
+// a narrow window keeps the Cockpit, with the modes along the bottom
 await pg.setViewportSize({ width: 900, height: 800 }); await settle();
-check('a window narrower than 1024 pixels shows Classic', (await sb()) && !(await ck()));
-check('the choice is still Cockpit underneath', await pg.evaluate(() => JSON.parse(localStorage.getItem('dmforge:settings')).shell === 'cockpit'));
+check('a window narrower than 1024 pixels still has the Cockpit, with the modes in a bar along the bottom', (await ck()) && !(await sb()) && await pg.evaluate(() => { const r = document.querySelector('.ck-modes').getBoundingClientRect(); return Math.abs(r.bottom - innerHeight) < 2; }));
 await pg.setViewportSize({ width: 1440, height: 900 }); await settle();
-check('widening the window brings the Cockpit back', (await ck()) && !(await sb()));
+check('widening the window puts the modes back along the top', (await ck()) && await pg.evaluate(() => document.querySelector('.ck-modes').getBoundingClientRect().top < 80));
 
 // the modes
 check('six modes, in order: Today, Plan, Run, Fight, World, Library', (await pg.locator('.ck-mode span:first-of-type').allTextContents()).join() === 'Today,Plan,Run,Fight,World,Library');

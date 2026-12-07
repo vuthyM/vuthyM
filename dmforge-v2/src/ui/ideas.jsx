@@ -1,4 +1,5 @@
 /* The Workshop: a shelf of ideas, and one big page per idea. See core/ideas.js for how an idea is stored and ideasactions.js for saving. */
+import { ModeStrip } from './cockpit.jsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { S, useApp } from './store.js';
 import { Icon } from './icons.jsx';
@@ -59,6 +60,7 @@ function Shelf({ I }) {
   return (
     <div class="ideas-wrap">
       <div class="ideas-top">
+        {I.back === 'app' && <ModeStrip onLeave={closeWorkshop} />}
         <button class="btn btn-sm" id="ideasBack" onClick={closeWorkshop}>← {I.back === 'app' && S.campaign ? 'Back to ' + S.campaign.name : 'Back to campaigns'}</button>
         <span class="spacer" style="flex:1" />
         <span class="muted small mono">{S.vault.name} / Ideas</span>

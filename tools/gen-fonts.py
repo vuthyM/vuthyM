@@ -22,6 +22,8 @@ FACES = [
   ('Plus Jakarta Sans', 'plus-jakarta-sans', [(600, 'normal', None), (700, 'normal', '700 800')], 95),
   ('Inter', 'inter', [(400, 'normal', None), (500, 'normal', None), (600, 'normal', None), (700, 'normal', None), (400, 'italic', None)], 100),
   ('Bricolage Grotesque', 'bricolage-grotesque', [(600, 'normal', None), (700, 'normal', '700 800')], 100),
+  ('Barlow', 'barlow', [(400, 'normal', None), (500, 'normal', None), (600, 'normal', None), (400, 'italic', None)], 100),
+  ('Barlow Condensed', 'barlow-condensed', [(600, 'normal', None), (700, 'normal', None), (800, 'normal', None), (800, 'italic', None)], 100),
   ('DM Sans', 'dm-sans', [(400, 'normal', None), (500, 'normal', None), (600, 'normal', None), (700, 'normal', None), (400, 'italic', None)], 100),
 ]
 out = [MARK]

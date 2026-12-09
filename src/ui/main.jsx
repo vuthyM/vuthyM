@@ -17,6 +17,7 @@ import './fonts.css';
 import './palettes.css';
 import './styles.css';
 import './cockpit.css';
+import './screen.css';
 
 function App() {
   const s = useApp();

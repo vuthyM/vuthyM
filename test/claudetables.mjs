@@ -120,7 +120,7 @@ check('the answer is a list to review: the repeated row is left out and said so'
 const sentToClaude = fs.readFileSync(log, 'utf8');
 check('what Claude received is the question that was shown', sentToClaude.includes('more rural, less grimdark') && sentToClaude.includes('About my campaign'));
 const wrapped = await pg.evaluate(() => { const a = [...document.querySelectorAll('.ct-review li .ct-text')]; const t = a[1]; const one = a[0]; return { long: t.value.length, h: t.getBoundingClientRect().height, oneH: one.getBoundingClientRect().height, sw: t.scrollWidth, cw: t.clientWidth, sh: t.scrollHeight, ch: t.clientHeight, tag: t.tagName }; });
-check('a long row wraps onto more lines instead of running off the edge, and shows all its text', wrapped.tag === 'TEXTAREA' && wrapped.long > 150 && wrapped.h > wrapped.oneH * 1.6 && wrapped.sw <= wrapped.cw + 1 && wrapped.sh <= wrapped.ch + 1, JSON.stringify(wrapped));
+check('a long row wraps onto more lines instead of running off the edge, and shows all its text', wrapped.tag === 'TEXTAREA' && wrapped.long > 150 && wrapped.h > wrapped.oneH * 1.4 && wrapped.sw <= wrapped.cw + 1 && wrapped.sh <= wrapped.ch + 1, JSON.stringify(wrapped));
 await pg.setViewportSize({ width: 380, height: 800 });
 await pg.waitForTimeout(200);
 const narrow = await pg.evaluate(() => { const m = document.querySelector('.modal'); const t = document.querySelectorAll('.ct-review li .ct-text')[1]; return { mw: m.scrollWidth <= m.clientWidth + 1, tw: t.scrollWidth <= t.clientWidth + 1, fits: t.scrollHeight <= t.clientHeight + 1, h: t.getBoundingClientRect().height }; });

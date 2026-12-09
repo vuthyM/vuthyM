@@ -8,6 +8,7 @@ import { asExample } from '../core/library.js';
 import { loadCampaign, topFolders, newNotePath, topFolderOf, folderFor, suggestSessionNumber, sessionWord } from '../core/campaign.js';
 import { detectMapping, OTHER, TYPES, isCustom, customId, typeInfo, typeLabel, fieldDefs, getField, toStored } from '../core/schema.js';
 import { Working } from '../core/working.js';
+import { shellId } from '../core/modes.js';
 import { idbGet, idbSet, idbKeys } from '../core/idb.js';
 import { buildBundle, parseBundle, planImport } from '../core/settingsbundle.js';
 import { patchFrontmatter, applyBody, splitFrontmatter, setFrontmatterRaw } from '../core/frontmatter.js';
@@ -398,7 +399,9 @@ export function moveTab(id, pane) {
   persistLayout(); emit();
 }
 export function setLayout(name) {
-  if (!LAYOUTS[name] || S.layout === name) return;
+  if (!LAYOUTS[name]) return;
+  if (S.tableCards) { S.tableCards = false; emit(); }
+  if (S.layout === name) return;
   S.layout = name;
   syncPanes();
   persistLayout(); emit();
@@ -2116,12 +2119,32 @@ export function openBeside(path) {
   return true;
 }
 
+/* Turn the screen around: the open note (or the session in play) shown the way players may see it, with the DM's secrets left out */
+export function turnScreenAround() {
+  const idx = getIndex();
+  const cur = S.selected && idx.byPath.get(S.selected);
+  const path = cur ? cur.path : currentSessionPath();
+  if (!path) { toast('Open a note first, then turn the screen around to show players its safe side.'); return false; }
+  set({ dialog: { kind: 'playersSide', path } });
+  return true;
+}
+
 /* Table mode: the session big on the left, the Party page top right, the NPC list bottom right. Chips on the session's cast strip then
    show a player in the party pane and an NPC in the NPC pane, without the session losing its place. */
 export function tableMode() {
   const idx = getIndex();
   const cur = S.selected && idx.byPath.get(S.selected);
   const session = cur && cur.type === 'session' ? cur.path : currentSessionPath();
+  const forced = typeof window !== 'undefined' && window.__DMF_SHELL__;
+  if (shellId(forced || (S.settings && S.settings.shell)) === 'cockpit') {
+    /* Cockpit: the session big in one pane, with the Party and the NPCs as soft cards floating over it (see tablecards.jsx) */
+    if (S.tableCards) { set({ tableCards: false }); return; }
+    if (S.layout !== 'single') setLayout('single');
+    if (session && !(S.tabs.find(x => x.id === S.activeTab) || {}).editing) goto(session);
+    set({ tableCards: true });
+    if (!session) toast('Table mode is set up. Make a session to see it in the big pane.');
+    return;
+  }
   if (S.layout !== 'prep') setLayout('prep');
   const pane = p => S.tabs.find(x => x.id === S.paneActive[p]);
   const show = (p, patch) => { const t = pane(p); if (t) Object.assign(t, { section: 'overview', selected: null, editing: false, asset: null }, patch); };

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { S, set, getIndex, toast } from './store.js';
-import { Modal, assetUrl, copyText } from './common.jsx';
+import { Modal, assetUrl, copyText, Markdown } from './common.jsx';
 import { openMapAt, goto, navTo } from './actions.js';
 import { SHORTCUTS, keysText } from '../core/shortcuts.js';
 import { playerSafe, removedSummary } from '../core/playersafe.js';
@@ -121,5 +121,34 @@ export function PinOnMap({ place }) {
     <select id="locPinOnMap" aria-label="Pin this place on a map" style="width:auto;max-width:260px" value="" onChange={e => { const im = e.currentTarget.value; if (im) { openMapAt(im, place.path, { arm: true }); } }}>
       <option value="">Pin on a map…</option>{free.map(x => <option key={x.image} value={x.image}>{basename(x.image)}</option>)}
     </select>
+  );
+}
+
+
+/* The other side of the DM screen: the note with the DM's secrets taken out, big, for the players to read. Nothing is changed or saved. */
+export function PlayersSide({ d }) {
+  const note = getIndex().byPath.get(d.path);
+  const text = note ? S.working.get(note.path) : '';
+  const r = useMemo(() => playerSafe(text || '', note ? note.name : '', { plainLinks: true, secretRooms: note ? secretRoomsFromPins(getIndex(), note) : [] }), [text]);
+  useEffect(() => {
+    const k = e => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', k);
+    const b = document.getElementById('psideBack'); if (b) b.focus({ preventScroll: true });
+    return () => window.removeEventListener('keydown', k);
+  }, []);
+  if (!note) return null;
+  const sum = removedSummary(r.removed);
+  return (
+    <div class="pside" id="playersSide" role="dialog" aria-modal="true" aria-label={'Players’ side: ' + note.name}>
+      <div class="pside-bar">
+        <span class="pside-tag">Players’ side</span>
+        <span class="pside-note" id="psideNote">{r.total || r.removed.comments ? 'DM secrets taken out: ' + sum + '.' : 'Nothing needed taking out.'}</span>
+        <button class="btn btn-primary" id="psideBack" onClick={close}>Turn it back</button>
+      </div>
+      <div class="pside-page">
+        <h1 id="psideTitle">{note.name}</h1>
+        <Markdown body={r.text} index={getIndex()} rev={0} ctx={note.path} />
+      </div>
+    </div>
   );
 }

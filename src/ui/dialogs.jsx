@@ -22,7 +22,7 @@ import { headingOf } from '../core/rename.js';
 import { SettingsRedirect, LeaveEdit, MenuDialog } from './settings.jsx';
 import { TrashDialog, VersionDialog, NoteHistoryDialog } from './safety.jsx';
 import { AtlasDialog } from './atlas.jsx';
-import { ShortcutsDialog, PlayerSafeDialog } from './tools39.jsx';
+import { ShortcutsDialog, PlayerSafeDialog, PlayersSide } from './tools39.jsx';
 import { ImproviseDialog } from './prep40.jsx';
 
 const close = () => set({ dialog: null });
@@ -617,6 +617,7 @@ export function Dialogs() {
       {d && d.kind === 'shortcuts' && <ShortcutsDialog />}
       {d && d.kind === 'improv' && <ImproviseDialog d={d} />}
       {d && d.kind === 'playersafe' && <PlayerSafeDialog d={d} />}
+      {d && d.kind === 'playersSide' && <PlayersSide d={d} />}
       {d && d.kind === 'version' && <VersionDialog />}
       {d && d.kind === 'leaveEdit' && <LeaveEdit d={d} />}
       {d && d.kind === 'move' && <MoveNote path={d.path} />}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { S, useApp, getIndex, set, toast } from './store.js';
 import { Modal } from './common.jsx';
-import { openSettings, goto, setSection, openTab, openAssetTab, createNote, setDiceOpen, setLogOpen, timerOpen, toggleCheat, startPush, startTour, toggleTheme, setLayout, checkForUpdate, wantsNewTab, duplicateNote, askUndoPush, tableMode, toggleLive, liveTarget, currentSessionPath, setAccent } from './actions.js';
+import { openSettings, goto, setSection, openTab, openAssetTab, createNote, setDiceOpen, setLogOpen, timerOpen, toggleCheat, startPush, startTour, toggleTheme, setLayout, checkForUpdate, wantsNewTab, duplicateNote, askUndoPush, tableMode, turnScreenAround, toggleLive, liveTarget, currentSessionPath, setAccent } from './actions.js';
 import { openLibrary } from './libraryactions.js';
 import { openWorkshop } from './ideasactions.js';
 import { ACCENTS } from '../core/accent.js';
@@ -40,6 +40,7 @@ function actions(idx, q) {
     { id: 'live', label: 'Live mode: toggle the session tools (for the session you have open)', words: 'live mode session tools play table must happen clocks secrets', run: () => { const p = liveTarget(); if (!p) { toast('There is no session yet to go live on.', true); return; } toggleLive(p); } },
     { id: 'improv', label: 'Improvise an NPC', words: 'improvise npc roll random character on the spot', run: () => set({ dialog: { kind: 'improv', session: currentSessionPath() } }) },
     ...(S.campaign ? ACCENTS.map(a => ({ id: 'accent:' + a.key, label: 'Campaign colour: ' + a.label, words: 'accent colour color campaign theme paint ' + a.key, run: () => setAccent(a.key) })) : []),
+    { id: 'turnaround', label: 'Turn the screen around: the players’ side of this note', words: 'turn screen around players side safe show table secrets hide', run: () => turnScreenAround() },
     { id: 'tablemode', label: 'Table mode: session, party and NPCs', words: 'table mode layout session party npcs panes play', run: () => tableMode() },
     { id: 'shortcuts', label: 'Keyboard shortcuts', words: 'keyboard shortcuts keys hotkeys help ?', run: () => set({ dialog: { kind: 'shortcuts' } }) },
     { id: 'layout1', label: 'Layout: one pane', words: 'layout panes single', run: () => setLayout('single') },

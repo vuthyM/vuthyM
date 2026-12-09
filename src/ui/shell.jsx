@@ -2,7 +2,7 @@ import { canBack, canForward, navStep } from './store.js';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { S, set, useApp, getIndex } from './store.js';
 import { shellId } from '../core/modes.js';
-import { setSection, goto, startPush, setLayout, tableMode, toggleCheat, setTheme, LAYOUTS, snapshotInfo, closeCampaign, reloadCampaign, discardAll, openTab, activateTab, wantsNewTab, claudeOn, openLayoutMenu, setDiceOpen, timerOpen, setLogOpen, checkForUpdate, askInstallUpdate, laterUpdate, autoPushTick, refreshServerInfo, openSettings, updateSetting } from './actions.js';
+import { setSection, goto, startPush, setLayout, tableMode, turnScreenAround, toggleCheat, setTheme, LAYOUTS, snapshotInfo, closeCampaign, reloadCampaign, discardAll, openTab, activateTab, wantsNewTab, claudeOn, openLayoutMenu, setDiceOpen, timerOpen, setLogOpen, checkForUpdate, askInstallUpdate, laterUpdate, autoPushTick, refreshServerInfo, openSettings, updateSetting } from './actions.js';
 import { Sidebar } from './sidebar.jsx';
 import { describeSnapshot } from '../core/snapshot.js';
 import { PopMenu } from './popmenu.jsx';
@@ -16,6 +16,7 @@ import { GraphPage } from './graph.jsx';
 import { HistoryPage } from './history.jsx';
 import { AssetPage } from './tabs.jsx';
 import { Workspace, useNarrow } from './workspace.jsx';
+import { TableCards } from './tablecards.jsx';
 import { CombatPage } from './combat.jsx';
 import { Dialogs } from './dialogs.jsx';
 import { ContextMenu } from './menu.jsx';
@@ -105,6 +106,7 @@ function LayoutButton() {
 
 /* Table mode is "on" while the Prep layout is showing the session, the Party and the NPCs (what the Table mode button sets up) */
 function tableModeOn(s) {
+  if (s.tableCards) return true;
   if (s.layout !== 'prep') return false;
   const idx = getIndex();
   const pane = p => s.tabs.find(t => t.id === (s.paneActive || [])[p]) || {};
@@ -131,6 +133,7 @@ function ViewMenu() {
           <div class="pop-sep" />
           <div class="pop-label">Layout{narrow ? ' (needs a wider window)' : ''}</div>
           {layouts.map(k => <button key={k} class={'pop-item' + (s.layout === k && !tableOn ? ' on' : '')} role="menuitemradio" aria-checked={s.layout === k && !tableOn} id={'viewLayout-' + k} disabled={narrow} onClick={() => { close(); setLayout(k); }}><span class="pop-check">{s.layout === k && !tableOn ? '✓' : ''}</span>{LAYOUTS[k].label}</button>)}
+          <button class="pop-item" id="viewTurn" role="menuitem" disabled={narrow} onClick={() => { close(); turnScreenAround(); }}><span class="pop-check" />Turn the screen around<span class="pop-hint">players’ side</span></button>
           <button class={'pop-item' + (tableOn ? ' on' : '')} id="viewTable" role="menuitemcheckbox" aria-checked={tableOn} disabled={narrow} onClick={() => { close(); tableMode(); }}><span class="pop-check">{tableOn ? '✓' : ''}</span>Table mode<span class="pop-hint">session, party, NPCs</span></button>
           <div class="pop-sep" />
           <div class="pop-label">Colours</div>
@@ -329,6 +332,7 @@ export function Shell() {
           <button class={s.logOpen ? 'on' : ''} onClick={() => setLogOpen(!s.logOpen)}><Icon name="pencil" size={22} />Log</button>
         </div>
       </div>
+      <TableCards />
       <CheatPanel />
       <TightBoxes />
       <PeekLayer />

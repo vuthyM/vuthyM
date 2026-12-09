@@ -226,3 +226,51 @@
   .app.ck .ck-dock button{font-size:15px;letter-spacing:.03em;padding:8px 9px}
   .app.ck .ck-dock{padding:3px;max-width:100%}
 }
+
+/* ---- "Where to start": the forgotten things as a d6 table ---- */
+.app.ck .ck-d6{border:2px solid var(--ink);background:var(--bone2);padding:12px 14px;margin:8px 0 14px}
+.app.ck .ck-d6-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.app.ck .ck-d6-list{list-style:none;margin:0;padding:0}
+.app.ck .ck-d6-list li{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:10px;padding:6px 6px;border-bottom:1.5px solid var(--border)}
+.app.ck .ck-d6-n{font:800 28px/1 var(--font-display);color:transparent;-webkit-text-stroke:1.5px var(--ink);text-align:center}
+.app.ck .ck-d6-k{font:700 12px var(--font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--fg-muted);margin-right:4px}
+.app.ck .ck-d6-list li.hit{background:var(--hi);box-shadow:inset 6px 0 var(--pen)}
+.app.ck .ck-d6-list li.hit .ck-d6-n{color:var(--pen-text);-webkit-text-stroke:0;font-style:italic;transform:rotate(-6deg)}
+
+/* ---- the players' side: bone paper, the print a size you can read across a table ---- */
+.pside{background:var(--bone,#EFECE2);color:var(--ink,#17181A);font-family:var(--font-body,inherit)}
+.pside-bar{background:#16171A;color:#E8E6DE}
+.pside-tag{font:800 18px var(--font-display,inherit);letter-spacing:.2em;border-bottom:3px solid #E8472F}
+.pside-bar .btn{border:2px solid #E8E6DE;border-radius:0;background:#E8472F;color:#fff;font:800 16px var(--font-display,inherit);letter-spacing:.09em;text-transform:uppercase}
+.pside-page>h1{font:800 clamp(44px,6vw,84px)/.95 var(--font-display,inherit);text-transform:uppercase}
+
+/* ---- Table mode: soft cards floating over the session. The one place the Screen goes gentle: rounded, no hard rules, a soft shadow ---- */
+.app.ck .tc-layer{position:fixed;inset:0;z-index:15;pointer-events:none}
+.app.ck .tc{position:fixed;pointer-events:auto;display:flex;flex-direction:column;min-width:260px;min-height:140px;max-width:92vw;max-height:88vh;resize:both;overflow:hidden;background:var(--bone2);color:var(--ink);border-radius:22px;box-shadow:0 14px 40px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.14);border:0}
+.app.ck .tc-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px 20px;cursor:grab;touch-action:none;user-select:none}
+.app.ck .tc-head:active{cursor:grabbing}
+.app.ck .tc-head h3{font:800 18px var(--font-display);letter-spacing:.14em;text-transform:uppercase;margin:0;background:none;color:var(--ink);padding:0}
+.app.ck .tc-x{border:0;background:transparent;color:var(--fg-muted);font-size:22px;line-height:1;width:30px;height:30px;border-radius:50%;cursor:pointer}
+.app.ck .tc-x:hover{background:var(--surface-2)}
+.app.ck .tc-body{flex:1;min-height:0;overflow:auto;padding:4px 18px 16px}
+.app.ck .tc-list{list-style:none;margin:0;padding:0}
+.app.ck .tc-cols,.app.ck .tc-row{display:grid;grid-template-columns:22px minmax(0,1fr) 54px 46px 46px 40px;align-items:center;gap:8px;padding:6px 0}
+.app.ck .tc-cols{font:700 11.5px var(--font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--fg-muted)}
+.app.ck .tc-row{border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.app.ck .tc-row.away{opacity:.5}
+.app.ck .tc-name{font:700 17px var(--font-display);letter-spacing:.03em;text-transform:uppercase;text-decoration:none;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app.ck .tc input.tc-num{width:100%;padding:4px 2px;text-align:center;border:0;border-radius:10px;background:var(--surface-2);font-weight:600}
+.app.ck .tc input[type=checkbox]{width:18px;height:18px;margin:0}
+.app.ck .tc input.tc-search{border:0;border-radius:14px;background:var(--surface-2);padding:9px 14px;margin-bottom:6px}
+.app.ck .tc input:focus{outline:2px solid var(--pen);outline-offset:1px}
+.app.ck .tc-sub{font:700 11.5px var(--font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--fg-muted);padding:6px 0}
+.app.ck .tc-npc{border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.app.ck .tc-npc-b{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:9px 4px;font:600 15.5px var(--font-body);cursor:pointer;border-radius:10px}
+.app.ck .tc-npc-b:hover{background:var(--surface-2)}
+.app.ck .tc-npc-d{padding:2px 6px 10px;font-size:14px;color:var(--fg-muted)}
+.app.ck .tc-empty{color:var(--fg-muted);font-size:14px;margin:6px 0}
+.app.ck .tc-back{position:fixed;right:20px;bottom:20px;pointer-events:auto;border:0;border-radius:999px;background:var(--ink);color:var(--bone2);padding:10px 18px;font:800 15px var(--font-display);letter-spacing:.1em;text-transform:uppercase;box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer}
+
+/* room beside the session for the cards */
+html.tc-on .app.ck .workspace{padding-right:410px}
+@media (max-width:1100px){html.tc-on .app.ck .workspace{padding-right:0}}

@@ -216,7 +216,7 @@ export function GraphPage() {
 
     const pos = ev => { const r = canvas.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
     const down = ev => {
-      canvas.focus();
+      canvas.focus({ preventScroll: true });   // focusing must not scroll the page, or the canvas moves under the pointer and the click misses
       const p = pos(ev), i = hit(p.x, p.y);
       e.drag = { node: i, sx: p.x, sy: p.y, vx: e.view.x, vy: e.view.y, moved: false };
       if (i !== null) e.sim.pinned[i] = 1;

@@ -7,6 +7,20 @@ import { useCockpit } from './cockpit.jsx';
 
 const SHOW = 5;
 
+/* the six most pressing things, one from each pile in turn, so a die can pick which to deal with first */
+export function d6Entries(waiting, f) {
+  const piles = [
+    waiting.map(w => ({ k: 'Waiting', text: w.text, path: w.path })),
+    f.threads.map(t => ({ k: 'Thread', text: t.name, path: t.path })),
+    (f.secrets || []).map(x => ({ k: 'Secret', text: x.text, path: x.path })),
+    f.npcs.map(n => ({ k: 'NPC', text: n.name, path: n.path })),
+    (f.quiet || []).map(q => ({ k: 'Spotlight', text: q.name, path: q.path })),
+  ];
+  const out = [];
+  for (let i = 0; out.length < 6 && piles.some(p => i < p.length); i++) for (const p of piles) if (i < p.length && out.length < 6) out.push(p[i]);
+  return out;
+}
+
 function More({ n, open, set }) {
   return n > SHOW ? <button class="btn btn-ghost btn-sm" onClick={() => set(!open)}>{open ? 'Show fewer' : 'Show all ' + n}</button> : null;
 }
@@ -18,6 +32,7 @@ export function ForgettingCard() {
   const [all, setAll] = useState({});
   const ck = useCockpit();
   const [filter, setFilter] = useState('all');
+  const [rolled, setRolled] = useState(0);
   if (!f || !f.sessionCount) return null;
   const idx = getIndex();
   const latest = (idx.byType.session || [])[0];
@@ -28,6 +43,7 @@ export function ForgettingCard() {
   const show = k => ck && filter !== 'all' && filter !== k;
   const counts = { waiting: waiting.length, threads: f.threads.length, secrets: (f.secrets || []).length, quiet: (f.quiet || []).length, npcs: f.npcs.length };
   const CHIPS = [['waiting', 'Waiting'], ['threads', 'Threads'], ['secrets', 'Secrets'], ['quiet', 'Spotlight'], ['npcs', 'NPCs']].filter(([k]) => counts[k] > 0);
+  const d6 = ck && f.total > 0 ? d6Entries(waiting, f) : [];
   const tick = it => { const ok = [tickTask(it.path, it.raw), ...(it.also || []).map(a => tickTask(a.path, a.raw))].some(Boolean); if (ok) toast('Ticked off. Push changes to save it.'); };
   return (
     <div class="card fg-card" id="forgetCard" style="margin-bottom:16px">
@@ -40,6 +56,18 @@ export function ForgettingCard() {
           <div class="ck-chips" role="group" aria-label="Show">
             <button class={'ck-chip' + (filter === 'all' ? ' on' : '')} data-fgfilter="all" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All {f.total}</button>
             {CHIPS.map(([k, l]) => <button key={k} class={'ck-chip' + (filter === k ? ' on' : '')} data-fgfilter={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l} {counts[k]}</button>)}
+          </div>
+        )}
+        {d6.length > 0 && (
+          <div class="ck-d6" id="forgetD6">
+            <div class="ck-d6-head"><span class="lbl">Where to start: a d6</span><button class="btn btn-sm" id="forgetRoll" onClick={() => setRolled(1 + Math.floor(Math.random() * d6.length))}>Roll the table</button></div>
+            <ol class="ck-d6-list">{d6.map((e, i) => (
+              <li key={i} class={rolled === i + 1 ? 'hit' : ''} data-d6={i + 1} aria-current={rolled === i + 1 ? 'true' : undefined}>
+                <span class="ck-d6-n" aria-hidden="true">{i + 1}</span>
+                <span class="ck-d6-t"><span class="ck-d6-k">{e.k}</span> <a href="#" onClick={ev => { ev.preventDefault(); open(e.path, ev); }}><Inline text={e.text} /></a></span>
+              </li>
+            ))}</ol>
+            <div class="small" id="forgetRolled" aria-live="polite" style="min-height:1.3em">{rolled ? <>Rolled a <b>{rolled}</b>: {d6[rolled - 1].k.toLowerCase()}, “{plainInline(d6[rolled - 1].text)}”.</> : <span class="muted">Not sure where to start? Roll it.</span>}</div>
           </div>
         )}
         <div class="fg-cols">

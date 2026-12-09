@@ -9,6 +9,7 @@ export const S = {
   vault: null, vaultKey: '',
   campaign: null, mapping: {}, folders: [], files: [], working: new Working(),
   tabs: [], activeTab: null,                    // section / selected / editing live on the active tab (see below)
+  tableCards: false,      // Table mode on the Cockpit layout: the Party and NPC cards float over the session
   layout: 'single', paneActive: [null, null, null], activePane: 0,    // panes: which tab each shows, and which pane has the focus
   paneSize: { cols: 0.5, rows: 0.5 },                                // how the panes share the window (fractions)
   recent: [],             // the notes you opened last, newest first (remembered per campaign)

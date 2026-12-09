@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>The Directory</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F5F8F3;--ink:#13181B;--mut:#5C6A66;--road:#F3D743;--park:#BADDA3;--water:#A5D1EA;--built:#F1B9B1;--ind:#CFC0E8;--red:#D4301E;--rule:#C9D3CC}
+*{box-sizing:border-box;margin:0}
+body{width:1440px;height:900px;overflow:hidden;background:var(--paper);color:var(--ink);font:13.5px/1.35 'Barlow',sans-serif;display:grid;grid-template-columns:208px 1fr}
+.rail{background:var(--ink);color:#E9F0EC;display:flex;flex-direction:column;padding:18px 0}
+.brand{padding:0 20px 16px;border-bottom:1px solid #2A3236}.brand b{display:block;font:800 26px 'Barlow Condensed';letter-spacing:.04em}.brand span{color:#9DB0A8;font-size:12px}
+.rail ul{list-style:none;padding:14px 10px;display:grid;gap:4px}
+.rail li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:3px;font:600 17px 'Barlow Condensed';letter-spacing:.06em;text-transform:uppercase;color:#C5D2CC;position:relative}
+.rail li i{width:14px;height:14px;border:1.5px solid #0008}.rail li small{margin-left:auto;font:500 12px Barlow;color:#7F928A;letter-spacing:0}
+.rail li.on{background:var(--paper);color:var(--ink)}
+.rail li.on::after{content:'';position:absolute;right:-9px;width:18px;height:18px;border:3px solid var(--red);border-radius:50%;background:var(--paper)}
+.rail .sub{margin:auto 20px 0;padding-top:14px;border-top:1px solid #2A3236;color:#8FA39A;font-size:12.5px}
+main{display:grid;grid-template-rows:56px 1fr 46px;min-width:0}
+.top{display:flex;align-items:center;gap:14px;padding:0 28px;border-bottom:2px solid var(--ink)}
+.ref{font:700 14px 'Barlow Condensed';letter-spacing:.1em;border:2px solid var(--ink);padding:2px 8px;text-transform:uppercase}
+.search{margin-left:auto;width:360px;border:1.5px solid var(--ink);background:#fff;padding:7px 11px;color:var(--mut)}
+.push{border:2px solid var(--ink);padding:6px 14px;font:700 14px 'Barlow Condensed';letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.body{display:grid;grid-template-columns:1.15fr 1fr;gap:0;min-height:0}
+.col{padding:22px 28px;overflow:hidden}.col+.col{border-left:2px solid var(--ink)}
+.h{font:800 14px 'Barlow Condensed';letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.h::after{content:'';height:2px;background:var(--ink);flex:1}
+.next{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:end;margin-bottom:16px}
+.num{font:800 120px/0.8 'Barlow Condensed';letter-spacing:-.02em}
+.next h1{font:700 38px/1 'Barlow Condensed';text-transform:uppercase;letter-spacing:.01em}.next p{color:var(--mut);margin-top:6px}
+.btn{display:inline-block;background:var(--ink);color:#fff;padding:9px 18px;font:700 16px 'Barlow Condensed';letter-spacing:.08em;text-transform:uppercase;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);border:2px solid var(--ink);margin-bottom:20px}
+.cell{padding:8px 10px 10px;border-left:1.5px solid var(--ink);min-height:104px;position:relative;background:#fff}.cell:first-child{border-left:0}
+.cell b{display:block;font:800 22px 'Barlow Condensed';border-bottom:1.5px solid var(--ink);margin:-8px -10px 7px;padding:2px 10px;background:var(--road)}
+.cell.done{background:#E9EEE9;color:var(--mut)}.cell.done b{background:#C9D3CC}
+.cell.now{box-shadow:inset 0 0 0 3px var(--red)}.cell.now::after{content:'YOU ARE HERE';position:absolute;right:6px;bottom:6px;font:800 11px 'Barlow Condensed';letter-spacing:.12em;color:var(--red)}
+.cell small{color:var(--mut);display:block;margin-top:2px}
+.must{display:grid;gap:7px;margin-bottom:18px}.must div{display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--built);border:1.5px solid var(--ink)}
+.must i{width:17px;height:17px;border:2px solid var(--ink);background:#fff}
+.party{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.party div{border:1.5px solid var(--ink);padding:7px 9px;background:var(--water)}.party b{font:700 17px 'Barlow Condensed';text-transform:uppercase}.party span{display:block;font-size:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.chip{display:flex;align-items:center;gap:6px;border:1.5px solid var(--ink);padding:2px 9px;font:700 13px 'Barlow Condensed';letter-spacing:.06em;text-transform:uppercase;background:#fff}.chip i{width:11px;height:11px;border:1.5px solid var(--ink)}
+.idx{list-style:none}.idx li{display:flex;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid var(--rule)}
+.idx li i{width:11px;height:11px;border:1.5px solid var(--ink);flex:none;transform:translateY(1px)}
+.idx li u{flex:1;border-bottom:2px dotted #8C9B95;text-decoration:none;height:11px;min-width:20px}
+.idx em{font:700 14px 'Barlow Condensed';letter-spacing:.06em;font-style:normal}.idx span.n{font-weight:500}.idx small{color:var(--mut)}
+.leg{display:flex;align-items:center;gap:18px;padding:0 28px;border-top:2px solid var(--ink);font:700 13px 'Barlow Condensed';letter-spacing:.1em;text-transform:uppercase;background:#fff}
+.leg span{display:flex;gap:6px;align-items:center}.leg i{width:14px;height:14px;border:1.5px solid var(--ink)}.leg em{margin-left:auto;color:var(--mut);font-style:normal}
+</style></head><body>
+<nav class="rail"><div class="brand"><b>DM FORGE</b><span>Ashfall · demo vault</span></div>
+<ul><li class="on"><i style="background:var(--road)"></i>Today<small>1</small></li><li><i style="background:var(--water)"></i>Plan<small>2</small></li><li><i style="background:var(--built)"></i>Run<small>3</small></li><li><i style="background:var(--red)"></i>Fight<small>4</small></li><li><i style="background:var(--park)"></i>World<small>5</small></li><li><i style="background:var(--ind)"></i>Library<small>6</small></li></ul>
+<div class="sub">Party · Search ⌘K<br>v2.66</div></nav>
+<main><div class="top"><span class="ref">Map 1 · Today</span><span style="color:var(--mut)">Sat 7:00 pm, in 3 days</span><span class="search">Search notes ( / )</span><span class="push">Nothing to push</span></div>
+<div class="body"><section class="col"><div class="h">Next session</div>
+<div class="next"><div class="num">14</div><div><h1>Down the Stair</h1><p>2026-11-02 · 5 scenes · about 100 minutes</p><span class="btn">Open session</span></div></div>
+<div class="h">Run order</div>
+<div class="grid"><div class="cell done"><b>A</b>The chapel gate<small>15 min · done</small></div><div class="cell now"><b>B</b>The cellar stair<small>30 min</small></div><div class="cell"><b>C</b>The dry vault<small>20 min</small></div><div class="cell"><b>D</b>The Choir answers<small>25 min</small></div><div class="cell"><b>E</b>Sister Vesper at the door<small>10 min</small></div></div>
+<div class="h">Must happen</div><div class="must"><div><i></i>Calder's confession, one way or another<small style="margin-left:auto">S14·B</small></div><div><i></i>The party chooses what to do with the clappers<small style="margin-left:auto">S14·C</small></div></div>
+<div class="h">The party · 4 here</div><div class="party"><div><b>Bram Ironhollow</b><span>L5 · 44 HP · AC 18</span></div><div><b>Kestra Dune</b><span>L5 · 38 HP · AC 15</span></div><div><b>Sorrel Vance</b><span>L5 · 24/31 HP · AC 13</span></div><div><b>Toby Wren</b><span>L5 · 42 HP · AC 16</span></div></div></section>
+<section class="col"><div class="h">What am I forgetting? <span style="font:600 14px Barlow;letter-spacing:0;text-transform:none">25</span></div>
+<div class="chips"><span class="chip"><i style="background:#fff"></i>All 25</span><span class="chip"><i style="background:var(--built)"></i>Waiting 11</span><span class="chip"><i style="background:var(--water)"></i>Threads 1</span><span class="chip"><i style="background:var(--ind)"></i>Secrets 7</span><span class="chip"><i style="background:var(--park)"></i>Spotlight 1</span><span class="chip"><i style="background:var(--road)"></i>NPCs 5</span></div>
+<ul class="idx"><li><i style="background:var(--built)"></i><span class="n">Calder's confession, one way or another</span><u></u><em>S14 · B</em></li>
+<li><i style="background:var(--built)"></i><span class="n">The party chooses what to do with the clappers</span><u></u><em>S14 · C</em></li>
+<li><i style="background:var(--built)"></i><span class="n">Go down the cellar stair together, with Toby</span><small>carried</small><u></u><em>S13 · A</em></li>
+<li><i style="background:var(--built)"></i><span class="n">Decide what to do about Kestra's letter</span><small>carried</small><u></u><em>S13 · D</em></li>
+<li><i style="background:var(--water)"></i><span class="n">Pell Is Missing</span><small>never mentioned</small><u></u><em>P · 3</em></li>
+<li><i style="background:var(--ind)"></i><span class="n">The bell clappers are in the vault, kept dry</span><small>3 of 3 clues</small><u></u><em>S14 · C</em></li>
+<li><i style="background:var(--ind)"></i><span class="n">Sister Vesper was sent to judge Calder</span><small>2 of 3 clues</small><u></u><em>S14 · E</em></li>
+<li><i style="background:var(--park)"></i><span class="n">Sorrel Vance: no spotlight in 4 sessions</span><u></u><em>PC · 3</em></li>
+<li><i style="background:var(--road)"></i><span class="n">Captain Isolde Ravenscroft, not seen for 3 sessions</span><u></u><em>N · 6</em></li></ul></section></div>
+<div class="leg"><span><i style="background:var(--built)"></i>Waiting</span><span><i style="background:var(--water)"></i>Thread</span><span><i style="background:var(--ind)"></i>Secret</span><span><i style="background:var(--park)"></i>Player</span><span><i style="background:var(--road)"></i>NPC</span><em>Tap a swatch to show only that kind · refs are session · scene</em></div></main></body></html>

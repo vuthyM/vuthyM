@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>The Screen</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--card:#1B1C1F;--bone:#EDEBE3;--ink:#17181A;--red:#E0361F;--mut:#6B6A66;--line:#BDB9AD}
+*{box-sizing:border-box;margin:0}
+body{width:1440px;height:900px;overflow:hidden;background:var(--card);color:var(--ink);font:14px/1.35 'Barlow',sans-serif;padding:0 0 0}
+.top{height:60px;display:flex;align-items:center;gap:6px;padding:0 24px;color:#E8E6DE}
+.top b{font:800 26px 'Barlow Condensed';letter-spacing:.06em;margin-right:24px}
+.tab{padding:8px 16px;font:700 17px 'Barlow Condensed';letter-spacing:.1em;text-transform:uppercase;color:#A8A69E;border-bottom:3px solid transparent}.tab.on{color:#fff;border-color:var(--red)}
+.sp{margin-left:auto;display:flex;gap:12px;align-items:center;color:#A8A69E}.sp span{border:1px solid #44464B;padding:6px 12px;border-radius:2px}
+.screen{margin:6px 24px 0;height:calc(900px - 60px - 6px - 24px);display:grid;grid-template-columns:1fr 1.25fr 1fr;background:var(--bone);position:relative;box-shadow:0 10px 0 #0006}
+.panel{padding:0 22px 20px;position:relative;overflow:hidden}
+.panel+.panel::before{content:'';position:absolute;left:0;top:0;bottom:0;width:26px;background:linear-gradient(90deg,#0000002a,#00000000 60%,#ffffff55 80%,#0000000f);}
+.panel+.panel{padding-left:44px}
+.lbl{margin:0 -22px 14px;padding:7px 22px;background:var(--ink);color:#fff;font:800 15px 'Barlow Condensed';letter-spacing:.16em;text-transform:uppercase;display:flex;justify-content:space-between}
+.panel+.panel .lbl{margin-left:-44px;padding-left:44px}
+h1{font:800 54px/0.95 'Barlow Condensed';text-transform:uppercase;letter-spacing:.005em}.sub{color:var(--mut);margin:6px 0 12px}
+.go{display:inline-block;background:var(--red);color:#fff;font:800 18px 'Barlow Condensed';letter-spacing:.1em;text-transform:uppercase;padding:9px 20px}
+table{width:100%;border-collapse:collapse;margin-top:6px}td,th{padding:7px 8px;border-top:1.5px solid var(--ink);text-align:left;vertical-align:top}th{font:700 12px 'Barlow Condensed';letter-spacing:.14em;text-transform:uppercase;color:var(--mut);border-top:0;padding-top:0}
+tr.now td{background:#FFF;box-shadow:inset 4px 0 var(--red)}td.n{font:800 20px 'Barlow Condensed';width:34px}td.r{text-align:right;font:700 14px 'Barlow Condensed';letter-spacing:.06em}
+.chk{display:flex;gap:10px;padding:8px 0;border-top:1.5px solid var(--ink)}.chk i{width:18px;height:18px;border:2.5px solid var(--ink);flex:none;margin-top:1px}
+.d{font:700 12px 'Barlow Condensed';letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:14px 0 2px}
+</style></head><body>
+<div class="top"><b>DM FORGE</b><span class="tab on">Today</span><span class="tab">Plan</span><span class="tab">Run</span><span class="tab">Fight</span><span class="tab">World</span><span class="tab">Library</span><span class="sp"><span>Party</span><span>Search ⌘K</span><span>Nothing to push</span></span></div>
+<div class="screen">
+<section class="panel"><div class="lbl"><span>Next up</span><span>Sat 7 pm</span></div><h1>Session 14<br>Down the Stair</h1><p class="sub">5 scenes · about 100 minutes · Ashfall</p><span class="go">Run it</span>
+<div class="d" style="margin-top:22px">Must happen</div><div class="chk"><i></i>Calder's confession, one way or another</div><div class="chk"><i></i>The party chooses what to do with the clappers</div>
+<div class="d" style="margin-top:22px">The party</div><table><tr><th>Name</th><th>HP</th><th>AC</th></tr><tr><td>Bram Ironhollow</td><td>44</td><td>18</td></tr><tr><td>Kestra Dune</td><td>38</td><td>15</td></tr><tr><td>Sorrel Vance</td><td>24/31</td><td>13</td></tr><tr><td>Toby Wren</td><td>42</td><td>16</td></tr></table></section>
+<section class="panel"><div class="lbl"><span>Run order</span><span>1 of 5 done</span></div>
+<table><tr><th></th><th>Scene</th><th>Who</th><th style="text-align:right">Min</th></tr>
+<tr><td class="n">1</td><td><s style="color:var(--mut)">The chapel gate and Calder's welcome</s></td><td>Calder</td><td class="r">15</td></tr>
+<tr class="now"><td class="n">2</td><td><b>The cellar stair: three landings</b></td><td>Toby</td><td class="r">30</td></tr>
+<tr><td class="n">3</td><td>The dry vault: the clappers</td><td>Warden</td><td class="r">20</td></tr>
+<tr><td class="n">4</td><td>The Choir answers</td><td>Nym</td><td class="r">25</td></tr>
+<tr><td class="n">5</td><td>Sister Vesper at the door</td><td>Vesper</td><td class="r">10</td></tr></table>
+<div class="d" style="margin-top:26px">Read aloud · scene 2</div><p style="font:italic 500 17px/1.45 'Barlow';border-left:4px solid var(--red);padding-left:14px">“Down there,” Calder whispers, “something has been counting.”</p></section>
+<section class="panel"><div class="lbl"><span>What am I forgetting?</span><span>25</span></div>
+<div class="chk"><i></i><div><b>Calder's confession</b><br><span style="color:var(--mut)">must happen · S14</span></div></div>
+<div class="chk"><i></i><div><b>Go down the cellar stair with Toby</b><br><span style="color:var(--mut)">carried over · S13</span></div></div>
+<div class="chk"><i></i><div><b>Pell Is Missing</b><br><span style="color:var(--mut)">thread gone quiet</span></div></div>
+<div class="chk"><i></i><div><b>Sister Vesper was sent to judge Calder</b><br><span style="color:var(--mut)">secret · 2 of 3 clues</span></div></div>
+<div class="chk"><i></i><div><b>Sorrel Vance</b><br><span style="color:var(--mut)">no spotlight in 4 sessions</span></div></div>
+<div class="chk"><i></i><div><b>Captain Isolde Ravenscroft</b><br><span style="color:var(--mut)">not seen for 3 sessions</span></div></div></section>
+</div></body></html>

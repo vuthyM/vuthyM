@@ -7,6 +7,16 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.67.0', date: '2026-12-09', title: 'The DM Screen look for the Cockpit layout',
+    changes: [
+      ['new', 'Cockpit: a new look built around a real DM screen. A black card frame, printed bone panels with fold creases, condensed capitals for what is fixed, and red pen for what is live (hit points, the round). Squared corners and ruled lines throughout.'],
+      ['new', 'Cockpit, Today: the next session number is printed big and outlined, with the open-session button beside it.'],
+      ['new', 'Cockpit, Fight: the order of play is a row of tent cards, the creature acting has a binder clip on it, and its hit points are written large in pen.'],
+      ['improved', 'Cockpit: the colour themes (Tide, Fig, Olive, Classic) no longer change the Cockpit; it has its own light and dark colours. Classic is unchanged and still uses them.'],
+      ['improved', 'Cockpit: top bar and mode bar tightened so everything stays in view on a 13 inch laptop and on a phone.'],
+    ],
+  },
+  {
     version: '2.66.0', date: '2026-12-07', title: 'Cockpit: Party and Secrets laid out for it',
     changes: [
       ['new', 'Cockpit, Party: the party table and the spotlight are on the left and the encounter budget sits beside them, so you can see how hard a fight is while you look at who is here.'],

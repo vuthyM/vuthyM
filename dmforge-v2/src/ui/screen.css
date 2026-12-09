@@ -1,0 +1,228 @@
+/* The DM Screen look, for the Cockpit layout (Settings, Interface). A black card frame around printed bone panels with fold creases:
+   what is fixed is printed (Barlow Condensed caps and Barlow), what is live is written in pen (vermilion italic), blue pen is a mark the
+   DM made. Everything is scoped under .app.ck, so Classic is untouched. This file loads after cockpit.css and wins by specificity.
+   The colour themes (Tide, Fig, Olive, Classic) belong to Classic; the Screen has its own colours, light and dark. */
+.app.ck{
+  --card:#16171A;--bone:#EFECE2;--bone2:#F7F5EE;--ink:#17181A;--pen:#D42E19;--pen-text:#B8240F;--pen-blue:#2D5BD6;
+  --bg:var(--bone);--surface:var(--bone2);--surface-2:#E3DFD1;--border:#B9B4A6;--fg:var(--ink);--fg-muted:#5F5C56;--fg-soft:#5F5C56;
+  --accent:var(--pen);--accent-fg:#fff;--danger:#B3261E;--danger-bg:#F5D8D2;--good:#2B6638;--good-bg:#D8E6D4;--warn:#80530A;--warn-bg:#EFE0B8;
+  --c-people:#8A2C5E;--c-places:#1F6A4D;--c-items:#7A5A06;--c-danger:#B3261E;--c-story:#2D5BD6;
+  --font-display:'Barlow Condensed','Arial Narrow',sans-serif;--font-body:'Barlow','Helvetica Neue',Arial,sans-serif;--display-w:800;--display-ls:.01em;
+  --hi:#fff;--shadow:4px 4px 0 var(--ink);--ck-on-bg:var(--ink);--ck-on-fg:#fff;--ck-hero-bg:transparent;--ck-hero-fg:var(--ink);
+  background:var(--card);color:var(--ink);font-family:var(--font-body);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .app.ck{--card:#0C0D0F;--bone:#222327;--bone2:#2A2B30;--ink:#ECE9DF;--pen:#E8472F;--pen-text:#FF7A62;--pen-blue:#7FA2FF;--surface-2:#34353B;--border:#4B4C54;--fg-muted:#AAA79F;--fg-soft:#AAA79F;--danger:#FF8A7C;--danger-bg:#4A2622;--good:#7CC48C;--good-bg:#233A28;--warn:#E3BC6A;--warn-bg:#40341A;--c-people:#E7A0C6;--c-places:#8AD0AE;--c-items:#E3C36A;--c-story:#9DB8FF;--hi:#383A41;--shadow:4px 4px 0 #000}}
+:root[data-theme="dark"] .app.ck{--card:#0C0D0F;--bone:#222327;--bone2:#2A2B30;--ink:#ECE9DF;--pen:#E8472F;--pen-text:#FF7A62;--pen-blue:#7FA2FF;--surface-2:#34353B;--border:#4B4C54;--fg-muted:#AAA79F;--fg-soft:#AAA79F;--danger:#FF8A7C;--danger-bg:#4A2622;--good:#7CC48C;--good-bg:#233A28;--warn:#E3BC6A;--warn-bg:#40341A;--c-people:#E7A0C6;--c-places:#8AD0AE;--c-items:#E3C36A;--c-story:#9DB8FF;--hi:#383A41;--shadow:4px 4px 0 #000}
+
+/* ---- the frame: black card at the top, the bone screen below ---- */
+.app.ck .main{background:var(--card)}
+.app.ck .chrome{background:var(--card);border-bottom:0;color:#E8E6DE;--fg:#E8E6DE;--fg-muted:#A8A69E;--fg-soft:#A8A69E;--surface:#232428;--surface-2:#2D2E33;--border:#4A4C52;--bg:#16171A;--accent:#E8472F;--accent-fg:#fff;--shadow:4px 4px 0 #000}
+.app.ck .workspace{margin:0 26px 26px;background:var(--bone);box-shadow:0 10px 0 rgba(0,0,0,.45);color:var(--ink)}
+.app.ck .update-bar{border-radius:0;background:var(--pen);color:#fff;border:0}
+.app.ck .update-bar .btn{border-color:#fff;color:#fff;background:transparent}
+
+/* ---- tabs (open pages): printed flaps ---- */
+.app.ck .tabbar{background:transparent;border-bottom:2px solid var(--ink);padding:10px 14px 0}
+.app.ck .tab{border:2px solid var(--ink);border-bottom:0;border-radius:0;background:var(--surface-2);margin-right:-2px;color:var(--ink)}
+.app.ck .tab.on{background:var(--ink);color:var(--bone2);border-color:var(--ink)}
+.app.ck .tab:hover:not(.on){background:var(--surface)}
+.app.ck .tab-main{font:700 14px var(--font-display);letter-spacing:.08em;text-transform:uppercase;padding:6px 12px}
+.app.ck .tab-x:hover{color:var(--pen)}.app.ck .tab-new{color:var(--ink)}
+
+/* ---- type ---- */
+.app.ck h1,.app.ck h2,.app.ck h3,.app.ck h4{font-family:var(--font-display);font-weight:800;letter-spacing:.01em;text-transform:uppercase;color:var(--ink)}
+.app.ck .page-head h2{font-size:44px;line-height:.95;letter-spacing:0}
+.app.ck .page-head .muted,.app.ck .muted{color:var(--fg-muted)}
+.app.ck a{color:var(--ink);text-decoration-thickness:2px;text-underline-offset:2px;text-decoration-color:var(--pen)}
+.app.ck a:hover{color:var(--pen-text)}
+.app.ck .lbl,.app.ck label.lbl{font:700 12px var(--font-display);letter-spacing:.16em;text-transform:uppercase;color:var(--fg-muted)}
+.app.ck .mono{font-family:var(--font-display);font-weight:700}
+
+/* ---- controls: square, ruled, printed ---- */
+.app.ck input,.app.ck textarea,.app.ck select{background:var(--bone2);border:2px solid var(--ink);border-radius:0;color:var(--ink)}
+.app.ck input:focus,.app.ck textarea:focus,.app.ck select:focus{outline:3px solid var(--pen);outline-offset:0}
+.app.ck .chrome input,.app.ck .chrome select{background:#232428;border-color:#4A4C52;color:#E8E6DE}
+.app.ck .btn{border:2px solid var(--ink);border-radius:0;background:var(--bone2);color:var(--ink);font:800 15px var(--font-display);letter-spacing:.09em;text-transform:uppercase;padding:7px 14px}
+.app.ck .btn:hover{background:var(--hi)}.app.ck .btn:active{transform:translate(2px,2px)}
+.app.ck .btn-sm{font-size:13.5px;padding:4px 10px}
+.app.ck .btn-primary{background:var(--pen);color:#fff;border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.app.ck .btn-primary:hover{background:var(--pen);filter:none;box-shadow:4px 4px 0 var(--ink)}.app.ck .btn-primary:active{box-shadow:1px 1px 0 var(--ink)}
+.app.ck .btn-ghost{background:transparent;border-color:transparent}.app.ck .btn-ghost:hover{background:var(--surface-2);border-color:var(--ink)}
+.app.ck .btn-danger{color:var(--danger);border-color:var(--danger)}
+.app.ck .btn[disabled]{opacity:.45;box-shadow:none}
+.app.ck .chrome .btn{border-color:#4A4C52;background:transparent;color:#E8E6DE}
+.app.ck .chrome .btn-primary{background:var(--pen);border-color:#fff;color:#fff;box-shadow:3px 3px 0 #000}
+.app.ck .pill,.app.ck .badge,.app.ck .chip,.app.ck .ck-count{border-radius:0;font-family:var(--font-display);font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:1.5px solid var(--ink);background:var(--bone2);color:var(--ink);padding:0 7px}
+.app.ck .pill-good{background:var(--good-bg);color:var(--good)}.app.ck .pill-bad{background:var(--danger-bg);color:var(--danger)}.app.ck .pill-warn{background:var(--warn-bg);color:var(--warn)}
+.app.ck .chrome .badge,.app.ck .chrome .pill{border-color:#4A4C52;background:transparent;color:#E8E6DE}
+.app.ck .list-item{border:2px solid var(--ink);border-radius:0;background:var(--bone2);box-shadow:none}
+.app.ck .list-item:hover{background:var(--hi)}
+.app.ck .list-item[aria-current="true"],.app.ck .list-item[aria-current="page"]{background:var(--hi);border-color:var(--ink);box-shadow:inset 6px 0 var(--pen)}
+.app.ck .pop,.app.ck .modal,.app.ck .search-results{border:2px solid var(--ink);border-radius:0;box-shadow:var(--shadow);background:var(--bone2);color:var(--ink)}
+.app.ck .pop-item{border-radius:0;font-weight:500}.app.ck .pop-item:hover{background:var(--ink);color:var(--bone2)}
+.app.ck .modal h3{font-size:24px}
+.app.ck .chrome .pop,.app.ck .chrome .search-results{background:#232428;border-color:#E8E6DE;color:#E8E6DE;--ink:#E8E6DE}
+.app.ck .chrome .pop-item:hover{background:#E8E6DE;color:#16171A}
+.app.ck table th{font:700 12px var(--font-display);letter-spacing:.16em;text-transform:uppercase;color:var(--fg-muted)}
+.app.ck .pt-table th,.app.ck .pt-table td{border-bottom:1.5px solid var(--ink)}
+.app.ck hr{border-color:var(--ink)}
+
+/* ---- panels: a black band with a short red tab ---- */
+.app.ck .card{background:transparent;border:2px solid var(--ink);border-radius:0;box-shadow:none;padding:20px 22px}
+.app.ck .card>h3:first-child,.app.ck .card>.band-h{margin:-20px -22px 16px;padding:8px 22px;background:var(--ink);color:var(--bone2);font:800 15px var(--font-display);letter-spacing:.18em;text-transform:uppercase;position:relative}
+.app.ck .card>h3:first-child::after{content:'';position:absolute;left:22px;bottom:-6px;width:56px;height:6px;background:var(--pen)}
+.app.ck .card>h3:first-child .muted,.app.ck .card>h3:first-child .badge{color:var(--bone2);border-color:var(--bone2);background:transparent}
+.app.ck .start-card,.app.ck .unpushed-bar,.app.ck .tidyups>div{border-radius:0;border:2px solid var(--ink)}
+.app.ck .tidyups{border-radius:0;border:2px solid var(--ink);background:var(--bone2)}
+
+/* ---- the top bar ---- */
+.app.ck .ck-row{height:64px}
+.app.ck .ck-camp{background:transparent;border:0;color:#E8E6DE;padding:0;gap:10px}
+.app.ck .ck-camp .brand-mark{background:#E8E6DE;color:#16171A;border-radius:0;width:34px;height:34px;font:800 22px var(--font-display)}
+.app.ck .ck-camp-text .name{font:800 20px var(--font-display);letter-spacing:.07em;text-transform:uppercase}.app.ck .ck-camp-text .path{color:#A8A69E}
+.app.ck .ck-modes{background:transparent;border:0;padding:0;gap:2px}
+.app.ck .ck-mode{border-radius:0;border-bottom:3px solid transparent;background:transparent;color:#A8A69E;font:700 17px var(--font-display);letter-spacing:.1em;text-transform:uppercase;padding:10px 14px}
+.app.ck .ck-mode:hover:not(:disabled):not(.on){background:transparent;color:#fff}
+.app.ck .ck-mode.on{background:transparent;color:#fff;border-bottom-color:var(--pen)}
+.app.ck .ck-badge{border-radius:0;background:var(--pen);color:#fff}.app.ck .ck-mode.on .ck-badge{background:var(--pen);color:#fff}
+.app.ck .ck-party{border:2px solid #4A4C52;border-radius:0;background:transparent;color:#E8E6DE;font:700 15px var(--font-display);letter-spacing:.1em;text-transform:uppercase}
+.app.ck .ck-party:hover{border-color:#E8E6DE;background:transparent}.app.ck .ck-party.on{background:#E8E6DE;color:#16171A;border-color:#E8E6DE}
+.app.ck .ck-row .search-wrap input{border-radius:0;height:38px;background:#232428}
+.app.ck .tb-icon{border-radius:0}
+.app.ck .tb-tools,.app.ck .tb-solo{border-radius:0;background:transparent;border-color:#4A4C52}
+.app.ck .tb-push{border-radius:0}.app.ck .tb-push.has{background:var(--pen);color:#fff}
+.app.ck .ck-camp-pop,.app.ck .popmenu-pop{border-radius:0}
+.app.ck .ck-sub-row{padding-top:2px}
+.app.ck .ck-tab{border-radius:0;border:2px solid transparent;border-bottom:0;background:transparent;color:#A8A69E;font:700 15px var(--font-display);letter-spacing:.08em;text-transform:uppercase;padding:6px 12px 8px}
+.app.ck .ck-tab:hover{background:transparent;color:#fff}
+.app.ck .ck-tab.on{background:var(--bone);color:var(--ink);border-color:var(--bone)}
+.app.ck .ck-tab .ck-count{background:transparent;border-color:currentColor;color:inherit}
+.app.ck .ck-manage{border:2px dashed #4A4C52}
+.app.ck .ck-ctx .ck-tab{border:2px solid #4A4C52}.app.ck .ck-ctx .ck-tab.on{background:var(--bone);color:var(--ink)}
+.app.ck .ck-ctx-t{color:#A8A69E}.app.ck .ck-ctx-t strong{color:#fff}
+.app.ck .ck-star:hover{background:transparent;color:var(--pen)}
+
+/* ---- Today: three folds on one screen ---- */
+.app.ck .ck-today{gap:0;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:stretch}
+.app.ck .ck-today-l{padding-right:26px;gap:18px}
+.app.ck .ck-today-r{position:relative;padding-left:50px}
+.app.ck .ck-today-r::before,.app.ck .ck-run-c::before,.app.ck .ck-pg-r::before{content:'';position:absolute;left:0;top:-30px;bottom:-30px;width:34px;background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 55%,rgba(255,255,255,.5) 78%,rgba(0,0,0,.08));pointer-events:none}
+.app.ck .ck-today-r .fg-card{background:transparent}
+.app.ck .ck-today .overview-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:20px;padding:0;margin:0;border:0;background:transparent;color:var(--ink)}
+.app.ck .ck-bignum{grid-row:1/3;font:800 150px/.74 var(--font-display);letter-spacing:-.03em;color:transparent;-webkit-text-stroke:3px var(--ink);padding-top:8px}
+.app.ck .ck-today .overview-head h2{font-size:46px;line-height:.95}
+.app.ck .ck-today .overview-head .muted{color:var(--fg-muted);opacity:1}
+.app.ck .ck-today .overview-head .btn-primary{padding:12px 24px;font-size:19px}
+.app.ck .ck-today .overview-head .btn:not(.btn-primary){background:var(--bone2);color:var(--ink);border-color:var(--ink)}
+.app.ck .ck-ps-pc{border:2px solid var(--ink);border-radius:0;background:var(--bone2)}.app.ck .ck-ps-pc strong{font:800 18px var(--font-display);text-transform:uppercase}
+.app.ck .ck-chip{border-radius:0;border:2px solid var(--ink);background:var(--bone2);color:var(--ink);font:700 13px var(--font-display);letter-spacing:.08em;text-transform:uppercase}
+.app.ck .ck-chip.on{background:var(--ink);color:var(--bone2)}
+.app.ck .fg-list li{border-bottom:1.5px solid var(--ink);padding:8px 0}
+
+/* ---- Fight: tent cards, printed keys, pen numbers ---- */
+.app.ck .ck-strip{gap:12px;padding:16px 4px 18px;align-items:flex-end}
+.app.ck .ck-tok{border:0;border-radius:0;background:var(--bone2);clip-path:polygon(0 100%,0 16px,50% 0,100% 16px,100% 100%);width:116px;padding:30px 6px 10px;color:var(--ink);box-shadow:none;transform:none;position:relative}
+.app.ck .ck-tok .av{border-radius:0;background:transparent;color:var(--ink);width:auto;height:auto;font:800 30px/1 var(--font-display);margin:0 0 2px;display:block}
+.app.ck .ck-tok.foe{background:#D8C7BF}.app.ck .ck-tok.foe .av{background:transparent;color:var(--ink)}
+.app.ck .ck-tok .ini{position:absolute;top:14px;left:8px;border-radius:0;background:transparent;color:var(--fg-muted);font:700 13px var(--font-display);padding:0}
+.app.ck .ck-tok b{font:800 16px var(--font-display);text-transform:uppercase;letter-spacing:.03em}
+.app.ck .ck-tok.cur{background:var(--hi);padding-top:38px;padding-bottom:16px;transform:translateY(-8px);box-shadow:none}
+.app.ck .ck-tok.cur .av{color:var(--pen-text);font-size:38px}
+.app.ck .ck-tok.cur::after{content:'';position:absolute;right:14px;top:2px;width:15px;height:30px;border:4px solid #8F959B;border-radius:4px 4px 10px 10px;background:transparent}
+.app.ck .c-row{border:2px solid var(--ink);border-radius:0;background:var(--bone2)}
+.app.ck .c-row.turn{background:var(--hi);box-shadow:inset 7px 0 var(--pen)}
+.app.ck .c-init{border-radius:0;background:var(--ink);color:var(--bone2);font-family:var(--font-display)}
+.app.ck .c-hp .mono{font:800 italic 22px var(--font-display);color:var(--pen-text)}
+.app.ck .c-row.turn .c-hp .mono{font:800 italic 78px/.9 var(--font-display);color:var(--pen-text);transform:rotate(-1.5deg);display:inline-block}
+.app.ck .hpbar{border-radius:0;height:10px;border:1.5px solid var(--ink);background:transparent}.app.ck .hpbar i{background:var(--ink)}.app.ck .hpbar i.low{background:var(--warn)}.app.ck .hpbar i.crit{background:var(--pen)}
+.app.ck .ck-q{border:2px solid var(--ink);border-radius:0;background:var(--bone2);font:800 24px var(--font-display);box-shadow:3px 3px 0 var(--ink)}
+.app.ck .ck-q.dmg{color:var(--pen-text)}.app.ck .ck-q.heal{color:var(--pen-blue)}.app.ck .ck-q:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.app.ck .cond,.app.ck button.cond{border-radius:0;border:1.5px solid var(--ink);background:var(--bone2);font:700 13px var(--font-display);letter-spacing:.08em;text-transform:uppercase}
+.app.ck .cond[aria-pressed="true"]{background:var(--ink);color:var(--bone2)}
+.app.ck .combat-bar{background:var(--bone);border-bottom:2px solid var(--ink)}
+.app.ck .combat-bar .round-badge{font:800 italic 44px var(--font-display);color:var(--pen-text)}
+.app.ck .combat-bar .combat-who{font-family:var(--font-display);text-transform:uppercase}
+.app.ck .combat-bar #nextTurn{padding:12px 28px;font-size:20px}
+.app.ck #combatEmpty{border:2px solid var(--ink);border-style:solid}
+
+/* ---- Run: the clip marks where you are ---- */
+.app.ck .ck-run{gap:0}.app.ck .ck-run-l{padding-right:24px}.app.ck .ck-run-c{position:relative;padding:0 26px}.app.ck .ck-run-r{padding-left:46px}
+.app.ck .ck-scene{border:0;border-bottom:1.5px solid var(--ink);border-radius:0;background:transparent;position:relative;padding:11px 8px}
+.app.ck .ck-scene.now{background:var(--hi);box-shadow:inset 6px 0 var(--pen)}
+.app.ck .ck-scene.now::after{content:'';position:absolute;right:-8px;top:6px;width:16px;height:32px;border:4px solid #8F959B;border-radius:4px 4px 10px 10px}
+.app.ck .ck-scene.done{opacity:1;color:var(--fg-muted)}.app.ck .ck-scene.done .ck-scene-n{text-decoration:none;background:linear-gradient(transparent 52%,var(--pen-blue) 52% 58%,transparent 58%)}
+.app.ck .ck-scene-n{font-weight:600}.app.ck .ck-scene small{font:700 13px var(--font-display);letter-spacing:.08em;text-transform:uppercase}
+.app.ck .session-page{border:0;background:transparent;padding:0}
+.app.ck .sp-title{font-size:48px;line-height:.95}
+.app.ck .sp-modes,.app.ck .seg{border-radius:0;border:2px solid var(--ink);background:var(--bone2)}
+.app.ck .sp-mode.on,.app.ck .seg-opt.on{background:var(--ink);color:var(--bone2);border-radius:0}
+.app.ck .ck-dock{border-radius:0;background:var(--card);border:2px solid var(--bone);box-shadow:5px 5px 0 rgba(0,0,0,.5);padding:5px}
+.app.ck .ck-dock button{border-radius:0;font:800 17px var(--font-display);letter-spacing:.1em;text-transform:uppercase;color:#E8E6DE}
+.app.ck .ck-dock button:hover,.app.ck .ck-dock button.on{background:#2D2E33}.app.ck .ck-dock button.hot{background:var(--pen);color:#fff}
+.app.ck .live{border:2px solid var(--ink);border-radius:0;background:var(--bone2)}
+.app.ck .live-count{font:800 italic 20px var(--font-display);color:var(--pen-text)}
+
+/* ---- Party and Secrets ---- */
+.app.ck .ck-pg-r{position:relative;padding-left:46px}.app.ck .ck-party-grid{gap:0}.app.ck .ck-pg-l{padding-right:26px}
+.app.ck .ck-sec-groups>.card{border-width:2px}
+.app.ck .pt-num{border:2px solid var(--ink)}
+
+/* ---- small windows and phones: the modes are a black bar along the bottom ---- */
+@media (max-width:1023px){
+  .app.ck .workspace{margin:0 10px 12px}
+  .app.ck .ck-modes{background:var(--card);border-top:2px solid #E8E6DE;border-bottom:0}
+  .app.ck .ck-mode{border-bottom:0;border-top:3px solid transparent;font-size:14px;padding:8px 2px 6px}
+  .app.ck .ck-mode.on{border-top-color:var(--pen);border-bottom-color:transparent}
+  .app.ck .ck-today{grid-template-columns:minmax(0,1fr)}.app.ck .ck-today-l{padding-right:0}.app.ck .ck-today-r{padding-left:0}
+  .app.ck .ck-today-r::before,.app.ck .ck-run-c::before,.app.ck .ck-pg-r::before{display:none}
+  .app.ck .ck-run-c{padding:0}.app.ck .ck-run-r{padding-left:0}.app.ck .ck-pg-r,.app.ck .ck-pg-l{padding:0}
+  .app.ck .ck-bignum{font-size:96px}.app.ck .ck-today .overview-head h2{font-size:32px}
+}
+
+/* ---- links on a black band stay printed in bone ---- */
+.app.ck .card>h3:first-child a,.app.ck .card>h3:first-child a:hover{color:var(--bone2);text-decoration:none}
+.app.ck .card>h3:first-child .muted{opacity:.75}
+
+/* ---- nothing in the Screen is round (dots, avatars and check boxes aside) ---- */
+.app.ck .ck-camp,.app.ck .ck-modes,.app.ck .island-bar,.app.ck .tab-new,.app.ck .page-head,.app.ck .set-opt,.app.ck .hpbar,.app.ck .mini,.app.ck .chip-btn,.app.ck .add-tabs,.app.ck .add-tabs button,.app.ck .chip-link,.app.ck .eb-tier,.app.ck .eb-bar,.app.ck .ml-list,.app.ck .nav-star,.app.ck .seg,.app.ck .seg-opt,.app.ck .empty,.app.ck .toast,.app.ck .linkpill,.app.ck .sec-list li,.app.ck .fg-item{border-radius:0}
+.app.ck .chip-link,.app.ck .chip-btn,.app.ck .linkpill{border:1.5px solid var(--ink);background:var(--bone2);color:var(--ink);font-weight:500}
+.app.ck .chip-btn.on,.app.ck .add-tabs .on{background:var(--ink);color:var(--bone2);border-color:var(--ink)}
+.app.ck .add-tabs{background:var(--bone2);border:2px solid var(--ink)}
+.app.ck .add-tabs button{font:800 15px var(--font-display);letter-spacing:.1em;text-transform:uppercase}
+.app.ck .toast{background:var(--ink);color:var(--bone2);border:2px solid var(--bone2);box-shadow:4px 4px 0 var(--pen)}
+.app.ck .eb-tier{border:2px solid var(--ink)}.app.ck .eb-tier.on{background:var(--ink);color:var(--bone2)}
+.app.ck .c-name{font:800 26px/1 var(--font-display);letter-spacing:.02em;text-transform:uppercase}
+.app.ck .c-name .pill,.app.ck .c-name .badge{font-size:13px}
+
+/* ---- tent cards are paper in both themes: the print stays dark ---- */
+.app.ck .ck-tok,.app.ck .ck-tok .av,.app.ck .ck-tok b,.app.ck .ck-tok.cur{color:#17181A}
+.app.ck .ck-tok{background:#EFECE2}.app.ck .ck-tok.cur{background:#FBFAF5}.app.ck .ck-tok.foe{background:#D8C7BF}
+.app.ck .ck-tok .ini,.app.ck .ck-tok small,.app.ck .ck-tok span{color:#5F5C56}
+.app.ck .ck-tok.cur .av{color:#B8240F}
+/* ---- phones: the head stacks, the top bar keeps its natural height ---- */
+@media (max-width:1023px){
+  .app.ck .ck-row{height:auto}
+  .app.ck .ck-today .overview-head{grid-template-columns:auto minmax(0,1fr);gap:4px 14px}
+  .app.ck .ck-today .overview-head .row-actions{grid-column:1/-1}
+  .app.ck .ck-today .overview-head h2{font-size:30px}
+  .app.ck .ck-bignum{grid-row:auto;font-size:84px}
+}
+.app.ck .ck-tok.foe .av,.app.ck .ck-tok.foe b,.app.ck .ck-tok.foe small{color:#17181A}
+@media (max-width:1023px){.app.ck .toast{margin-bottom:64px}}
+
+/* ---- tighter type so the top bar and the run dock fit on a laptop and a phone ---- */
+@media (max-width:1400px){
+  .app.ck .ck-mode{font-size:15.5px;letter-spacing:.06em;padding:10px 8px}
+  .app.ck .ck-party{letter-spacing:.06em;padding:0 10px}
+  .app.ck .ck-camp-text .name{font-size:18px;letter-spacing:.04em}
+  .app.ck .ck-row{gap:8px}
+}
+@media (max-width:1300px){
+  .app.ck .ck-camp-text .path{display:none}
+  .app.ck .ck-mode{padding:10px 6px;font-size:15px}
+  .app.ck .ck-row .search-wrap{min-width:0;flex:0 1 150px}
+}
+@media (max-width:1023px){
+  .app.ck .ck-dock button{font-size:15px;letter-spacing:.03em;padding:8px 9px}
+  .app.ck .ck-dock{padding:3px;max-width:100%}
+}

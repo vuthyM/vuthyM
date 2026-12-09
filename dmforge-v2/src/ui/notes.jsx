@@ -774,6 +774,7 @@ export function Overview() {
   const ck = useCockpit();
   const head = (
       <div class="page-head overview-head">
+        {ck && latest && latest.snum != null && <div class="ck-bignum" aria-hidden="true">{latest.snum}</div>}
         <div>
           <h2 aria-level="1" id="overviewTitle">{latest ? (played ? 'Last played: ' : 'Next: ') + latest.name : s.campaign.name}</h2>
           <div class="muted" id="overviewSub">{sub}</div>

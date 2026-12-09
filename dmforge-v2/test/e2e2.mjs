@@ -4,6 +4,7 @@ import fs from 'node:fs'; import path from 'node:path'; import url from 'node:ur
 const here = path.dirname(url.fileURLToPath(import.meta.url));
 const dist = path.join(here, '..', 'dist', 'DM-Forge.html');
 const shots = process.env.SHOTS || '';
+const SQUARE = process.env.DMF_SHELL === 'cockpit';   // the Cockpit's DM Screen look has square tabs
 const srv = http.createServer((q, r) => { r.setHeader('content-type', 'text/html'); r.end(fs.readFileSync(dist)); }).listen(8771);
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'], env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } });
 const results = [];
@@ -877,7 +878,7 @@ for (const width of [1000, 1360, 1800, 860]) {
   await pg.mouse.wheel(0, 1500);
   await pg.waitForTimeout(200);
   const c1 = await cols();
-  check('scrolling the note moves only the note', c1.r > 500 && c1.l === 0 && c1.doc === 0, JSON.stringify(c1));
+  check('scrolling the note moves only the note', c1.r > 500 && c1.l === c0.l && c1.doc === 0, JSON.stringify(c1));
   check('so the list (its filter box) and the title are still in view', c1.filterTop === c0.filterTop && c1.headTop === c0.headTop && c1.filterTop > 0 && c1.filterTop < 300, JSON.stringify([c0, c1]));
   await mid(0);
   await pg.mouse.wheel(0, 600);
@@ -1404,7 +1405,7 @@ for (const width of [1000, 1360, 1800, 860]) {
     strip: [...document.querySelectorAll('.tabbar')].map(b => getComputedStyle(b).boxShadow),
     onTabs: [...document.querySelectorAll('.tabbar')].map(b => { const t = b.querySelector('.tab.on'); const cs = getComputedStyle(t); return { focused: b.classList.contains('pane-on'), shadow: cs.boxShadow, radius: cs.borderTopLeftRadius }; }),
   }));
-  check('the accent sits on the focused pane\'s open tab, following its rounded corners', look.onTabs.filter(x => x.focused).length === 1 && look.onTabs.filter(x => x.focused).every(x => /inset/.test(x.shadow) && x.radius !== '0px') && look.onTabs.filter(x => !x.focused).every(x => x.shadow === 'none'), JSON.stringify(look.onTabs));
+  check('the accent sits on the focused pane\'s open tab, following its rounded corners', look.onTabs.filter(x => x.focused).length === 1 && look.onTabs.filter(x => x.focused).every(x => /inset/.test(x.shadow) && (x.radius !== '0px' || SQUARE)) && look.onTabs.filter(x => !x.focused).every(x => x.shadow === 'none'), JSON.stringify(look.onTabs));
   check('and the strip has no straight accent line across it, only its thin bottom edge', look.strip.every(x => !/ 3px /.test(x) && !/ 2px /.test(x)), JSON.stringify(look.strip));
   check('no page errors (pinning)', pg.errors.length === 0, pg.errors.join('\n'));
   await pg.context().close();

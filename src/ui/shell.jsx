@@ -140,7 +140,7 @@ function ViewMenu() {
           {[['auto', 'Follow my Mac'], ['light', 'Light'], ['dark', 'Dark']].map(([k, label]) => <button key={k} class={'pop-item' + (s.theme === k ? ' on' : '')} role="menuitemradio" aria-checked={s.theme === k} id={'viewTheme-' + k} onClick={() => { close(); setTheme(k); }}><span class="pop-check">{s.theme === k ? '✓' : ''}</span>{label}</button>)}
           <div class="pop-sep" />
           <div class="pop-label">Interface</div>
-          {[['classic', 'Classic', 'sidebar'], ['cockpit', 'Cockpit', 'preview']].map(([k, label, hint]) => <button key={k} class={'pop-item' + (shell === k ? ' on' : '')} role="menuitemradio" aria-checked={shell === k} id={'viewShell-' + k} onClick={() => { close(); updateSetting('shell', k); }}><span class="pop-check">{shell === k ? '✓' : ''}</span>{label}<span class="pop-hint">{hint}</span></button>)}
+          {[['classic', 'Classic', 'sidebar'], ['cockpit', 'DM Screen', 'preview']].map(([k, label, hint]) => <button key={k} class={'pop-item' + (shell === k ? ' on' : '')} role="menuitemradio" aria-checked={shell === k} id={'viewShell-' + k} onClick={() => { close(); updateSetting('shell', k); }}><span class="pop-check">{shell === k ? '✓' : ''}</span>{label}<span class="pop-hint">{hint}</span></button>)}
         </>
       )}
     </PopMenu>

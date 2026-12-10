@@ -12,6 +12,7 @@ export const CHANGELOG = [
       ['new', 'Cockpit, Today: “Where to start” is a d6 table of the six most pressing forgotten things. Press Roll the table and a die picks one for you.'],
       ['new', 'Turn the screen around (View menu, and the quick switcher): the open note full window with the DM’s secrets taken out, big enough to read across the table. Nothing is saved or changed. Escape or Turn it back returns. Works on both layouts.'],
       ['improved', 'Cockpit, Table mode: the session stays big in one pane with the Party and the NPCs as soft rounded cards over it. Party shows name, hit points, armour class, passive perception and level (hit points are editable, the tick marks someone away). NPCs show tonight’s cast and a search. Drag a card by its top, pull its corner to resize, hide one with ×. They stay put while the notes scroll and remember where you left them. Classic keeps its three panes.'],
+      ['improved', 'The Cockpit layout is now called DM Screen, to match how it looks. Your choice and your settings carry over.'],
       ['fixed', 'Graph: clicking a note could miss when the graph reached below the bottom of the window, because focusing it scrolled the page.'],
     ],
   },

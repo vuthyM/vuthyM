@@ -132,7 +132,7 @@ function CombatRow({ c, active, typed, mode }) {
             onKeyDown={e => { if (e.key === 'Enter') apply(C.damage); }} />
           <button class="btn btn-sm btn-danger" onClick={() => apply(C.damage)}>Damage</button>
           <button class="btn btn-sm" onClick={() => apply(C.heal)}>Heal</button>
-          {ck && expanded && (
+          {expanded && (
             <span class="ck-quick" role="group" aria-label={'Quick hit point changes for ' + c.name}>
               {[-10, -5, -1, 1, 5, 10].map(n => <button key={n} class={'ck-q ' + (n < 0 ? 'dmg' : 'heal')} data-q={n} aria-label={(n < 0 ? 'Damage ' : 'Heal ') + Math.abs(n)} onClick={() => { (n < 0 ? C.damage : C.heal)(st, c.id, Math.abs(n)); saveCombat(); }}>{n > 0 ? '+' + n : '−' + Math.abs(n)}</button>)}
             </span>
@@ -360,11 +360,32 @@ function CombatLog({ st }) {
   );
 }
 
+/* who acts next, so the empty column beside the fight earns its place */
+function UpNext({ st }) {
+  const n = st.combatants.length;
+  if (n < 2) return null;
+  const next = [];
+  for (let k = 1; k < n && next.length < 3; k++) { const c = st.combatants[(st.turn + k) % n]; if (!C.isDown(c)) next.push(c); }
+  if (!next.length) return null;
+  const go = id => { const el = document.querySelector('[data-cid="' + id + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); };
+  return (
+    <div class="card up-next" id="upNext">
+      <div class="lbl">Up next</div>
+      <ol class="up-list">{next.map(c => (
+        <li key={c.id}><button class="up-b" data-up={c.id} onClick={() => go(c.id)}>
+          <span class="up-init">{c.init}</span><span class="up-name">{c.name}</span><span class={'up-hp' + (c.pc ? '' : ' foe')}>{c.hp}/{c.maxHp}</span>
+        </button></li>
+      ))}</ol>
+    </div>
+  );
+}
+
 function SidePanel({ st }) {
   const [tab, setTab] = useState('add');
   const n = (st.log || []).filter(e => e.kind !== 'turn' && e.kind !== 'init').length;
   return (
     <aside class="combat-side" id="combatSide">
+      <UpNext st={st} />
       <div class="seg" role="tablist" aria-label="Add to the fight, or the log">
         <button role="tab" id="tabAdd" aria-selected={tab === 'add'} class={'chip-btn' + (tab === 'add' ? ' on' : '')} onClick={() => setTab('add')}>Add</button>
         <button role="tab" id="tabLog" aria-selected={tab === 'log'} class={'chip-btn' + (tab === 'log' ? ' on' : '')} onClick={() => setTab('log')}>Log{n ? ' (' + n + ')' : ''}</button>

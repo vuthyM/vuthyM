@@ -576,6 +576,7 @@ function SessionPage({ note, idx }) {
       {mode === 'wrap' && <UnrunStrip note={note} />}
       <ReformatBar note={note} />
       {mode === 'prep' && <LeftOff note={note} />}
+      <div class="sp-strip">
       {mode === 'prep' && <CastFold note={note} idx={idx} />}
       {mode === 'prep' && <ReadinessCard note={note} />}
       {(mode === 'prep' || mode === 'run') && <EncountersCard note={note} hideEmpty />}
@@ -596,6 +597,7 @@ function SessionPage({ note, idx }) {
           )}
         </div>
       </details>
+      </div>
       {note.body.trim() ? <EditableBody note={note} idx={idx} rev={s.dataRev} fallback={<Markdown body={viewBody(note)} index={idx} rev={s.dataRev} ctx={note.path} />} jump={s.jump} /> : <p class="muted">This note has no text yet. Choose Edit to add some.</p>}
     </div>
   );

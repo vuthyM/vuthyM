@@ -7,6 +7,16 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.69.0', date: '2026-12-11', title: 'Classic polish: Combat, Overview, Session page',
+    changes: [
+      ['improved', 'Combat: the creature acting is the biggest thing on the page, with its hit points in large type and a wide bar. The quick -10 to +10 buttons now show in Classic too.'],
+      ['new', 'Combat: an Up next card beside the fight lists who acts after the current creature (click one to jump to it).'],
+      ['improved', 'Overview: the next session leads in a large card, and What am I forgetting? is one calm list: what is waiting across the top, then threads, secrets, spotlight and NPCs in two columns.'],
+      ['improved', 'Session page: Cast, Prep check, Encounters and Details sit on one slim strip of buttons; open one and it takes the row.'],
+      ['improved', 'Classic: one scale for page and section headings, so pages feel the same size.'],
+    ],
+  },
+  {
     version: '2.68.0', date: '2026-12-09', title: 'Cockpit: Where to start, Turn the screen around, soft Table mode',
     changes: [
       ['new', 'Cockpit, Today: “Where to start” is a d6 table of the six most pressing forgotten things. Press Roll the table and a die picks one for you.'],

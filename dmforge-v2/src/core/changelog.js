@@ -7,6 +7,14 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.68.1', date: '2026-12-11', title: 'DMAtlas import: nothing is quietly cut',
+    changes: [
+      ['improved', 'DMAtlas import: DM Forge now takes everything DMAtlas can publish (up to 2000 rooms a level, 5000 characters of starter text a room, 99 levels). Before, rooms past 500 and text past 4000 characters were dropped without a word.'],
+      ['improved', 'DMAtlas import: if something still has to be cut, the preview now says so.'],
+      ['fixed', 'DMAtlas import: re-importing a very large dungeon took seconds; it now takes a fraction of a second.'],
+    ],
+  },
+  {
     version: '2.68.0', date: '2026-12-09', title: 'Cockpit: Where to start, Turn the screen around, soft Table mode',
     changes: [
       ['new', 'Cockpit, Today: “Where to start” is a d6 table of the six most pressing forgotten things. Press Roll the table and a die picks one for you.'],

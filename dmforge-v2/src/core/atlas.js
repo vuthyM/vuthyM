@@ -22,7 +22,9 @@ const ID_RE = /^[A-Za-z0-9._:-]{1,64}$/;
 const SHA_RE = /^[0-9a-f]{64}$/;
 export const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 export const MAX_PIXELS = 16384;
-const MAX_LEVELS = 30, MAX_ROOMS = 500, SEED_CHARS = 4000, SEED_LINES = 60;
+/* what DM Forge takes from one dungeon. These are at least what DMAtlas can publish (2000 rooms a level, 5000 characters of starter text,
+   level order up to 99), so a dungeon is never quietly cut short; anything over is skipped WITH a warning in the preview. */
+const MAX_LEVELS = 99, MAX_ROOMS = 2000, SEED_CHARS = 5000, SEED_LINES = 200;
 
 export const ROOM_HEAD = /^##\s+(.*?)\s*<!--\s*room:([A-Za-z0-9._:-]{1,64})\s*-->\s*$/;
 export const LEVEL_HEAD = /^#\s+(.*?)\s*<!--\s*dmatlas:level:([A-Za-z0-9._:-]{1,64})\s*-->\s*$/;
@@ -99,12 +101,14 @@ export function sanitizeDungeon(raw) {
     }
     const rooms = [];
     const rawRooms = Array.isArray(lv.rooms) ? lv.rooms.slice(0, MAX_ROOMS) : [];
+    if (Array.isArray(lv.rooms) && lv.rooms.length > MAX_ROOMS) warnings.push('Level ' + (i + 1) + ' has ' + lv.rooms.length + ' rooms; only the first ' + MAX_ROOMS + ' were taken.');
     for (const r of rawRooms) {
       if (!r || typeof r !== 'object' || !isStr(r.id) || !ID_RE.test(r.id)) { warnings.push('A room without a usable id was skipped.'); continue; }
       if (roomIds.has(r.id)) { warnings.push('Room ' + r.id + ' appears twice; the second was skipped.'); continue; }
       if (!isNum(r.x) || !isNum(r.y)) { warnings.push('Room ' + r.id + ' was skipped (no usable position).'); continue; }
       roomIds.add(r.id);
       const n = cleanName(isStr(r.n) || isNum(r.n) ? String(r.n) : '', 16).replace(/\.+$/, '');
+      if (isStr(r.seed) && (r.seed.length > SEED_CHARS || r.seed.split('\n').length > SEED_LINES)) warnings.push('The starter text of room ' + r.id + ' was shortened (more than ' + SEED_CHARS + ' characters or ' + SEED_LINES + ' lines).');
       rooms.push({ id: r.id, n, name: cleanName(r.name) || 'Room', x: pct(r.x), y: pct(r.y), secret: r.secret === true, seed: isStr(r.seed) ? escapeProse(r.seed) : '' });
     }
     levels.push({
@@ -216,17 +220,20 @@ export function updateBody(oldBody, dungeon) {
   }
 
   // 2. rooms in the snapshot: update the heading of ones we have, add the ones we do not
+  // the structure is read again only after lines were inserted or removed (re-reading it for every room made a big dungeon take seconds)
+  let cur = null, byId = null;
+  const fresh = () => { if (!cur) { cur = find(); byId = new Map(cur.rooms.map(x => [x.id, x])); } return cur; };
   for (const lv of dungeon.levels) {
     lv.rooms.forEach((r, k) => {
-      let s = find();
-      const have = s.rooms.find(x => x.id === r.id);
+      const s = fresh();
+      const have = byId.get(r.id);
       if (have) {
         const want = roomHeadLine(r);
         let changed = false;
         if (lines[have.line] !== want) { lines[have.line] = want; changed = true; }
         if (have.removedFlag) {                       // it is back: take our flag away (two lines and the blank we added)
           const i = lines.findIndex((l, j) => j > have.line && j < have.end && l.includes(REMOVED_MARK));
-          if (i > 0) { lines.splice(i, 2); if (lines[i] === '') lines.splice(i, 1); }   // our two lines and the one blank we added after them
+          if (i > 0) { lines.splice(i, 2); if (lines[i] === '') lines.splice(i, 1); cur = null; }   // our two lines and the one blank we added after them
           stats.restoredRooms++; changed = true;
         }
         if (changed) stats.updatedRooms++; else stats.unchangedRooms++;
@@ -234,10 +241,11 @@ export function updateBody(oldBody, dungeon) {
       }
       // new room: after the room before it in DMAtlas's order if that one is in the note, else straight after the level's picture, else at the end
       let at = -1;
-      for (let j = k - 1; j >= 0 && at < 0; j--) { const prev = s.rooms.find(x => x.id === lv.rooms[j].id); if (prev) at = trimBlankBefore(prev.end); }
+      for (let j = k - 1; j >= 0 && at < 0; j--) { const prev = byId.get(lv.rooms[j].id); if (prev) at = trimBlankBefore(prev.end); }
       if (at < 0) { const img = s.images.find(i => i.mapId === lv.mapId); if (img) at = img.line + 1; }
       if (at < 0) at = trimBlankBefore(lines.length);
       insertAt(at, ['', ...roomBlock(r)]);
+      cur = null;
       stats.newRooms++;
     });
   }

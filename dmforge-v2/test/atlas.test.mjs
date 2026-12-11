@@ -29,7 +29,7 @@ test('atlas: a dungeon in a format we do not know, or a newer one, is refused wi
   assert.match(A.sanitizeDungeon({ ...oneLevel(), format: 'dmatlas-forge/2' }).error, /newer format/);
   assert.match(A.sanitizeDungeon({ ...oneLevel(), id: '../x' }).error, /usable id/);
   assert.match(A.sanitizeDungeon({ ...oneLevel(), levels: [] }).error, /no levels/);
-  assert.match(A.sanitizeDungeon({ ...oneLevel(), levels: Array(31).fill(oneLevel().levels[0]) }).error, /more than/);
+  assert.match(A.sanitizeDungeon({ ...oneLevel(), levels: Array(100).fill(oneLevel().levels[0]) }).error, /more than/);
 });
 test('atlas: rooms and levels that are not usable are skipped with a warning, never trusted', () => {
   const bad = raw([level('m1', 'L', 0, [
@@ -61,8 +61,8 @@ test('atlas: names cannot break a heading or a [[link]]; starter text cannot sta
   assert.ok(lines.every(l => !/^\s{0,3}(#|```|---|>)/.test(l)), seed);
   assert.ok(!seed.includes('<') && !seed.includes('[[') && !seed.includes('%%'));
   assert.equal(A.readStructure('## 1. A <!-- room:a -->\n' + seed).rooms.length, 1, 'an injected room marker did not become a section');
-  assert.ok(A.escapeProse('x'.repeat(9000)).length <= 4000);
-  assert.ok(A.escapeProse(Array(200).fill('line').join('\n')).split('\n').length <= 60);
+  assert.ok(A.escapeProse('x'.repeat(9000)).length <= 5000);
+  assert.ok(A.escapeProse(Array(400).fill('line').join('\n')).split('\n').length <= 200);
 });
 test('atlas: hostile names and starter text leave the note\'s structure exactly as designed', () => {
   const r = raw([level('m1', 'Level [1] <!-- x -->', 0, [
@@ -294,4 +294,32 @@ test('maps: pins without anchors read and write exactly as before', () => {
   const pins = parsePins(body);
   assert.deepEqual(pins.map(pinLine), ['- 41.2, 63.5 — [[The Cinder & Crown]]', '- 72, 20 — [[The Shrine Tower]] — secret', '- 10, 80 — Old bridge — a rotten plank']);
   assert.ok(pins.every(p => p.heading === '' && p.roomId === ''));
+});
+
+test('atlas: DM Forge takes everything DMAtlas can publish, and says so when it has to cut something', () => {
+  // DMAtlas allows 2000 rooms a level and 5000 characters of starter text: both fit, with no warning
+  const big = Array.from({ length: 2000 }, (_, i) => room('r' + i, String(i), 'Room ' + i, 1, 1, false, i === 0 ? 'x'.repeat(5000) : ''));
+  const ok = A.sanitizeDungeon(raw([level('m1', 'L', 0, big)]));
+  assert.equal(ok.dungeon.levels[0].rooms.length, 2000);
+  assert.equal(ok.dungeon.levels[0].rooms[0].seed.length, 5000);
+  assert.deepEqual(ok.warnings, []);
+  // 30 levels used to be the cap; a dungeon with 40 levels now imports
+  const many = A.sanitizeDungeon(raw(Array.from({ length: 40 }, (_, i) => level('m' + i, 'L' + i, i, [room('a' + i, '1', 'R', 1, 1)]))));
+  assert.equal(many.dungeon.levels.length, 40);
+  // more than DM Forge can hold: the extra is left out AND the preview is told
+  const over = A.sanitizeDungeon(raw([level('m1', 'L', 0, [...big, room('extra', '9', 'Extra', 1, 1)])]));
+  assert.equal(over.dungeon.levels[0].rooms.length, 2000);
+  assert.ok(over.warnings.some(w => /2001 rooms; only the first 2000/.test(w)), over.warnings.join('|'));
+  const longSeed = A.sanitizeDungeon(raw([level('m1', 'L', 0, [room('r1', '1', 'R', 1, 1, false, 'y'.repeat(6000))])]));
+  assert.ok(longSeed.warnings.some(w => /starter text of room r1 was shortened/.test(w)), longSeed.warnings.join('|'));
+});
+
+test('atlas: re-importing a very large dungeon stays fast (the note is not re-read for every room)', () => {
+  const rooms = Array.from({ length: 2000 }, (_, i) => room('r' + i, String(i), 'Room ' + i, 1, 1, false, 'text ' + i));
+  const d = A.sanitizeDungeon(raw([level('m1', 'L', 0, rooms), level('m2', 'M', 1, rooms.map(r => ({ ...r, id: r.id + 'b' })))])).dungeon;
+  const body = A.buildNewBody(d);
+  const t0 = Date.now();
+  const u = A.updateBody(body, d);
+  assert.equal(u.stats.unchangedRooms, 4000);
+  assert.ok(Date.now() - t0 < 3000, 'took ' + (Date.now() - t0) + ' ms');
 });

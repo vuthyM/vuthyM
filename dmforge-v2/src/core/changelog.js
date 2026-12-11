@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.68.1', date: '2026-12-11', title: 'Turn the screen around: never shows a session note',
+    changes: [
+      ['fixed', 'Turn the screen around: a session note is your own prep, so the players’ side now says there is nothing for players there instead of showing it. NPC, place, item and handout notes work as before.'],
+    ],
+  },
+  {
     version: '2.68.0', date: '2026-12-09', title: 'Cockpit: Where to start, Turn the screen around, soft Table mode',
     changes: [
       ['new', 'Cockpit, Today: “Where to start” is a d6 table of the six most pressing forgotten things. Press Roll the table and a die picks one for you.'],

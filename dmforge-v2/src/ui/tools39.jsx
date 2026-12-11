@@ -138,6 +138,23 @@ export function PlayersSide({ d }) {
   }, []);
   if (!note) return null;
   const sum = removedSummary(r.removed);
+  // A session note is the DM's own prep (must-happens, scenes, secrets by another name); the filter cannot tell which of it is for players,
+  // so it is never put on the players' side. Show an NPC, place, item or handout note instead.
+  if (note.type === 'session') {
+    return (
+      <div class="pside" id="playersSide" role="dialog" aria-modal="true" aria-label="Players’ side">
+        <div class="pside-bar">
+          <span class="pside-tag">Players’ side</span>
+          <span class="pside-note" id="psideNote">Not shown: this is a session note.</span>
+          <button class="btn btn-primary" id="psideBack" onClick={close}>Turn it back</button>
+        </div>
+        <div class="pside-page" id="psideNone">
+          <h1>Nothing here for the players</h1>
+          <p>“{note.name}” is a session note, so it is your prep and could give away what is coming. Open an NPC, a place, an item or a handout and turn the screen around from there.</p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div class="pside" id="playersSide" role="dialog" aria-modal="true" aria-label={'Players’ side: ' + note.name}>
       <div class="pside-bar">

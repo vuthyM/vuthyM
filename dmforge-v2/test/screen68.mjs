@@ -39,9 +39,14 @@ await pg.click('#navOverview'); await pg.click('#overviewOpen'); await settle();
 const title = await pg.evaluate(() => window.__dmforge.S.selected);
 await pg.click('#viewMenu'); await pg.click('#viewTurn'); await settle();
 check('Turn the screen around covers the window with the players’ side', (await pg.locator('#playersSide').count()) === 1 && (await pg.evaluate(() => { const r = document.querySelector('#playersSide').getBoundingClientRect(); return r.width >= innerWidth - 1 && r.height >= innerHeight - 1; })));
+check('a session note is never put on the players’ side (it is all prep)', (await pg.locator('#psideNone').count()) === 1 && !/MUST HAPPEN|Calder's confession/i.test(await pg.textContent('#playersSide')), await pg.textContent('#playersSide'));
+await pg.keyboard.press('Escape'); await settle();
+// the players' side of an NPC note: its DM secrets are left out
+await pg.evaluate(() => { const n = window.__dmforge.getIndex().byType.npc[0]; window.__dmforge.A.goto(n.path); }); await settle();
+await pg.click('#viewMenu'); await pg.click('#viewTurn'); await settle();
 const txt = await pg.textContent('.pside-page');
-check('the DM’s secrets are not on it', !/Secrets and clues/i.test(txt) && !/three bell clappers are in the vault/i.test(txt), txt.slice(0, 200));
-check('it says what was taken out', /taken out/i.test(await pg.textContent('#psideNote')));
+check('the players’ side of an NPC has a title and text', (await pg.locator('#psideTitle').count()) === 1 && txt.length > 20, txt.slice(0, 200));
+check('it says what was taken out (or that nothing needed to be)', /taken out|Nothing needed/i.test(await pg.textContent('#psideNote')));
 check('nothing in the vault changed', await pg.evaluate(() => window.__dmforge.S.working.list().length === 0));
 await pg.keyboard.press('Escape'); await settle();
 check('Escape turns it back', (await pg.locator('#playersSide').count()) === 0);

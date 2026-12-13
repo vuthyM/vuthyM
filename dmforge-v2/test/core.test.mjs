@@ -4157,3 +4157,44 @@ test('layout choice: the address can force it, and ?layout=classic is the way ba
   assert.equal(shellFromQuery(''), '');
   assert.equal(shellFromQuery(undefined), '');
 });
+
+test('pasted stat blocks: a properties block, unknown headings and "Label: value" forms are read', () => {
+  const base = `# Hollow Knight Colossus
+*Large undead, neutral evil*
+
+**Armor Class** 15 (bone and iron plating)
+**Hit Points** 45 (6d10 + 12)
+**Speed** 30 ft.
+
+| STR | DEX | CON | INT | WIS | CHA |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| 19 (+4) | 10 (+0) | 14 (+2) | 5 (-3) | 9 (-1) | 5 (-3) |
+
+**Challenge** 1 (200 XP) **Proficiency Bonus** +2
+
+### Traits
+***Undying Fury.*** It drops to 1 hit point instead.
+
+### Actions
+***Hammer Swing.*** *Hit:* 17 (3d8 + 4) bludgeoning damage.
+
+### Spawn
+Appears at initiative 20 on the round after the third lesser undead falls.`;
+  // a note's "---" properties are not the name; they only fill what the text does not say
+  const withFm = '---\ntype: monster\nname: Hollow Knight Colossus\nsize: Large\ncreature_type: undead\nalignment: neutral evil\ncr: 1\nxp: 200\n---\n' + base;
+  const a = CM.parseStatBlock(withFm);
+  assert.equal(a.fields.name, 'Hollow Knight Colossus');
+  assert.equal(a.fields.hp, '45'); assert.equal(a.fields.cr, '1'); assert.deepEqual(a.fields.ab, ['19', '10', '14', '5', '9', '5']);
+  assert.deepEqual(a.missing, []);
+  // an unknown heading becomes a trait of that name and does not stick to the action before it
+  assert.ok(!a.fields.act.includes('Spawn') && !a.fields.act.includes('###'), a.fields.act);
+  assert.ok(a.fields.tr.includes('**Spawn.** Appears at initiative 20'), a.fields.tr);
+  // properties fill gaps when the text is bare
+  const bare = CM.parseStatBlock('---\nname: Bone Imp\nsize: Tiny\ncreature_type: fiend\nalignment: lawful evil\ncr: 1/4\n---\nAC 13\nHP 7 (2d6)');
+  assert.equal(bare.fields.name, 'Bone Imp'); assert.equal(bare.fields.size, 'Tiny'); assert.equal(bare.fields.type, 'fiend'); assert.equal(bare.fields.cr, '1/4'); assert.equal(bare.fields.ac, '13');
+  // colons after labels, Speed on the AC line, "Challenge Rating", "Armour Class"
+  const c = CM.parseStatBlock('Goblin\nSmall Humanoid, Neutral Evil\nArmour Class: 15\nHit Points: 10 (3d6)\nSpeed: 30 ft.\nChallenge Rating 1/4\n\nActions\nStab. Melee Weapon Attack: +4 to hit.');
+  assert.deepEqual([c.fields.ac, c.fields.hp, c.fields.cr, c.fields.speed], ['15', '10', '1/4', '9 m']);
+  const d = CM.parseStatBlock('Goblin\nSmall Humanoid, Neutral Evil\nAC 15  HP 10 (3d6)  Speed 30 ft.\nCR 1/4');
+  assert.equal(d.fields.speed, '9 m');
+});

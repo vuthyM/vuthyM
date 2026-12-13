@@ -7,6 +7,14 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.68.3', date: '2026-12-13', title: 'Monster builder: Fill in the form reads more stat blocks',
+    changes: [
+      ['fixed', 'Monster builder, Fill in the form: a note\'s properties block (the --- lines at the top) is no longer taken as the monster\'s name. What it says (name, size, creature type, alignment, CR) fills any gap the text leaves.'],
+      ['fixed', 'Monster builder, Fill in the form: a heading it does not know (such as ### Spawn) is kept as a trait with that name instead of being stuck onto the action above it.'],
+      ['improved', 'Monster builder, Fill in the form: it now also reads “Armor Class: 15” style labels with a colon, Speed on the same line as AC and HP, “Challenge Rating 1/4” and “Armour Class”.'],
+    ],
+  },
+  {
     version: '2.68.0', date: '2026-12-09', title: 'Cockpit: Where to start, Turn the screen around, soft Table mode',
     changes: [
       ['new', 'Cockpit, Today: “Where to start” is a d6 table of the six most pressing forgotten things. Press Roll the table and a die picks one for you.'],

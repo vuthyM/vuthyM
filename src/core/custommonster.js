@@ -100,7 +100,27 @@ const dash = s => String(s).replace(/[−–]/g, '-');
 /* returns the fields that could be read, as a partial form, and a count; nothing is guessed */
 export function parseStatBlock(raw) {
   const out = {};
-  const lines = String(raw || '').replace(/\r\n/g, '\n').split('\n').map(l => l.replace(/^\s*>+\s?/, ''));
+  let text = String(raw || '').replace(/\r\n/g, '\n');
+  // a note's properties ("---" block at the top) are not part of the stat block: read what they say about the creature, then leave them out
+  const fmFill = {};
+  const fm = /^\s*---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/.exec(text);
+  if (fm) {
+    text = text.slice(fm[0].length);
+    for (const l of fm[1].split('\n')) {
+      const m = /^\s*([A-Za-z_][\w -]*?)\s*:\s*(.+?)\s*$/.exec(l);
+      if (!m) continue;
+      const k = m[1].toLowerCase().replace(/[ -]/g, '_'), v = m[2].replace(/^["']|["']$/g, '');
+      if (k === 'name' || k === 'title') fmFill.name = v;
+      else if (k === 'size' && /^(Tiny|Small|Medium|Large|Huge|Gargantuan)$/i.test(v)) fmFill.size = titleCase(v);
+      else if (k === 'creature_type' || k === 'creature' || k === 'monster_type') fmFill.type = v.toLowerCase();
+      else if (k === 'alignment') fmFill.align = v.toLowerCase();
+      else if (k === 'cr' || k === 'challenge' || k === 'challenge_rating') { const c = /^(\d+(?:\s*\/\s*\d+)?)/.exec(v); if (c) fmFill.cr = c[1].replace(/\s+/g, ''); }
+      else if (k === 'ac' || k === 'armor_class') { const c = /^(\d+)/.exec(v); if (c) fmFill.ac = c[1]; }
+      else if (k === 'hp' || k === 'hit_points') { const c = /^(\d+)/.exec(v); if (c) fmFill.hp = c[1]; }
+    }
+  }
+  const lines = text.split('\n').map(l => l.replace(/^\s*>+\s?/, ''));
+  let pendingTitle = null;                                                      // an unknown "### Heading" in the body: its text becomes an entry of its own
   const body = { tr: [], act: [], ba: [], re: [], la: [] };
   let state = 'head', section = null, named = false;
   const set = (k, v) => { if (v !== undefined && v !== '' && out[k] === undefined) out[k] = v; };
@@ -111,7 +131,12 @@ export function parseStatBlock(raw) {
     if (!p) { if (section) body[section].push(''); continue; }
     if (/^[-:| ]+$/.test(rawLine.trim())) continue;                            // a markdown table's rule line
     const h = HEAD.exec(p);
-    if (h) { section = SECTION[h[1].toLowerCase()]; state = 'body'; continue; }
+    if (h) { section = SECTION[h[1].toLowerCase()]; state = 'body'; pendingTitle = null; continue; }
+    if (state === 'body') {
+      const uh = /^#{1,6}\s+(.+?)\s*:?\s*$/.exec(rawLine.trim());
+      if (uh) { pendingTitle = plain(uh[1]).replace(/\.$/, ''); section = 'tr'; continue; }  // e.g. "### Spawn": kept, as a trait named Spawn
+      if (pendingTitle && section) { body[section].push('', '**' + pendingTitle + '.** ' + rawLine.trim()); pendingTitle = null; continue; }
+    }
     if (state === 'head') {
       headLines.push(p);
       if (!named) {
@@ -122,19 +147,19 @@ export function parseStatBlock(raw) {
       const ty = /^(Tiny|Small|Medium|Large|Huge|Gargantuan)(?:\s+or\s+\w+)?\s+([^,(]+?)(?:\s*\(([^)]*)\))?\s*,\s*(.+)$/i.exec(p);
       if (ty) { set('size', titleCase(ty[1])); set('type', (ty[2].trim().toLowerCase() + (ty[3] ? ' (' + ty[3].trim() + ')' : ''))); set('align', ty[4].trim().toLowerCase()); continue; }
       let m;
-      if ((m = /\b(?:Armor Class|AC)\s+(\d+)(?:\s*\(([^)]*)\))?/i.exec(p))) { set('ac', m[1]); set('acd', m[2]); }
-      if ((m = /\b(?:Hit Points|HP)\s+(\d+)(?:\s*\(([^)]*)\))?/i.exec(p))) { set('hp', m[1]); set('hd', m[2] && m[2].replace(/\s+/g, '')); }
-      if ((m = /\bInitiative\s+([+\-−–]?\d+)/i.exec(p))) set('ini', dash(m[1]).replace('+', ''));
-      if ((m = /^Speed\s+(.+)$/i.exec(p))) set('speed', metricize(m[1]).replace(/\bm\.$/, 'm'));
-      if ((m = /^(?:Saving Throws|Saves)\s+(.+)$/i.exec(p))) set('sv', m[1]);
-      if ((m = /^Skills\s+(.+)$/i.exec(p))) set('sk', m[1]);
-      if ((m = /^(?:Damage )?Vulnerabilities\s+(.+)$/i.exec(p))) set('dv', m[1]);
-      if ((m = /^(?:Damage )?Resistances\s+(.+)$/i.exec(p))) set('dr', m[1]);
-      if ((m = /^(?:Damage )?Immunities\s+(.+)$/i.exec(p))) set('di', m[1]);
-      if ((m = /^Condition Immunities\s+(.+)$/i.exec(p))) set('ci', m[1]);
-      if ((m = /^Senses\s+(.+)$/i.exec(p))) set('se', metricize(m[1]));
-      if ((m = /^Languages\s+(.+)$/i.exec(p))) set('ln', m[1]);
-      if ((m = /^(?:Challenge|CR)\s+(\d+(?:\s*\/\s*\d+)?)/i.exec(p))) { set('cr', m[1].replace(/\s+/g, '')); state = 'body'; section = 'tr'; }
+      if ((m = /\b(?:Armou?r Class|AC)\s*:?\s+(\d+)(?:\s*\(([^)]*)\))?/i.exec(p))) { set('ac', m[1]); set('acd', m[2]); }
+      if ((m = /\b(?:Hit Points|HP)\s*:?\s+(\d+)(?:\s*\(([^)]*)\))?/i.exec(p))) { set('hp', m[1]); set('hd', m[2] && m[2].replace(/\s+/g, '')); }
+      if ((m = /\bInitiative\s*:?\s+([+\-−–]?\d+)/i.exec(p))) set('ini', dash(m[1]).replace('+', ''));
+      if ((m = /^Speed\s*:?\s+(.+)$/i.exec(p)) || (/^(?:Armou?r Class|AC|Hit Points|HP)\b/i.test(p) && (m = /\bSpeed\s*:?\s+(\d.*)$/i.exec(p)))) set('speed', metricize(m[1]).replace(/\bm\.$/, 'm'));
+      if ((m = /^(?:Saving Throws|Saves)\s*:?\s+(.+)$/i.exec(p))) set('sv', m[1]);
+      if ((m = /^Skills\s*:?\s+(.+)$/i.exec(p))) set('sk', m[1]);
+      if ((m = /^(?:Damage )?Vulnerabilities\s*:?\s+(.+)$/i.exec(p))) set('dv', m[1]);
+      if ((m = /^(?:Damage )?Resistances\s*:?\s+(.+)$/i.exec(p))) set('dr', m[1]);
+      if ((m = /^(?:Damage )?Immunities\s*:?\s+(.+)$/i.exec(p))) set('di', m[1]);
+      if ((m = /^Condition Immunities\s*:?\s+(.+)$/i.exec(p))) set('ci', m[1]);
+      if ((m = /^Senses\s*:?\s+(.+)$/i.exec(p))) set('se', metricize(m[1]));
+      if ((m = /^Languages\s*:?\s+(.+)$/i.exec(p))) set('ln', m[1]);
+      if ((m = /^(?:Challenge(?:\s+Rating)?|CR)\s*:?\s+(\d+(?:\s*\/\s*\d+)?)/i.exec(p))) { set('cr', m[1].replace(/\s+/g, '')); state = 'body'; section = 'tr'; }
       continue;
     }
     if (section) body[section].push(rawLine.trim());
@@ -165,6 +190,7 @@ export function parseStatBlock(raw) {
     void paras;
     if (entries.length) out[k] = entriesText(entries);
   }
+  for (const [k, v] of Object.entries(fmFill)) if (out[k] === undefined) out[k] = v;     // the text of the stat block wins; the properties fill any gap
   const keys = Object.keys(out);
   return { fields: out, count: keys.length, missing: ['name', 'ac', 'hp', 'cr'].filter(k => out[k] === undefined) };
 }

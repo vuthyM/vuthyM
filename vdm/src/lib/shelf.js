@@ -1,0 +1,65 @@
+/* A shelf: notes that live in a folder of their own at the top of the vault, apart from any campaign (the Workshop's ideas, the Library's
+   characters). It has the same small interface as a campaign, so the same editor and property ledger work on it. */
+import { parseNote } from '../../../dmforge-v2/src/core/markdown.js';
+import { applyBody, patchFrontmatter } from '../../../dmforge-v2/src/core/frontmatter.js';
+import { sanitizeName } from '../../../dmforge-v2/src/core/util.js';
+import { serializeIdea, blankIdea, STATUSES } from '../../../dmforge-v2/src/core/ideas.js';
+import { CHAR_FOLDER } from '../../../dmforge-v2/src/core/chardata.js';
+
+export const IDEA_FIELDS = [
+  { key: 'status', label: 'Status', kind: 'select', options: STATUSES.map(s => s.id) },
+  { key: 'pitch', label: 'Pitch', kind: 'text' }, { key: 'tone', label: 'Tone', kind: 'text' }, { key: 'length', label: 'Length', kind: 'text' },
+  { key: 'players', label: 'Players', kind: 'number' }, { key: 'level', label: 'Level', kind: 'number' },
+];
+export const CHAR_FIELDS = [
+  { key: 'class', label: 'Class', kind: 'text' }, { key: 'subclass', label: 'Subclass', kind: 'text' }, { key: 'level', label: 'Level', kind: 'number' }, { key: 'species', label: 'Species', kind: 'text' },
+];
+export const SHELVES = {
+  workshop: { folder: 'Ideas', type: 'idea', title: 'Workshop', one: 'Idea', plural: 'Ideas', defs: IDEA_FIELDS, blank: name => serializeIdea(blankIdea(name)), hint: 'One-shots and campaign ideas, apart from any campaign.' },
+  library: { folder: CHAR_FOLDER, type: 'character', title: 'Library', one: 'Character', plural: 'Characters', defs: CHAR_FIELDS, blank: name => '---\ntype: character\nclass: \nlevel: 1\n---\n# ' + name + '\n\n', hint: 'Characters that belong to no campaign. Build the full sheet in DM Forge; here you can read and write about them.' },
+};
+
+export async function openShelf(vault, key, camp) {
+  const def = SHELVES[key];
+  const texts = new Map();
+  let ents = [];
+  try { ents = await vault.list(def.folder); } catch (e) { ents = []; }
+  for (const e of ents) {
+    if (e.kind === 'dir' || !/\.md$/i.test(e.name) || e.name.startsWith('.')) continue;
+    const p = def.folder + '/' + e.name;
+    try { texts.set(p, await vault.readText(p)); } catch (err) { /* unreadable: left out */ }
+  }
+  let notes = [];
+  const build = () => { notes = [...texts.entries()].map(([p, t]) => { const n = parseNote(p, t); n.type = def.type; return n; }).sort((a, b) => a.name.localeCompare(b.name)); };
+  build();
+  const listeners = new Set();
+  const api = {
+    def, name: def.title, vaultName: vault.name, vault,
+    get editing() { return camp.editing; },
+    all: () => notes,
+    note: p => notes.find(n => n.path === p),
+    byName: name => notes.find(n => n.name.toLowerCase() === String(name).toLowerCase()),
+    byType: () => notes,
+    backlinks: () => [],
+    subscribe: f => { listeners.add(f); return () => listeners.delete(f); },
+    emit: () => listeners.forEach(f => f()),
+    async save(path, text) {
+      if (!camp.editing) { const e = new Error('vdm is read-only on this vault. Turn editing on to save.'); e.readOnly = true; throw e; }
+      const old = texts.get(path);
+      if (old !== undefined && !api._kept) api._kept = new Set();
+      if (old !== undefined && !api._kept.has(path) && vault.kind === 'fsa') { api._kept.add(path); try { await vault.writeText('.vdm-backup/' + new Date().toISOString().slice(0, 10) + '/' + path, old); } catch (e) { /* a backup that cannot be made must not stop the save */ } }
+      await vault.writeText(path, text); texts.set(path, text); build(); api.emit();
+    },
+    async writeBody(path, body) { const n = api.note(path); if (!n) return; const t = applyBody(n.text, body); if (t !== n.text) await api.save(path, t); },
+    async setProps(path, ch) { const n = api.note(path); if (n) await api.save(path, patchFrontmatter(n.text, ch)); },
+    async create(_type, name) {
+      const clean = sanitizeName(name) || 'Untitled'; const ex = api.byName(clean); if (ex) return ex;
+      const path = def.folder + '/' + clean + '.md';
+      try { await vault.mkdir(def.folder); } catch (e) { /* it may exist */ }
+      await api.save(path, def.blank(clean)); return api.note(path);
+    },
+    async archive(path) { if (!camp.editing) { const e = new Error('vdm is read-only on this vault.'); e.readOnly = true; throw e; } const old = texts.get(path); if (old === undefined) return null; await vault.moveToTrash(path); texts.delete(path); build(); api.emit(); return old; },
+    images: () => [],
+  };
+  return api;
+}

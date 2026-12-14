@@ -46,7 +46,10 @@ export const sameHeading = (a, b) => {
   for (const k of Object.keys(ALIASES)) if (ALIASES[k].includes(x) && ALIASES[k].includes(y)) return true;
   return false;
 };
-const canonIndex = title => SESSION_SECTIONS.findIndex(s => sameHeading(s, title));
+const canonIndex = (title, canon = SESSION_SECTIONS) => canon.findIndex(s => sameHeading(s, title));
+/* the sections of a Workshop idea, in page order */
+export const IDEA_SECTIONS = ['The idea', 'Hook', 'Cast', 'Places', 'Scenes and plot points', 'Stakes, goals and the clock', 'Twists and secrets', 'Endings', 'Monsters and encounters', 'Rewards', 'Props, handouts and music', 'Maps', 'Other notes'];
+export const sectionsFor = type => (type === 'session' ? SESSION_SECTIONS : type === 'idea' ? IDEA_SECTIONS : null);
 /* what an item looks like under each heading */
 export const itemPrefix = heading => (sameHeading(heading, 'Scenes') || sameHeading(heading, 'Secrets') ? '- [ ] ' : '- ');   // scenes and secrets are things to tick off
 
@@ -63,17 +66,17 @@ const isList = t => /^\s*([-*+]|\d+[.)])\s/.test(t);
 
 /* Put one line of text under a heading, making the heading (in its place in the order) if the note has none yet.
    Returns the new blocks and the id of the block the text landed in, so the caller can show where it went. */
-export function fileUnder(blocks, heading, line, { level = 2, asNew = false } = {}) {
-  const title = SESSION_SECTIONS.find(s => sameHeading(s, heading)) || heading;
+export function fileUnder(blocks, heading, line, { level = 2, asNew = false, canon = SESSION_SECTIONS } = {}) {
+  const title = canon.find(s => sameHeading(s, heading)) || heading;
   const text = line == null ? itemPrefix(title) : line;
   const next = blocks.slice();
   let [i, end] = sectionRange(next, title, level);
   let created = false;
   if (i < 0) {
-    const want = canonIndex(title);
+    const want = canonIndex(title, canon);
     let at = next.length;
     if (want >= 0) {
-      const j = next.findIndex(b => { const h = headingOf(b.text); return h && h.level === level && canonIndex(h.title) > want; });
+      const j = next.findIndex(b => { const h = headingOf(b.text); return h && h.level === level && canonIndex(h.title, canon) > want; });
       if (j >= 0) at = j;
     }
     const head = mk('#'.repeat(level) + ' ' + title);
@@ -143,10 +146,10 @@ export const SLASH = [
   { id: 'must', label: 'Must happen', hint: 'A callout for what has to happen', keys: 'must happen callout', kind: 'turn', prefix: '> [!warning] MUST HAPPEN\n> - [ ] ' },
   { id: 'read', label: 'Read aloud', hint: 'Boxed text to read to the table', keys: 'read aloud boxed text', kind: 'turn', prefix: '> [!quote] Read aloud\n> ' },
   { id: 'divider', label: 'Divider', hint: '', keys: 'divider line rule hr', kind: 'insert', text: '---' },
-  // these file the new line under a heading of the session note and take you there
-  ...SESSION_SECTIONS.map(s => ({ id: 'sec-' + norm(s).replace(/ /g, '-'), label: s === 'NPCs' ? 'NPC' : s === 'Plot points' ? 'Plot point' : s.replace(/s$/, ''), hint: 'Goes under “' + s + '”', keys: (s + ' ' + (ALIASES[norm(s)] || []).join(' ')).toLowerCase(), kind: 'file', section: s })),
 ];
-export const filterSlash = (q, session = true) => {
+/* these file the new line under a heading of the note (its sections) and take you there */
+export const fileItems = sections => (sections || []).map(s => ({ id: 'sec-' + norm(s).replace(/ /g, '-'), label: s === 'NPCs' ? 'NPC' : s === 'Plot points' ? 'Plot point' : SESSION_SECTIONS.includes(s) ? s.replace(/s$/, '') : s, hint: 'Goes under “' + s + '”', keys: (s + ' ' + (ALIASES[norm(s)] || []).join(' ')).toLowerCase(), kind: 'file', section: s }));
+export const filterSlash = (q, sections = SESSION_SECTIONS) => {
   const k = norm(q);
-  return SLASH.filter(i => (session || i.kind !== 'file') && (!k || i.label.toLowerCase().includes(k) || i.keys.includes(k)));
+  return [...SLASH, ...fileItems(sections)].filter(i => !k || i.label.toLowerCase().includes(k) || i.keys.includes(k));
 };

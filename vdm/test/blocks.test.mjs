@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseBlocks, serializeBlocks, headingOf, sectionRange, fileUnder, sectionHas, enter, toggleCheck, sameHeading, filterSlash, SESSION_SECTIONS } from '../src/lib/blocks.js';
+import { parseBlocks, serializeBlocks, headingOf, sectionRange, fileUnder, sectionHas, enter, toggleCheck, sameHeading, filterSlash, SESSION_SECTIONS, IDEA_SECTIONS } from '../src/lib/blocks.js';
 
 const body = `# Session 14
 
@@ -123,6 +123,7 @@ test('the slash menu filters by name and by what you mean', () => {
   assert.ok(filterSlash('plot').some(i => i.section === 'Plot points'));
   assert.ok(filterSlash('clue').some(i => i.section === 'Secrets'));
   assert.ok(filterSlash('').length > 10);
-  assert.ok(!filterSlash('plot', false).some(i => i.kind === 'file'));
+  assert.ok(!filterSlash('plot', null).some(i => i.kind === 'file'));
+  assert.ok(filterSlash('hook', IDEA_SECTIONS).some(i => i.section === 'Hook'), 'an idea has its own sections');
   assert.equal(SESSION_SECTIONS.length, 7);
 });

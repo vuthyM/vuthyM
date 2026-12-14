@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Editor } from './editor.jsx';
 import { Planner } from './planner.jsx';
 import { Home } from './home.jsx';
+import { Journal } from './journal.jsx';
+import { ShelfPage } from './shelf.jsx';
+import { openShelf } from '../lib/shelf.js';
 import { Props } from './props.jsx';
 import { Secrets, Maps, NewNote } from './special.jsx';
 import { QuickFind } from './quickfind.jsx';
@@ -12,7 +15,7 @@ const ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item'
 const KINDS = [['npc', 'NPC'], ['location', 'Location'], ['plot', 'Plot thread'], ['faction', 'Faction'], ['item', 'Item'], ['player', 'Player'], ['session', 'Session']];
 const fmChips = n => Object.entries(n.fm || {}).filter(([k, v]) => !['tags', 'tag', 'aliases', 'cssclasses'].includes(k) && v && typeof v !== 'object').slice(0, 6);
 
-const MODES = [['home', 'Home'], ['planner', 'Planner'], ['notes', 'Notes']];
+const MODES = [['home', 'Home'], ['planner', 'Planner'], ['notes', 'Notes'], ['journal', 'Journal'], ['workshop', 'Workshop'], ['library', 'Library']];
 const lsGet = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage off */ } };
 const combat = createCombatStore();
@@ -31,6 +34,8 @@ export function App({ store, onSwitch }) {
   const [special, setSpecial] = useState('');
   const [making, setMaking] = useState(false);
   const [finding, setFinding] = useState(false);
+  const [shelves, setShelves] = useState({});
+  useEffect(() => { if ((mode === 'workshop' || mode === 'library') && !shelves[mode]) openShelf(store.vault, mode, store).then(sh => setShelves(x => ({ ...x, [mode]: sh }))).catch(() => {}); }, [mode, store]);
   useEffect(() => { const k = e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFinding(f => !f); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const [toastMsg, setToast] = useState(null);
   const note = store.note(path);
@@ -61,6 +66,8 @@ export function App({ store, onSwitch }) {
       </header>
       {mode === 'home' && <main class="stage"><Home store={store} recent={recent} go={go} /></main>}
       {mode === 'planner' && <main class="stage wide"><Planner store={store} combat={combat} sessionPath={sessionPath} setSessionPath={setSessionPath} toast={toast} onOpen={name => { const n = store.byName(name); if (n) go('notes', n.path); else open(name); }} /></main>}
+      {mode === 'journal' && <main class="stage wide"><Journal store={store} openNote={p => go('notes', p)} /></main>}
+      {(mode === 'workshop' || mode === 'library') && (shelves[mode] ? <ShelfPage key={mode} shelf={shelves[mode]} toast={toast} /> : <main class="stage"><p class="muted" style="padding:20px">Opening…</p></main>)}
       {mode === 'notes' && <>
         <aside class="side" aria-label="Notes">
           <div class="findrow"><input class="find" type="search" placeholder="Search notes" aria-label="Search notes" value={q} onInput={e => setQ(e.currentTarget.value)} />{store.editing && <button class="chip plus" id="vdmNew" aria-label="New note" title="New note" onClick={() => setMaking(true)}>＋</button>}</div>

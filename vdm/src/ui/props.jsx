@@ -1,8 +1,8 @@
 import { fieldDefs, getField, toStored } from '../../../dmforge-v2/src/core/schema.js';
 
 /* The properties of a note, written on the page like a ledger. Each is kept in the properties at the top of the file. */
-export function Props({ note, store }) {
-  const defs = fieldDefs(note.type);
+export function Props({ note, store, defs: given }) {
+  const defs = given || fieldDefs(note.type);
   if (!defs.length) return null;
   const ro = !store.editing;
   const names = t => store.all().filter(n => t.includes(n.type)).map(n => n.name).sort((a, b) => a.localeCompare(b));

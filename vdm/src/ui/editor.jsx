@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { parseBlocks, serializeBlocks, headingOf, enter, toggleCheck, fileUnder, sectionHas, filterSlash, itemPrefix, sameHeading, SESSION_SECTIONS, uid } from '../lib/blocks.js';
+import { parseBlocks, serializeBlocks, headingOf, enter, toggleCheck, fileUnder, sectionHas, filterSlash, itemPrefix, sameHeading, sectionsFor, uid } from '../lib/blocks.js';
 import { renderBlock } from '../lib/render.js';
 import { TYPE_LABEL } from '../lib/store.js';
 
@@ -62,6 +62,7 @@ function Block({ ro, b, index, active, focusReq, onFocusDone, onActivate, onText
 
 export function Editor({ note, store, toast, onOpen }) {
   const ro = !store.editing;
+  const sections = sectionsFor(note.type);          // the headings this kind of note files things under (none for an NPC)
   const isSession = note.type === 'session';
   const [blocks, setBlocks] = useState(() => parseBlocks(note.body));
   const [active, setActive] = useState(null);
@@ -72,7 +73,7 @@ export function Editor({ note, store, toast, onOpen }) {
   const [drag, setDrag] = useState(-1);
   const [hover, setHover] = useState(null);
   const [cap, setCap] = useState('');
-  const [capSec, setCapSec] = useState('Plot points');
+  const [capSec, setCapSec] = useState(() => (sections || [])[note.type === 'session' ? 1 : 0] || '');
   const [source, setSource] = useState(false);
   const hist = useRef({ s: [serializeBlocks(parseBlocks(note.body))], i: 0 });
   const live = useRef(blocks); live.current = blocks;
@@ -129,7 +130,7 @@ export function Editor({ note, store, toast, onOpen }) {
   const placeMenu = id => { const e = root.current && root.current.querySelector('[data-bid="' + id + '"]'); return e ? e.offsetTop + e.offsetHeight + 4 : 0; };
   const openMenu = (kind, id, from, query) => {
     let items = [];
-    if (kind === 'slash') items = filterSlash(query, isSession).slice(0, 9).map(i => ({ key: i.id, label: i.label, hint: i.hint, ico: i.kind === 'file' ? '↳' : i.kind === 'turn' ? '¶' : '—', slash: i }));
+    if (kind === 'slash') items = filterSlash(query, sections).slice(0, 9).map(i => ({ key: i.id, label: i.label, hint: i.hint, ico: i.kind === 'file' ? '↳' : i.kind === 'turn' ? '¶' : '—', slash: i }));
     else {
       const q = query.trim().toLowerCase();
       const all = store.all().filter(n => n.type !== 'home');
@@ -170,7 +171,7 @@ export function Editor({ note, store, toast, onOpen }) {
       const back = mark();
       let base = live.current.slice();
       if (rest.trim()) base[i] = { ...b, text: rest }; else base.splice(i, 1);
-      const r = fileUnder(base, s.section, null, { asNew: true });
+      const r = fileUnder(base, s.section, null, { asNew: true, canon: sections });
       apply(r.blocks, { focus: { id: r.id, caret: 'end' } });
       flashBlock(r.id); say('Added under “' + s.section + '”' + (r.created ? ' (new heading)' : ''), back);
     }
@@ -187,7 +188,7 @@ export function Editor({ note, store, toast, onOpen }) {
     let next = live.current.map(x => (x.id === b.id ? { ...x, text } : x));
     const sec = SECTION_OF_TYPE[n.type];
     let listed = false;
-    if (isSession && sec && !sectionHas(next, sec, n.name)) { next = fileUnder(next, sec, '- [[' + n.name + ']]').blocks; listed = true; }
+    if (isSession && sec && !sectionHas(next, sec, n.name)) { next = fileUnder(next, sec, '- [[' + n.name + ']]', { canon: sections }).blocks; listed = true; }
     apply(next, { focus: { id: b.id, caret: m.from + link.length } });
     if (it.create) say('Made the note “' + n.name + '”' + (listed ? ' and listed it under “' + sec + '”' : ''), back);
     else if (listed) say('Listed “' + n.name + '” under “' + sec + '”', back);
@@ -248,13 +249,13 @@ export function Editor({ note, store, toast, onOpen }) {
   const addAtEnd = () => { if (ro) return; const last = live.current[live.current.length - 1]; if (last && !last.text.trim()) { setActive(last.id); setFocusReq({ id: last.id, caret: 'end' }); return; } const f = { id: uid(), text: '' }; apply([...live.current, f], { focus: { id: f.id, caret: 0 } }); };
 
   /* ---- jotting under a heading ---- */
-  const sectionFromWord = w => SESSION_SECTIONS.find(s => sameHeading(s, w));
+  const sectionFromWord = w => (sections || []).find(s => sameHeading(s, w));
   const capture = e => {
     e.preventDefault(); let text = cap.trim(); if (!text) return;
     let sec = capSec; const m = /^([A-Za-z ]{2,14}):\s*(.+)$/.exec(text);
     if (m && sectionFromWord(m[1].trim())) { sec = sectionFromWord(m[1].trim()); text = m[2]; }
     const back = mark();
-    const r = fileUnder(live.current, sec, itemPrefix(sec) + text);
+    const r = fileUnder(live.current, sec, itemPrefix(sec) + text, { canon: sections });
     apply(r.blocks); setCap(''); flashBlock(r.id); say('Filed under “' + sec + '”' + (r.created ? ' (new heading)' : ''), back);
   };
 
@@ -282,11 +283,11 @@ export function Editor({ note, store, toast, onOpen }) {
   return (
     <div class="ed" ref={root} onMouseOver={over}>
       <div class="ed-bar">
-        {isSession && !ro && (
+        {sections && !ro && (
           <form class="capture" onSubmit={capture}>
             <input id="vdmCapture" value={cap} onInput={e => setCap(e.currentTarget.value)} placeholder="Jot something. It goes under the heading you pick." aria-label="Jot a line" />
             <span class="caps" role="radiogroup" aria-label="File it under">
-              {SESSION_SECTIONS.filter(s => s !== 'Scenes' || true).map(s => <button type="button" key={s} role="radio" aria-checked={capSec === s} class={'cap' + (capSec === s ? ' on' : '')} data-cap={s} onClick={() => setCapSec(s)}>{s}</button>)}
+              {sections.map(s => <button type="button" key={s} role="radio" aria-checked={capSec === s} class={'cap' + (capSec === s ? ' on' : '')} data-cap={s} onClick={() => setCapSec(s)}>{s}</button>)}
             </span>
             <button class="chip go" type="submit">File it</button>
           </form>

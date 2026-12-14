@@ -629,7 +629,7 @@ export function NoteView({ note }) {
       )}
       <div class="nv-spread">
       <div class="nv-left tome-page">
-      <div class="nv-run" aria-hidden="true"><span>{typeInfo(note.type).label}</span><em>{note.name}</em></div>
+      <div class="nv-run" aria-hidden="true"><span>{(typeInfo(note.type) || { label: 'Notes' }).label}</span><em>{note.name}</em></div>
       <div class="note-head">
         <div>
           {note.type === 'location' && <LocationCrumbs note={note} />}

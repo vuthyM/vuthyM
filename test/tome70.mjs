@@ -49,6 +49,10 @@ check('Mentioned in is on the left page with a dotted line under each', await pg
 check('the ordinary Mentioned-in chips are hidden in the book', await pg.evaluate(() => { const e = document.querySelector('.nv-std-mentions'); return !e || getComputedStyle(e).display === 'none'; }));
 check('Edit, Obsidian and the menu are still on the page', (await pg.locator('#editBtn').count()) === 1 && await pg.locator('#editBtn').isVisible());
 
+// a note of no known type (Other notes) must still open as a book
+await pg.evaluate(() => window.__dmforge.A.goto(window.__dmforge.getIndex().byType.root.concat(window.__dmforge.getIndex().byType.other || [])[0].path)); await pg.waitForTimeout(500);
+check('an Other note opens as a book too (no blank page)', (await pg.locator('.nv-spread .nv-run').count()) === 2);
+await pg.evaluate(() => window.__dmforge.A.goto(window.__dmforge.getIndex().notes.find(n => n.name === 'Brother Calder').path)); await pg.waitForSelector('#editBtn');
 // writing on the page
 await pg.click('#editBtn'); await pg.waitForSelector('.nv-spread.ed'); await pg.waitForTimeout(300);
 check('the editor is the same two pages', await pg.evaluate(() => { const t = document.querySelector('.ed-text').getBoundingClientRect(), f = document.querySelector('.ed-fields').getBoundingClientRect(); return t.left > f.right && document.querySelectorAll('.nv-sheets i').length === 2; }));

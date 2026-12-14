@@ -14,8 +14,8 @@ function Panel({ id, title, wide, tall, children, tools }) {
 }
 
 export function Planner({ store, combat, sessionPath, setSessionPath, toast, onOpen }) {
-  const sessions = store.all().filter(n => n.type === 'session').sort((a, b) => b.name.localeCompare(a.name));
-  const note = store.notes.get(sessionPath) || sessions[0];
+  const sessions = store.byType('session');
+  const note = store.note(sessionPath) || sessions[0];
   const players = playersOf(store);
   const [sel, setSel] = useState('');
   return (

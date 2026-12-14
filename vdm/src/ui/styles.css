@@ -209,3 +209,18 @@ input.bad{border-color:#e07a5f!important}
 .statcard strong{color:#7a2418}.statcard table{width:100%;text-align:center;border-collapse:collapse}.statcard th{color:#7a2418;font-size:12px}.statcard td,.statcard th{border:0;padding:1px 4px}
 .comp-add{display:flex;gap:8px;align-items:center;margin-top:10px}.credit{font-size:10px;color:var(--text-3);line-height:1.4}
 @media (max-width:1100px){.planner{grid-template-columns:minmax(0,1fr);overflow-y:auto}.pad{min-height:420px}.comp{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- welcome ---- */
+.welcome{position:fixed;inset:0;display:grid;place-items:center;isolation:isolate}
+.welcome::before{content:"";position:fixed;inset:-60px;z-index:-2;filter:blur(30px) saturate(1.2);background:radial-gradient(130px 300px at 70% 30%,rgba(240,217,160,.55),transparent 72%),radial-gradient(120px 280px at 44% 34%,rgba(185,149,86,.4),transparent 72%),radial-gradient(360px 340px at 10% 80%,rgba(255,189,90,.28),transparent 70%),linear-gradient(#2a190b,#1a0e05 60%,#2a1708)}
+.wcard{width:470px;max-width:calc(100vw - 32px);background:var(--glass);border:1px solid var(--glass-line);border-radius:18.6px;backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);padding:34px 30px 26px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.wcard h1{margin:0 0 6px;font:700 34px var(--ui);letter-spacing:-.8px}.wcard p{margin:0 0 16px}.small{font-size:12px}
+.wlist{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.wrow{text-align:left;background:rgba(255,255,255,.06);border:1px solid var(--glass-line);border-radius:12px;padding:12px 14px}.wrow:hover{background:rgba(255,255,255,.13)}
+.wrow b{display:block;font:700 14px var(--ui)}.wrow small{display:block;color:var(--text-3);margin-top:2px;font-size:12px}
+.wlink{background:none;border:0;color:var(--gold);font:700 12px var(--ui);padding:8px 0 0}
+.wbig{height:40px;border-radius:999px;border:0;background:var(--gold);color:#241508;font:700 14px var(--ui);padding:0 26px;margin-top:6px}
+.wcard label{display:block;font:700 11px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:12px}
+.wcard input{display:block;width:100%;margin-top:5px;height:38px;border-radius:10px;border:1px solid var(--glass-line);background:rgba(0,0,0,.3);padding:0 12px;outline:0;font:400 13.5px var(--ui);text-transform:none;letter-spacing:0}
+.werr{color:#ffb4a2;font-size:12.5px;margin-top:10px}
+.chip.warn{background:rgba(224,122,95,.22);border-color:rgba(224,122,95,.5);color:#ffd0c4}

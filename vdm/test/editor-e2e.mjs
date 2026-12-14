@@ -10,10 +10,10 @@ const ctx = await b.newContext({ viewport: { width: 1600, height: 960 } });
 await ctx.addInitScript(() => { try { localStorage.setItem('vdm:mode', 'notes'); } catch (e) { /* storage off */ } });
 const pg = await ctx.newPage();
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
-await pg.goto(FILE); await pg.waitForSelector('.sheet'); await pg.waitForTimeout(300);
+await pg.goto(FILE); await pg.click('#vdmPractice'); await pg.waitForSelector('.sheet'); await pg.waitForTimeout(300);
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
-const body = () => pg.evaluate(() => { const s = window.__vdm.store; const n = [...s.notes.values()].find(x => document.querySelector('#vdmTitle').textContent === x.name); return n.body; });
-const file = () => pg.evaluate(() => { const s = window.__vdm.store; const n = [...s.notes.values()].find(x => document.querySelector('#vdmTitle').textContent === x.name); return n.text; });
+const body = () => pg.evaluate(() => { const s = window.__vdm.store; const n = s.all().find(x => document.querySelector('#vdmTitle').textContent === x.name); return n.body; });
+const file = () => pg.evaluate(() => { const s = window.__vdm.store; const n = s.all().find(x => document.querySelector('#vdmTitle').textContent === x.name); return n.text; });
 const settle = () => pg.waitForTimeout(800);
 
 check('a session opens as a clean page with its title and properties', (await pg.textContent('#vdmTitle')).includes('Session') && (await pg.locator('.prop').count()) >= 1);

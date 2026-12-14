@@ -17,6 +17,7 @@ let js = '', css = '';
 for (const f of result.outputFiles) { if (f.path.endsWith('.js')) js = f.text; else if (f.path.endsWith('.css')) css = f.text; }
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>vdm</title>
+<!--DMF_SERVER-->
 <style>${css}</style></head><body><div id="root"></div><script>${js.replace(/<\/script/gi, '<\\/script')}</script></body></html>
 `;
 fs.writeFileSync(path.join(out, 'vdm.html'), html);

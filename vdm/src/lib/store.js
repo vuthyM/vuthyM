@@ -1,59 +1,107 @@
-/* vdm's notes, behind one small interface (list, read, write, create) so the same editor can sit on top of
-   a folder of files (desktop app), the browser's own storage, or a server. For now: the practice campaign, in memory. */
+/* vdm's notes, behind one small interface so the same editor can sit on a folder (the Mac or Windows app), a server, or the practice campaign.
+   Reading a campaign, sorting its folders into kinds of note and linking names all use DM Forge's own (tested) code, so a vault looks
+   the same here as it does there. Writing is guarded: a real vault is read-only until you turn editing on, and the first time a note
+   is saved in a visit its original text is kept in a backup folder. */
 import { MemoryVault } from '../../../dmforge-v2/src/core/vault.js';
 import { demoFiles, DEMO_CAMPAIGN } from '../../../dmforge-v2/src/core/demo.js';
+import { loadCampaign, buildIndex, topFolders, newNotePath } from '../../../dmforge-v2/src/core/campaign.js';
+import { detectMapping, typeInfo, TYPES as CORE_TYPES, OTHER } from '../../../dmforge-v2/src/core/schema.js';
 import { parseNote } from '../../../dmforge-v2/src/core/markdown.js';
 import { applyBody } from '../../../dmforge-v2/src/core/frontmatter.js';
 
-export const TYPES = {
-  Sessions: ['session', 'Sessions', 'Session'], 'Plot Threads': ['plot', 'Plot threads', 'Plot thread'], NPCs: ['npc', 'NPCs', 'NPC'],
-  Players: ['player', 'Players', 'Player'], Locations: ['location', 'Locations', 'Location'], Factions: ['faction', 'Factions', 'Faction'], Items: ['item', 'Items', 'Item'],
-};
-export const TYPE_LABEL = Object.fromEntries(Object.values(TYPES).map(([k, plural, one]) => [k, { plural, one }]));
-export const typeOfPath = p => { const parts = p.split('/'); const f = parts.length > 2 ? parts[1] : ''; return TYPES[f] ? TYPES[f][0] : (parts.length === 2 ? 'home' : 'other'); };
-const folderOf = type => Object.keys(TYPES).find(k => TYPES[k][0] === type);
+export { OTHER };
+export const KIND_ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item', 'map'];
+export const labelOf = t => { const i = typeInfo(t); return i ? { plural: i.label, one: i.single } : t === 'root' ? { plural: 'Home', one: 'Home' } : { plural: 'Other notes', one: 'Note' }; };
+export const TYPE_LABEL = new Proxy({}, { get: (_, t) => labelOf(String(t)) });
 
-const TEMPLATES = {
-  npc: n => `---\ntags:\n  - npc\n---\n# ${n}\n\n`,
-  location: n => `---\ntags:\n  - location\n---\n# ${n}\n\n`,
-  faction: n => `---\ntags:\n  - faction\n---\n# ${n}\n\n`,
-  item: n => `---\ntags:\n  - item\n---\n# ${n}\n\n`,
-};
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage off */ } };
+const day = () => new Date().toISOString().slice(0, 10);
+
+/* the folders at the top of a vault that look like a campaign (a folder holding notes) */
+export async function campaignFolders(vault) {
+  const top = (await vault.list('')).filter(e => e.kind === 'dir' && !e.name.startsWith('.'));
+  const out = [];
+  for (const d of top) {
+    try {
+      const inside = await vault.list(d.name);
+      const md = inside.filter(e => e.kind === 'file' && /\.md$/i.test(e.name)).length, dirs = inside.filter(e => e.kind === 'dir' && !e.name.startsWith('.')).length;
+      if (md || dirs) out.push({ name: d.name, md, dirs });
+    } catch (e) { /* unreadable folder: skip */ }
+  }
+  return out;
+}
+
+/* opens one campaign of a vault. editing: false keeps it read-only (the default for anything that is not the practice campaign) */
+export async function openCampaignStore(vault, campaignPath, { editing = false, vaultId = '' } = {}) {
+  const camp = await loadCampaign(vault, campaignPath);
+  const files = camp.files, texts = camp.texts;
+  const mapKey = 'vdm:map|' + (vaultId || vault.name) + '|' + campaignPath;
+  let mapping = detectMapping(topFolders(files, campaignPath, camp.dirs));
+  try { Object.assign(mapping, JSON.parse(lsGet(mapKey) || '{}')); } catch (e) { /* bad saved choice */ }
+  const working = { paths: () => [...texts.keys()], get: p => texts.get(p), pending: new Map() };
+  let index = null;
+  const build = () => { index = buildIndex({ campaign: camp, mapping, working, files }); };
+  build();
+  const listeners = new Set();
+  const backedUp = new Set();
+  const state = { editing: !!editing };
+  const api = {
+    name: campaignPath, vaultName: vault.name, vault, mapping,
+    get index() { return index; },
+    get editing() { return state.editing; },
+    setEditing(on) { state.editing = !!on; lsSet('vdm:edit|' + (vaultId || vault.name), on ? '1' : ''); api.emit(); },
+    note: p => index.byPath.get(p),
+    all: () => index.notes,
+    byName: name => index.resolve(name) || undefined,
+    byType: t => index.byType[t] || [],
+    backlinks: n => index.backlinks.get(n.path) || [],
+    subscribe: f => { listeners.add(f); return () => listeners.delete(f); },
+    emit: () => listeners.forEach(f => f()),
+    setMapping(folder, type) { mapping[folder] = type; lsSet(mapKey, JSON.stringify(mapping)); build(); api.emit(); },
+    folders: () => topFolders(files, campaignPath, camp.dirs),
+    /* every save goes through here */
+    async save(path, text) {
+      if (!state.editing) { const e = new Error('vdm is read-only on this vault. Turn editing on to save.'); e.readOnly = true; throw e; }
+      const old = texts.get(path);
+      if (old !== undefined && !backedUp.has(path) && vault.kind === 'fsa') {
+        backedUp.add(path);
+        try { await vault.writeText('.vdm-backup/' + day() + '/' + path, old); } catch (e) { /* a backup that cannot be made must not stop the save: the vault is the user's own folder */ }
+      }
+      await vault.writeText(path, text);
+      texts.set(path, text); if (!files.includes(path)) files.push(path);
+      build(); api.emit();
+    },
+    /* the body is what the editor owns; the properties at the top of the file are left exactly as they were */
+    async writeBody(path, bodyLf) {
+      const n = index.byPath.get(path); if (!n) return;
+      const text = applyBody(n.text, bodyLf);
+      if (text === n.text) return;
+      await api.save(path, text);
+    },
+    async setProps(path, changes) {
+      const { patchFrontmatter } = await import('../../../dmforge-v2/src/core/frontmatter.js');
+      const n = index.byPath.get(path); if (!n) return;
+      await api.save(path, patchFrontmatter(n.text, changes));
+    },
+    async create(type, name, body) {
+      const clean = String(name).trim(); if (!clean) return null;
+      const ex = api.byName(clean); if (ex) return ex;
+      const { path, folder, isNewFolder } = newNotePath({ path: campaignPath }, mapping, type, clean, working);
+      if (isNewFolder) { mapping[folder] = type; lsSet(mapKey, JSON.stringify(mapping)); }
+      const info = typeInfo(type);
+      const text = body != null ? body : '---\ntags:\n  - ' + type + '\n---\n# ' + clean + '\n\n';
+      void info;
+      await api.save(path, text);
+      return index.byPath.get(path);
+    },
+  };
+  if (!state.editing && lsGet('vdm:edit|' + (vaultId || vault.name))) state.editing = true;
+  return api;
+}
 
 export async function openPractice() {
   const vault = new MemoryVault(demoFiles(), 'Practice');
-  const base = DEMO_CAMPAIGN;
-  const notes = new Map();
-  for (const p of vault.files.keys()) {
-    if (!p.startsWith(base + '/') || !/\.md$/i.test(p)) continue;
-    const n = parseNote(p, await vault.readText(p)); n.type = typeOfPath(p); notes.set(p, n);
-  }
-  const listeners = new Set();
-  const api = {
-    name: base, vault, notes,
-    all: () => [...notes.values()],
-    byName: name => api.all().find(n => n.name.toLowerCase() === String(name).toLowerCase()),
-    subscribe: f => { listeners.add(f); return () => listeners.delete(f); },
-    emit: () => listeners.forEach(f => f()),
-    /* the body is what the editor owns; the properties at the top of the file are left exactly as they were */
-    async writeBody(path, bodyLf) {
-      const n = notes.get(path); if (!n) return;
-      const text = applyBody(n.text, bodyLf);
-      if (text === n.text) return;
-      await vault.writeText(path, text);
-      const fresh = parseNote(path, text); fresh.type = n.type; notes.set(path, fresh);
-      api.emit();
-    },
-    async create(type, name) {
-      const clean = String(name).replace(/[\\/:*?"<>|#^[\]]/g, '').trim(); if (!clean) return null;
-      const ex = api.byName(clean); if (ex) return ex;
-      const folder = folderOf(type) || 'NPCs';
-      const path = base + '/' + folder + '/' + clean + '.md';
-      const text = (TEMPLATES[type] || TEMPLATES.npc)(clean);
-      await vault.writeText(path, text);
-      const n = parseNote(path, text); n.type = type; notes.set(path, n); api.emit();
-      return n;
-    },
-  };
-  return api;
+  return openCampaignStore(vault, DEMO_CAMPAIGN, { editing: true, vaultId: 'practice' });
 }
+export { CORE_TYPES };

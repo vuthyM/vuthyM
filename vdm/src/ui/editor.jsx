@@ -26,7 +26,7 @@ function Menu({ menu, onPick, onHover }) {
   );
 }
 
-function Block({ b, index, active, focusReq, onFocusDone, onActivate, onText, onKey, onToggle, onOpenLink, byName, dragging, onDragStart, onDragOver, onDrop, flash, only }) {
+function Block({ ro, b, index, active, focusReq, onFocusDone, onActivate, onText, onKey, onToggle, onOpenLink, byName, dragging, onDragStart, onDragOver, onDrop, flash, only }) {
   const ta = useRef();
   useLayoutEffect(() => {
     const t = ta.current; if (!t) return;
@@ -44,23 +44,24 @@ function Block({ b, index, active, focusReq, onFocusDone, onActivate, onText, on
   const html = useMemo(() => (active ? '' : renderBlock(b.text, byName)), [b.text, active, byName]);
   return (
     <div class={cls} data-bid={b.id} onDragOver={e => onDragOver(e, index)} onDrop={e => onDrop(e, index)}>
-      <span class="grip" draggable="true" title="Drag to move" aria-label="Drag to move this block" onDragStart={e => onDragStart(e, index)}>⋮⋮</span>
+      {!ro && <span class="grip" draggable="true" title="Drag to move" aria-label="Drag to move this block" onDragStart={e => onDragStart(e, index)}>⋮⋮</span>}
       {active
         ? <textarea ref={ta} class="blk-ta" rows={1} value={b.text} spellcheck aria-label="Edit this block" onInput={e => onText(b.id, e)} onKeyDown={e => onKey(e, b, index)} />
         : (b.text.trim()
           ? <div class="blk-view md" dangerouslySetInnerHTML={{ __html: html }}
               onClick={e => {
                 const wl = e.target.closest && e.target.closest('.wl'); if (wl) { e.preventDefault(); onOpenLink(wl.dataset.wl); return; }
-                const cb = e.target.closest && e.target.closest('input[type=checkbox]'); if (cb) { onToggle(b.id, +cb.dataset.ti); return; }
+                const cb = e.target.closest && e.target.closest('input[type=checkbox]'); if (cb) { if (ro) e.preventDefault(); else onToggle(b.id, +cb.dataset.ti); return; }
                 if (e.target.closest && e.target.closest('a[href]')) return;
-                onActivate(b.id, 'end');
+                if (!ro) onActivate(b.id, 'end');
               }} />
-          : <div class="blk-view empty" tabIndex={0} onClick={() => onActivate(b.id, 'end')} onFocus={() => onActivate(b.id, 'end')}>{only ? 'Start writing, or press / to add something' : ''}</div>)}
+          : <div class="blk-view empty" tabIndex={ro ? -1 : 0} onClick={() => !ro && onActivate(b.id, 'end')} onFocus={() => !ro && onActivate(b.id, 'end')}>{only && !ro ? 'Start writing, or press / to add something' : ''}</div>)}
     </div>
   );
 }
 
 export function Editor({ note, store, toast, onOpen }) {
+  const ro = !store.editing;
   const isSession = note.type === 'session';
   const [blocks, setBlocks] = useState(() => parseBlocks(note.body));
   const [active, setActive] = useState(null);
@@ -79,7 +80,7 @@ export function Editor({ note, store, toast, onOpen }) {
   const byName = useMemo(() => n => store.byName(n), [store]);
 
   /* ---- saving ---- */
-  const flushSave = () => { clearTimeout(saveT.current); const t = serializeBlocks(live.current); return store.writeBody(note.path, t).then(() => setSaved('Saved')); };
+  const flushSave = () => { clearTimeout(saveT.current); const t = serializeBlocks(live.current); return store.writeBody(note.path, t).then(() => setSaved('Saved')).catch(e => { setSaved(e.readOnly ? 'Read-only' : 'Not saved'); if (!e.readOnly) toast(e.conflict ? 'This note changed somewhere else. Reload before editing it.' : 'Could not save: ' + (e.message || e)); }); };
   const queueSave = () => { setSaved('Saving…'); clearTimeout(saveT.current); saveT.current = setTimeout(flushSave, 600); };
   useEffect(() => () => { clearTimeout(saveT.current); clearTimeout(snapT.current); store.writeBody(note.path, serializeBlocks(live.current)); }, []);
 
@@ -237,7 +238,7 @@ export function Editor({ note, store, toast, onOpen }) {
   };
   const onInput = (id, e) => { const t = e.currentTarget; setText(id, t.value); detect(id, t.value, t.selectionStart); };
   const onToggle = (id, n) => apply(live.current.map(b => (b.id === id ? { ...b, text: toggleCheckAny(b.text, n) } : b)));
-  const addAtEnd = () => { const last = live.current[live.current.length - 1]; if (last && !last.text.trim()) { setActive(last.id); setFocusReq({ id: last.id, caret: 'end' }); return; } const f = { id: uid(), text: '' }; apply([...live.current, f], { focus: { id: f.id, caret: 0 } }); };
+  const addAtEnd = () => { if (ro) return; const last = live.current[live.current.length - 1]; if (last && !last.text.trim()) { setActive(last.id); setFocusReq({ id: last.id, caret: 'end' }); return; } const f = { id: uid(), text: '' }; apply([...live.current, f], { focus: { id: f.id, caret: 0 } }); };
 
   /* ---- jotting under a heading ---- */
   const sectionFromWord = w => SESSION_SECTIONS.find(s => sameHeading(s, w));
@@ -274,7 +275,7 @@ export function Editor({ note, store, toast, onOpen }) {
   return (
     <div class="ed" ref={root} onMouseOver={over}>
       <div class="ed-bar">
-        {isSession && (
+        {isSession && !ro && (
           <form class="capture" onSubmit={capture}>
             <input id="vdmCapture" value={cap} onInput={e => setCap(e.currentTarget.value)} placeholder="Jot something. It goes under the heading you pick." aria-label="Jot a line" />
             <span class="caps" role="radiogroup" aria-label="File it under">
@@ -290,7 +291,7 @@ export function Editor({ note, store, toast, onOpen }) {
       <div class="doc">
         {blocks.map((b, i) => (
           <Block key={b.id} b={b} index={i} active={active === b.id} focusReq={focusReq} onFocusDone={() => setFocusReq(null)} onActivate={(id, c) => { setActive(id); setFocusReq({ id, caret: c }); }}
-            onText={onInput} onKey={onKey} onToggle={onToggle} onOpenLink={onOpen} byName={byName} dragging={drag === i} onDragStart={dragStart} onDragOver={dragOver} onDrop={drop} flash={flash === b.id} only={blocks.length === 1} />
+            onText={onInput} onKey={onKey} onToggle={onToggle} onOpenLink={onOpen} byName={byName} ro={ro} dragging={drag === i} onDragStart={dragStart} onDragOver={dragOver} onDrop={drop} flash={flash === b.id} only={blocks.length === 1} />
         ))}
         <div class="tail" onClick={addAtEnd} aria-hidden="true" />
         <Menu menu={menu} onPick={pick} onHover={i => setMenu(m => (m ? { ...m, sel: i } : m))} />

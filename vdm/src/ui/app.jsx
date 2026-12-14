@@ -5,7 +5,7 @@ import { Home } from './home.jsx';
 import { createCombatStore } from '../lib/combatx.js';
 import { TYPE_LABEL } from '../lib/store.js';
 
-const ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item'];
+const ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item', 'map', 'other'];
 const fmChips = n => Object.entries(n.fm || {}).filter(([k, v]) => !['tags', 'tag', 'aliases', 'cssclasses'].includes(k) && v && typeof v !== 'object').slice(0, 6);
 
 const MODES = [['home', 'Home'], ['planner', 'Planner'], ['notes', 'Notes']];
@@ -13,19 +13,19 @@ const lsGet = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e)
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage off */ } };
 const combat = createCombatStore();
 
-export function App({ store }) {
+export function App({ store, onSwitch }) {
   const [, tick] = useState(0);
   const [mode, setMode] = useState(() => (MODES.some(m => m[0] === lsGet('vdm:mode', '')) ? lsGet('vdm:mode', '') : 'home'));
   const [sessionPath, setSessionPath] = useState('');
   const [recent, setRecent] = useState(() => { try { return JSON.parse(lsGet('vdm:recent', '[]')); } catch (e) { return []; } });
   const go = (m, p) => { setMode(m); lsSet('vdm:mode', m); if (p) { if (m === 'planner') setSessionPath(p); else setPath(p); } };
   useEffect(() => store.subscribe(() => tick(x => x + 1)), [store]);
-  const notes = store.all();
-  const first = notes.filter(n => n.type === 'session').sort((a, b) => b.name.localeCompare(a.name))[0] || notes[0];
+  const notes = store.all().filter(n => n.type !== 'root');
+  const first = store.byType('session')[0] || notes[0] || store.all()[0];
   const [path, setPath] = useState(first && first.path);
   const [q, setQ] = useState('');
   const [toastMsg, setToast] = useState(null);
-  const note = store.notes.get(path);
+  const note = store.note(path);
   useEffect(() => { if (!path) return; const r = [{ path, at: Date.now() }, ...recent.filter(x => x.path !== path)].slice(0, 8); setRecent(r); lsSet('vdm:recent', JSON.stringify(r)); }, [path]);
   const toast = (msg, action) => { setToast({ msg, action }); clearTimeout(toast.t); toast.t = setTimeout(() => setToast(null), 6000); };
   const open = name => {
@@ -40,7 +40,9 @@ export function App({ store }) {
   return (
     <div class={'frame m-' + mode}>
       <header class="top">
-        <span class="chip camp">{store.name}</span>
+        <span class="chip camp" id="vdmCamp" title={store.vaultName}>{store.name}</span>
+        {onSwitch && <button class="chip" id="vdmSwitch" onClick={onSwitch}>Switch</button>}
+        {!store.editing && <button class="chip warn" id="vdmEditOn" onClick={() => store.setEditing(true)} title="vdm opens a vault read-only. Turn editing on to save changes. The first version of each note is kept in a .vdm-backup folder.">Read-only · Turn editing on</button>}
         {mode === 'notes' && note && <span class="chip on" title={note.rel}>{note.name}</span>}
         <span class="spacer" />
         <span class="chip muted">vdm {__VDM_VERSION__}</span>

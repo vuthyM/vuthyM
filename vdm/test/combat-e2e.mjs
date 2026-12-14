@@ -9,7 +9,7 @@ const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', a
 const ctx = await b.newContext({ viewport: { width: 1600, height: 960 } });
 const pg = await ctx.newPage();
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
-await pg.goto(FILE); await pg.waitForSelector('.home'); await pg.waitForTimeout(300);
+await pg.goto(FILE); await pg.click('#vdmPractice'); await pg.waitForSelector('.home'); await pg.waitForTimeout(300);
 
 // Home: the least it can say
 check('Home shows the campaign, a few next steps and recent notes', (await pg.textContent('.home h1')) === 'Ashfall' && (await pg.locator('.hrow').count()) <= 4 && (await pg.locator('.home h2').count()) === 1);
@@ -100,7 +100,7 @@ const t2 = +(await pg.textContent('#diceTotal'));
 check('and takes an expression (2d6+3 is 5 to 15)', t2 >= 5 && t2 <= 15, t2);
 
 // it survives a refresh, and ending can be undone
-await pg.reload(); await pg.waitForSelector('.planner'); await pg.waitForTimeout(300);
+await pg.reload(); await pg.click('#vdmPractice'); await pg.waitForSelector('.planner'); await pg.waitForTimeout(300);
 check('a refresh does not lose the fight', (await pg.locator('.ribbon .rc').count()) >= 5);
 await pg.click('#cbEnd'); await pg.waitForTimeout(200);
 check('End clears the fight', (await pg.locator('#cbStart').count()) === 1);

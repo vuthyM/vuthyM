@@ -1,9 +1,12 @@
 import { render } from 'preact';
-import { openPractice } from '../lib/store.js';
+import { useState } from 'preact/hooks';
 import { App } from './app.jsx';
+import { Welcome } from './welcome.jsx';
 import './styles.css';
 
-openPractice().then(store => {
-  window.__vdm = { store };
-  render(<App store={store} />, document.getElementById('root'));
-});
+function Root() {
+  const [store, setStore] = useState(null);
+  const open = s => { window.__vdm = { store: s }; setStore(s); };
+  return store ? <App store={store} onSwitch={() => { try { localStorage.removeItem('vdm:camp|' + store.vaultName); } catch (e) { /* storage off */ } window.__vdm = null; setStore(null); }} /> : <Welcome onOpen={open} />;
+}
+render(<Root />, document.getElementById('root'));

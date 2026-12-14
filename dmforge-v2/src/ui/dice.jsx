@@ -24,7 +24,7 @@ export function DiceBox() {
 
 const signed = n => (n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '');
 
-function DicePanel() {
+export function DicePanel() {
   const s = useApp();
   const [expr, setExpr] = useState('');
   const [count, setCount] = useState(1);

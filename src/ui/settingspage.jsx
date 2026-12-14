@@ -126,8 +126,8 @@ function useItems() {
       <Seg name="theme" label="Colours" value={S.theme} onChange={setTheme} options={[{ v: 'auto', label: 'Auto', id: 'setThemeAuto' }, { v: 'light', label: 'Light', id: 'setThemeLight' }, { v: 'dark', label: 'Dark', id: 'setThemeDark' }]} />
     </Row>));
   add('appearance', 'shell', 'Interface layout', 'interface layout cockpit classic sidebar modes top bar navigation preview', (
-    <Row key="shell" id="shell" title="Interface" desc="Classic has the sidebar. DM Screen (preview) puts Today, Plan, Run, Fight, World and Library along the top. On a small window or a phone the modes sit in a bar along the bottom. Your notes are the same in both.">
-      <Seg name="shell" label="Interface" value={st.shell === 'cockpit' ? 'cockpit' : 'classic'} onChange={v => updateSetting('shell', v)} options={[{ v: 'classic', label: 'Classic', id: 'setShellClassic' }, { v: 'cockpit', label: 'DM Screen (preview)', id: 'setShellCockpit' }]} />
+    <Row key="shell" id="shell" title="Interface" desc="Classic has the sidebar. Tome (preview) is a different layout built like a campaign book: your session notes on the left, a bench of tools on the right, and Campaign, Planner and Journal at the bottom. DM Screen (preview) puts Today, Plan, Run, Fight, World and Library along the top. On a small window or a phone the modes sit in a bar along the bottom. Your notes are the same in both.">
+      <Seg name="shell" label="Interface" value={st.shell === 'cockpit' ? 'cockpit' : st.shell === 'tome' ? 'tome' : 'classic'} onChange={v => updateSetting('shell', v)} options={[{ v: 'classic', label: 'Classic', id: 'setShellClassic' }, { v: 'cockpit', label: 'DM Screen (preview)', id: 'setShellCockpit' }, { v: 'tome', label: 'Tome (preview)', id: 'setShellTome' }]} />
     </Row>));
   if (st.shell === 'cockpit') add('appearance', 'ckparty', 'Party button on the top bar', 'party button top bar cockpit dm screen pin', (
     <Row key="ckparty" id="ckparty" title="Party button on the top bar" desc="DM Screen only. Party is always in World too; this puts it one click away at the table.">

@@ -19,6 +19,7 @@ import './styles.css';
 import './cockpit.css';
 import './screen.css';
 import './tome.css';
+import './tomeshell.css';
 
 function App() {
   const s = useApp();

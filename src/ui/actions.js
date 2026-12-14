@@ -1031,7 +1031,10 @@ function cleanSettings(o) {
   if (o && typeof o.autoPush === 'boolean') out.autoPush = o.autoPush;
   if (o && [5, 10, 20, 30].includes(o.autoPushMins)) out.autoPushMins = o.autoPushMins;
   if (o && [15, 30, 60].includes(o.ideasSaveSecs)) out.ideasSaveSecs = o.ideasSaveSecs;
-  if (o && (o.shell === 'classic' || o.shell === 'cockpit')) out.shell = o.shell;
+  if (o && (o.shell === 'classic' || o.shell === 'cockpit' || o.shell === 'tome')) out.shell = o.shell;
+  if (o && (o.tmMode === 'campaign' || o.tmMode === 'planner' || o.tmMode === 'journal')) out.tmMode = o.tmMode;
+  if (o && Array.isArray(o.tmWs)) out.tmWs = o.tmWs.filter(w => w && typeof w.id === 'string' && typeof w.name === 'string').slice(0, 12).map(w => ({ id: w.id.slice(0, 20), name: w.name.slice(0, 24) || 'Tab', panels: Array.isArray(w.panels) ? [...new Set(w.panels.filter(x => typeof x === 'string' && x.length < 20))].slice(0, 12) : [] }));
+  if (o && typeof o.tmWsOn === 'string') out.tmWsOn = o.tmWsOn.slice(0, 20);
   if (o && typeof o.ckParty === 'boolean') out.ckParty = o.ckParty;
   if (o && Array.isArray(o.recentGens)) out.recentGens = [...new Set(o.recentGens.filter(x => typeof x === 'string' && x.length < 40))].slice(0, 6);
   return out;
@@ -1044,7 +1047,7 @@ function paintPalette() {
   if (window.__dmfGraph && window.__dmfGraph.requestDraw) setTimeout(() => window.__dmfGraph.requestDraw(), 60);
 }
 /* the optional "Tome" look: glass panes over a warm room, serif lettering, notes as a book (tome.css; the standard look needs no attribute) */
-function paintLook() { try { const v = S.settings.look; if ((v === 'tome-inn' || v === 'tome-olive') && S.settings.shell !== 'cockpit') document.documentElement.setAttribute('data-look', v); else document.documentElement.removeAttribute('data-look'); } catch (e) { /* no document */ } }
+function paintLook() { try { const v = S.settings.look, sh = S.settings.shell; if (sh === 'tome') document.documentElement.setAttribute('data-look', v === 'tome-olive' ? 'tome-olive' : 'tome-inn'); else if ((v === 'tome-inn' || v === 'tome-olive') && sh !== 'cockpit') document.documentElement.setAttribute('data-look', v); else document.documentElement.removeAttribute('data-look'); } catch (e) { /* no document */ } }
 /* which dark style the page uses (the colours themselves are in styles.css; only Classic has dark styles) */
 function paintDarkStyle() { try { document.documentElement.setAttribute('data-dark', S.settings.darkStyle === 'slate' ? 'slate' : 'warm'); } catch (e) { /* no document */ } if (window.__dmfGraph && window.__dmfGraph.requestDraw) window.__dmfGraph.requestDraw(); }
 export function initSettings() {

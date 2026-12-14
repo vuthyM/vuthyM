@@ -32,8 +32,8 @@ export function modeOf({ section, noteType, noteIsLive, asset } = {}) {
 }
 
 /* the setting: 'classic' (the sidebar) or 'cockpit' (the mode bar). Anything else means classic. */
-export const SHELLS = ['classic', 'cockpit'];
-export const shellId = v => (v === 'cockpit' ? 'cockpit' : 'classic');
+export const SHELLS = ['classic', 'cockpit', 'tome'];
+export const shellId = v => (v === 'cockpit' ? 'cockpit' : v === 'tome' ? 'tome' : 'classic');
 export const COCKPIT_MIN_WIDTH = 1024;
 /* the address can force a choice for this browser (?layout=classic is the way back if something looks wrong) */
 export function shellFromQuery(search) {

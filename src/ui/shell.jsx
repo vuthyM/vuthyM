@@ -34,6 +34,7 @@ import { TourLayer } from './tour.jsx';
 import { SettingsPage } from './settingspage.jsx';
 import { openLibrary } from './libraryactions.js';
 import { CockpitBar, useCockpit } from './cockpit.jsx';
+import { TomeShell, useTome } from './tomeshell.jsx';
 
 /* back and forward through where this tab has been, and the notes opened last */
 function NavButtons() {
@@ -271,6 +272,7 @@ function TopTools({ pend }) {
 export function Shell() {
   const s = useApp();
   const ck = useCockpit();
+  const tm = useTome();
   useNewVersionCheck();
   useHostedWatch();
   useChromeHeight();
@@ -287,7 +289,8 @@ export function Shell() {
     else reloadCampaign();
   };
   return (
-    <div class={'app' + (ck ? ' ck' : '') + (drawer ? ' drawer-open' : '')}>
+    <div class={'app' + (ck ? ' ck' : '') + (tm ? ' tm' : '') + (drawer ? ' drawer-open' : '')}>
+      {tm ? <TomeShell search={<SearchBox compact />} tools={<TopTools pend={pend} />} leave={leave} reload={reload} render={renderPage} /> : <>
       <button class="drawer-scrim" aria-label="Close the menu" tabindex="-1" onClick={() => setDrawer(false)} />
       {!ck && <Sidebar reload={reload} leave={leave} onNavigate={() => setDrawer(false)} />}
       <div class="main">
@@ -332,6 +335,7 @@ export function Shell() {
           <button class={s.logOpen ? 'on' : ''} onClick={() => setLogOpen(!s.logOpen)}><Icon name="pencil" size={22} />Log</button>
         </div>
       </div>
+      </>}
       <TableCards />
       <CheatPanel />
       <TightBoxes />

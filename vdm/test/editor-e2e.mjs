@@ -16,7 +16,7 @@ const body = () => pg.evaluate(() => { const s = window.__vdm.store; const n = s
 const file = () => pg.evaluate(() => { const s = window.__vdm.store; const n = s.all().find(x => document.querySelector('#vdmTitle').textContent === x.name); return n.text; });
 const settle = () => pg.waitForTimeout(800);
 
-check('a session opens as a clean page with its title and properties', (await pg.textContent('#vdmTitle')).includes('Session') && (await pg.locator('.prop').count()) >= 1);
+check('a session opens as a clean page with its title and properties', (await pg.textContent('#vdmTitle')).includes('Session') && (await pg.locator('.ledger .lrow').count()) >= 1);
 check('the notes read as a page, not as Markdown symbols', (await pg.locator('.blk-view h2').count()) >= 1 && !(await pg.textContent('.doc')).includes('## '));
 const original = await file();
 
@@ -78,7 +78,7 @@ check('it is listed under NPCs', /## NPCs\n\n- \[\[Hester Moon\]\]/.test(await b
 await pg.fill('#vdmCapture', 'secret: the ferryman sold the key');
 await pg.press('#vdmCapture', 'Enter'); await settle();
 t = await body();
-check('"secret: ..." in the jot box files under Secrets', /## Secrets\n\n- the ferryman sold the key/.test(t), t);
+check('"secret: ..." in the jot box files under Secrets as a tick box', /## Secrets\n\n- \[ \] the ferryman sold the key/.test(t), t);
 await pg.click('[data-cap="Scenes"]'); await pg.fill('#vdmCapture', 'The ferry crossing'); await pg.click('button.go'); await settle();
 check('the heading chips choose where it goes (Scenes gets a to-do)', /## Scenes\n\n- \[ \] The ferry crossing/.test(await body()));
 const order = (await body()).match(/^## .*$/gm);

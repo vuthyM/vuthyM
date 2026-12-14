@@ -2,10 +2,13 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Editor } from './editor.jsx';
 import { Planner } from './planner.jsx';
 import { Home } from './home.jsx';
+import { Props } from './props.jsx';
+import { Secrets, Maps, NewNote } from './special.jsx';
 import { createCombatStore } from '../lib/combatx.js';
 import { TYPE_LABEL } from '../lib/store.js';
 
 const ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item', 'map', 'other'];
+const KINDS = [['npc', 'NPC'], ['location', 'Location'], ['plot', 'Plot thread'], ['faction', 'Faction'], ['item', 'Item'], ['player', 'Player'], ['session', 'Session']];
 const fmChips = n => Object.entries(n.fm || {}).filter(([k, v]) => !['tags', 'tag', 'aliases', 'cssclasses'].includes(k) && v && typeof v !== 'object').slice(0, 6);
 
 const MODES = [['home', 'Home'], ['planner', 'Planner'], ['notes', 'Notes']];
@@ -24,6 +27,8 @@ export function App({ store, onSwitch }) {
   const first = store.byType('session')[0] || notes[0] || store.all()[0];
   const [path, setPath] = useState(first && first.path);
   const [q, setQ] = useState('');
+  const [special, setSpecial] = useState('');
+  const [making, setMaking] = useState(false);
   const [toastMsg, setToast] = useState(null);
   const note = store.note(path);
   useEffect(() => { if (!path) return; const r = [{ path, at: Date.now() }, ...recent.filter(x => x.path !== path)].slice(0, 8); setRecent(r); lsSet('vdm:recent', JSON.stringify(r)); }, [path]);
@@ -33,10 +38,14 @@ export function App({ store, onSwitch }) {
     if (n) setPath(n.path);
     else toast('There is no note called “' + name + '” yet.', { label: 'Make it', run: async () => { const m = await store.create('npc', name); if (m) setPath(m.path); setToast(null); } });
   };
+  const archive = async n => {
+    try { const old = await store.archive(n.path); if (old == null) return; const next = store.byType(n.type)[0] || store.all()[0]; setPath(next ? next.path : ''); toast('Archived “' + n.name + '”. It is in the vault\'s trash.', { label: 'Undo', run: async () => { await store.save(n.path, old); setPath(n.path); setToast(null); } }); }
+    catch (e) { toast(e.readOnly ? 'Turn editing on first.' : 'Could not archive: ' + e.message); }
+  };
   const groups = useMemo(() => {
     const k = q.trim().toLowerCase();
     return ORDER.map(t => [t, notes.filter(n => n.type === t && (!k || n.name.toLowerCase().includes(k))).sort((a, b) => (t === 'session' ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name)))]).filter(g => g[1].length);
-  }, [notes.length, q]);
+  }, [notes.length, q, store.index]);
   return (
     <div class={'frame m-' + mode}>
       <header class="top">
@@ -51,26 +60,31 @@ export function App({ store, onSwitch }) {
       {mode === 'planner' && <main class="stage wide"><Planner store={store} combat={combat} sessionPath={sessionPath} setSessionPath={setSessionPath} toast={toast} onOpen={name => { const n = store.byName(name); if (n) go('notes', n.path); else open(name); }} /></main>}
       {mode === 'notes' && <>
         <aside class="side" aria-label="Notes">
-          <input class="find" type="search" placeholder="Search notes" aria-label="Search notes" value={q} onInput={e => setQ(e.currentTarget.value)} />
+          <div class="findrow"><input class="find" type="search" placeholder="Search notes" aria-label="Search notes" value={q} onInput={e => setQ(e.currentTarget.value)} />{store.editing && <button class="chip plus" id="vdmNew" aria-label="New note" title="New note" onClick={() => setMaking(true)}>＋</button>}</div>
+          <div class="spec"><button class={'row' + (special === 'secrets' ? ' on' : '')} id="vdmSpecSecrets" onClick={() => setSpecial('secrets')}>Secrets</button><button class={'row' + (special === 'maps' ? ' on' : '')} id="vdmSpecMaps" onClick={() => setSpecial('maps')}>Maps</button></div>
           <div class="list">
             {groups.map(([t, list]) => (
               <section key={t}>
                 <h4>{TYPE_LABEL[t].plural}</h4>
-                {list.map(n => <button key={n.path} class={'row' + (n.path === path ? ' on' : '')} data-note={n.path} onClick={() => setPath(n.path)}>{n.name}</button>)}
+                {list.map(n => <button key={n.path} class={'row' + (n.path === path ? ' on' : '')} data-note={n.path} onClick={() => { setSpecial(''); setPath(n.path); }}>{n.name}</button>)}
               </section>
             ))}
           </div>
         </aside>
         <main class="stage">
-          {note && (
+          {special === 'secrets' && <Secrets store={store} toast={toast} onOpen={name => { setSpecial(''); open(name); }} />}
+          {special === 'maps' && <Maps store={store} />}
+          {!special && note && (
             <article class="sheet" key={note.path}>
-              <h1 id="vdmTitle">{note.name}</h1>
-              {fmChips(note).length > 0 && <div class="props">{fmChips(note).map(([k, v]) => <span key={k} class="prop"><b>{k}</b> {String(v).replace(/\[\[|\]\]/g, '')}</span>)}</div>}
+              <div class="titlerow"><h1 id="vdmTitle">{note.name}</h1>{store.editing && <button class="chip" id="vdmArchive" title="Move this note to the vault's trash" onClick={() => archive(note)}>Archive</button>}</div>
+              <Props note={note} store={store} />
               <Editor key={note.path} note={note} store={store} toast={toast} onOpen={open} />
+              {store.backlinks(note).length > 0 && <section class="back" aria-label="Mentioned in"><h3>Mentioned in</h3>{store.backlinks(note).map(b => <button key={b.path} class="lead" data-back={b.path} onClick={() => setPath(b.path)}><span>{b.name}</span><i aria-hidden="true" /><em>{TYPE_LABEL[b.type].one}</em></button>)}</section>}
             </article>
           )}
         </main>
       </>}
+      {making && <NewNote store={store} kinds={KINDS} onCancel={() => setMaking(false)} onDone={n => { setMaking(false); if (n) { setSpecial(''); setPath(n.path); } }} />}
       <nav class="pill" aria-label="Where to work">
         {MODES.map(([m, l]) => <button key={m} id={'mode-' + m} class={mode === m ? 'on' : ''} aria-current={mode === m ? 'page' : undefined} onClick={() => go(m)}>{l}</button>)}
       </nav>

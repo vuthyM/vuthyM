@@ -84,6 +84,17 @@ export async function openCampaignStore(vault, campaignPath, { editing = false, 
       const n = index.byPath.get(path); if (!n) return;
       await api.save(path, patchFrontmatter(n.text, changes));
     },
+    images: () => files.filter(f => /\.(png|jpe?g|gif|webp|svg)$/i.test(f)),
+    async imageUrl(path) { const b = await vault.readBlob(path); return URL.createObjectURL(b); },
+    /* a note goes to the vault's trash (not deleted); the caller keeps the text so it can be put back */
+    async archive(path) {
+      if (!state.editing) { const e = new Error('vdm is read-only on this vault.'); e.readOnly = true; throw e; }
+      const old = texts.get(path); if (old === undefined) return null;
+      await vault.moveToTrash(path);
+      texts.delete(path); const i = files.indexOf(path); if (i >= 0) files.splice(i, 1);
+      build(); api.emit();
+      return old;
+    },
     async create(type, name, body) {
       const clean = String(name).trim(); if (!clean) return null;
       const ex = api.byName(clean); if (ex) return ex;

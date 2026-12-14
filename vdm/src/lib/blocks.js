@@ -48,7 +48,7 @@ export const sameHeading = (a, b) => {
 };
 const canonIndex = title => SESSION_SECTIONS.findIndex(s => sameHeading(s, title));
 /* what an item looks like under each heading */
-export const itemPrefix = heading => (sameHeading(heading, 'Scenes') ? '- [ ] ' : '- ');
+export const itemPrefix = heading => (sameHeading(heading, 'Scenes') || sameHeading(heading, 'Secrets') ? '- [ ] ' : '- ');   // scenes and secrets are things to tick off
 
 /* where a section sits: [heading block index, one past its last block]; -1 when there is none */
 export function sectionRange(blocks, title, level = 2) {

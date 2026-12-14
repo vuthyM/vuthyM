@@ -57,6 +57,18 @@ await pg.fill('.ed-text textarea', '# Brother Calder\n\nWritten on the page.');
 await pg.click('.ed-actions .btn-primary'); await pg.waitForTimeout(400);
 check('saving from the book editor works (the note shows what was written)', (await pg.textContent('.nv-right')).includes('Written on the page.'));
 check('and the note is listed as an unpushed change', await pg.evaluate(() => window.__dmforge.S.working.count >= 1));
+// a session is a book too: tools on the left page, the notes on the right; and its editor writes on the page
+await pg.evaluate(() => window.__dmforge.A.goto(window.__dmforge.getIndex().byType.session[0].path)); await pg.waitForSelector('.session-page .nv-spread'); await pg.waitForTimeout(400);
+check('a session is a two-page spread: tools left, notes right', await pg.evaluate(() => { const l = document.querySelector('.nv-left'), r = document.querySelector('.nv-right'); return !!l.querySelector('.sp-modes') && !!l.querySelector('#editBtn') && !!r.querySelector('.edit-body') && r.getBoundingClientRect().left > l.getBoundingClientRect().right - 2; }));
+check('the Prep, Run and Wrap up tabs still switch', await (async () => { await pg.click('#mode-run'); await pg.waitForTimeout(250); const run = await pg.evaluate(() => document.querySelector('#mode-run').classList.contains('on')); await pg.click('#mode-prep'); return run; })());
+check('session tabs read on paper (ink on paper, not pale on pale)', await pg.evaluate(() => { const c = getComputedStyle(document.querySelector('#mode-wrap')).color.match(/\d+/g).map(Number); return c[0] < 140 && c[1] < 120; }));
+check('checkboxes are drawn light on the page, not black squares', await pg.evaluate(() => getComputedStyle(document.querySelector('.nv-right')).colorScheme === 'light'));
+await pg.click('#editBtn'); await pg.waitForSelector('.nv-spread.ed'); await pg.waitForTimeout(300);
+check('the session editor is the same two pages', await pg.evaluate(() => document.querySelectorAll('.nv-sheets i').length === 2 && document.querySelector('.ed-text').getBoundingClientRect().left > document.querySelector('.ed-fields').getBoundingClientRect().right));
+check('the session editor still has Add template', (await pg.locator('#editTemplateBtn').count()) === 1);
+await pg.click('.ed-actions .btn:not(.btn-primary)'); await pg.waitForTimeout(300);
+check('Cancel puts the page back', (await pg.locator('.session-page .nv-spread:not(.ed)').count()) === 1);
+check('the look is not painted over the DM Screen layout', await (async () => { await pg.evaluate(() => window.__dmforge.A.updateSetting('shell', 'cockpit')); const off = await pg.evaluate(() => !document.documentElement.hasAttribute('data-look')); await pg.evaluate(() => window.__dmforge.A.updateSetting('shell', 'classic')); return off && await pg.evaluate(() => document.documentElement.getAttribute('data-look') === 'tome-inn'); })());
 await pg.close();
 
 // olive tone

@@ -1044,7 +1044,7 @@ function paintPalette() {
   if (window.__dmfGraph && window.__dmfGraph.requestDraw) setTimeout(() => window.__dmfGraph.requestDraw(), 60);
 }
 /* the optional "Tome" look: glass panes over a warm room, serif lettering, notes as a book (tome.css; the standard look needs no attribute) */
-function paintLook() { try { const v = S.settings.look; if (v === 'tome-inn' || v === 'tome-olive') document.documentElement.setAttribute('data-look', v); else document.documentElement.removeAttribute('data-look'); } catch (e) { /* no document */ } }
+function paintLook() { try { const v = S.settings.look; if ((v === 'tome-inn' || v === 'tome-olive') && S.settings.shell !== 'cockpit') document.documentElement.setAttribute('data-look', v); else document.documentElement.removeAttribute('data-look'); } catch (e) { /* no document */ } }
 /* which dark style the page uses (the colours themselves are in styles.css; only Classic has dark styles) */
 function paintDarkStyle() { try { document.documentElement.setAttribute('data-dark', S.settings.darkStyle === 'slate' ? 'slate' : 'warm'); } catch (e) { /* no document */ } if (window.__dmfGraph && window.__dmfGraph.requestDraw) window.__dmfGraph.requestDraw(); }
 export function initSettings() {

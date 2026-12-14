@@ -134,7 +134,7 @@ function useItems() {
       <Seg name="ckParty" label="Party button on the top bar" value={st.ckParty === false ? 'off' : 'on'} onChange={v => updateSetting('ckParty', v === 'on')} options={[{ v: 'on', label: 'Show', id: 'setCkPartyOn' }, { v: 'off', label: 'Hide', id: 'setCkPartyOff' }]} />
     </Row>));
   add('appearance', 'look', 'Look', 'look style tome book old brown ancient parchment glass inn olive vvd', (
-    <Row key="look" id="look" title="Look" desc="Tome turns your notes into pages of a book and puts the rest on warm glass, in old serif lettering. It is a different skin over the same app: your notes, layout and colour theme are not changed. Needs a wide window to show the two-page spread.">
+    <Row key="look" id="look" title="Look" desc="Tome turns your notes into pages of a book and puts the rest on warm glass, in old serif lettering. It is a different skin over the same app: your notes and layout are not changed. Tome brings its own colours, so the colour theme below does not apply while it is on. On a narrow window the two pages stack.">
       <Seg name="look" label="Look" value={st.look === 'tome-inn' || st.look === 'tome-olive' ? st.look : ''} onChange={v => updateSetting('look', v)} options={[{ v: '', label: 'Standard', id: 'setLookStandard' }, { v: 'tome-inn', label: 'Tome, inn', id: 'setLookInn' }, { v: 'tome-olive', label: 'Tome, olive', id: 'setLookOlive' }]} />
     </Row>));
   add('appearance', 'palette', 'Colour theme', 'palette colour color theme dark light night day tide fig olive classic navy plum rust rose brown gold', (

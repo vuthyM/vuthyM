@@ -7,6 +7,16 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.70.0', date: '2026-12-14', title: 'Tome: an old-book look (optional)',
+    changes: [
+      ['new', 'Settings, Appearance, Look: Tome (inn, or olive). Menus and lists sit on warm glass over a softly blurred room, in old serif lettering. Standard stays the default and nothing changes until you pick it.'],
+      ['new', 'Tome: a note is a two-page book. Its properties are a ledger on the left page with a “Mentioned in” list under them; the text is on the right page, with a drop cap and running heads.'],
+      ['new', 'Tome: Edit writes on the page. The fields are lines of the ledger and the text is lined paper, saved the same way as before.'],
+      ['new', 'Tome: a monster\'s stat block is a parchment card with red rules. On a narrow window the two pages stack.'],
+      ['improved', 'New open-licensed fonts for it: IM Fell English, Crimson Pro and Libre Baskerville. The paper, leather and glass are all drawn by the app, so there are no picture files.'],
+    ],
+  },
+  {
     version: '2.68.3', date: '2026-12-13', title: 'Monster builder: Fill in the form reads more stat blocks',
     changes: [
       ['fixed', 'Monster builder, Fill in the form: a note\'s properties block (the --- lines at the top) is no longer taken as the monster\'s name. What it says (name, size, creature type, alignment, CR) fills any gap the text leaves.'],

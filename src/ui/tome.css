@@ -64,7 +64,7 @@ html[data-look^="tome"] .btn,html[data-look^="tome"] button,html[data-look^="tom
 html[data-look^="tome"] .btn-primary{background:linear-gradient(var(--accent),color-mix(in srgb,var(--accent) 78%,#000));color:var(--accent-fg);border-color:transparent}
 
 /* ---------- a note as a book ---------- */
-html[data-look^="tome"] .split.has-sel{grid-template-columns:minmax(210px,250px) minmax(0,1fr)}
+html[data-look^="tome"] .split.has-sel:not(.reader){grid-template-columns:minmax(210px,250px) minmax(0,1fr)}
 html[data-look^="tome"] .nv-card{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;box-shadow:none;padding:4px 14px 34px 4px;container-type:inline-size;container-name:nv}
 html[data-look^="tome"] .nv-card>.unpushed-bar{margin:0 0 10px;border-radius:12px}
 html[data-look^="tome"] .nv-spread{position:relative;display:grid;grid-template-columns:1fr 1fr;min-height:620px;padding:12px 12px 14px;isolation:isolate}
@@ -180,3 +180,18 @@ html[data-look^="tome"] .ml-block table{width:100%;border-collapse:collapse;text
 html[data-look^="tome"] .ml-block th{color:#7a2418;font:600 13px 'Crimson Pro',Georgia,serif;letter-spacing:.08em;border:0;background:none}
 html[data-look^="tome"] .ml-block td{border:0;background:none;color:#2e241b}
 html[data-look^="tome"] .modal{background:var(--glass-2);backdrop-filter:blur(26px) saturate(1.15);-webkit-backdrop-filter:blur(26px) saturate(1.15);border:1px solid var(--glass-line)}
+
+/* ---------- the session page: tools and tabs on the left page, the notes on the right ---------- */
+html[data-look^="tome"] .nv-left,html[data-look^="tome"] .nv-right,html[data-look^="tome"] .nv-spread.ed,html[data-look^="tome"] .ml-block{color-scheme:light;accent-color:var(--oxblood)}
+html[data-look^="tome"] .nv-left h1,html[data-look^="tome"] .nv-right h1{font-family:'IM Fell English','Iowan Old Style',Georgia,serif;font-weight:400;color:var(--oxblood);font-size:34px;line-height:1.1;margin:0 0 6px}
+html[data-look^="tome"] .nv-left .sp-back,html[data-look^="tome"] .nv-left .sp-sub,html[data-look^="tome"] .nv-left .sp-path,html[data-look^="tome"] .nv-left .muted,html[data-look^="tome"] .nv-right .muted{color:var(--ink-muted)}
+html[data-look^="tome"] .nv-left .sp-title{font-size:38px;line-height:1.05;margin:4px 0 2px;color:var(--oxblood)}
+html[data-look^="tome"] .nv-left .sp-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+html[data-look^="tome"] .nv-left .sp-modes{background:rgba(93,69,51,.12);border:1px solid rgba(93,69,51,.35);border-radius:6px;padding:3px}
+html[data-look^="tome"] .nv-left .sp-mode{color:var(--ink-muted);font:700 12px 'Libre Baskerville',Georgia,serif;border-radius:4px}
+html[data-look^="tome"] .nv-left .sp-mode.on{background:var(--paper);color:var(--oxblood);box-shadow:0 1px 3px rgba(40,26,12,.3),inset 0 0 0 1px rgba(93,69,51,.4)}
+html[data-look^="tome"] .nv-left .sp-bar{margin-top:10px}
+html[data-look^="tome"] .nv-left details>summary{color:var(--ink)}
+html[data-look^="tome"] .nv-left .badge,html[data-look^="tome"] .nv-left .pill{color:var(--ink);background:rgba(93,69,51,.14);border-color:rgba(93,69,51,.4)}
+html[data-look^="tome"] .nv-right .callout,html[data-look^="tome"] .nv-right blockquote{background:rgba(93,69,51,.10);border:1px solid rgba(93,69,51,.4);border-left:3px solid var(--oxblood);color:var(--ink)}
+html[data-look^="tome"] .nv-spread.ed .ed-text textarea{min-height:max(460px,62vh)!important}

@@ -536,13 +536,16 @@ function SessionPage({ note, idx }) {
   const ck = useCockpit();
   const deck = ck && mode === 'run';          // the Cockpit's Run: the run order on the left, the live tools on the right, a bar of tools at the bottom
   const card = (
-    <div class="card session-page" data-mode={mode}>
+    <div class="card session-page nv-card" data-mode={mode}>
       {note.pending && (
         <div class="unpushed-bar">
           <span>{note.pending === 'create' ? 'New note. Not in your vault until you push.' : 'Edited. Not in your vault until you push.'}</span>
           <button class="btn btn-sm" onClick={() => discardChange(note.path)}>{note.pending === 'create' ? 'Discard note' : 'Undo my edits'}</button>
         </div>
       )}
+      <div class="nv-spread">
+      <div class="nv-left tome-page">
+      <div class="nv-run" aria-hidden="true"><span>Session {note.snum != null ? note.snum : ''}</span><em>{note.sdate || ''}</em></div>
       <div class="note-head sp-head">
       <div class="sp-top">
         <button class="linkish sp-back" id="backToList" onClick={() => set({ selected: null, editing: false })}>← All sessions</button>
@@ -596,7 +599,12 @@ function SessionPage({ note, idx }) {
           )}
         </div>
       </details>
+      </div>
+      <div class="nv-right tome-page">
+      <div class="nv-run" aria-hidden="true"><span>{note.name}</span></div>
       {note.body.trim() ? <EditableBody note={note} idx={idx} rev={s.dataRev} fallback={<Markdown body={viewBody(note)} index={idx} rev={s.dataRev} ctx={note.path} />} jump={s.jump} /> : <p class="muted">This note has no text yet. Choose Edit to add some.</p>}
+      </div>
+      </div>
     </div>
   );
   if (!deck) return card;
@@ -724,7 +732,7 @@ function NoteEditor({ note }) {
     setBody(r.text);
     setTimeout(() => { const t = ta.current; if (t) { t.focus(); t.setSelectionRange(r.caret, r.caret); } }, 0);
   };
-  const book = note.type !== 'session';
+  const book = true;
   const names = idx.notes.map(n => n.name).sort((a, b) => a.localeCompare(b));
   return (
     <div class={'card' + (book ? ' nv-card' : '')}>

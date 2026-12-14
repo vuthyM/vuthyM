@@ -24,6 +24,9 @@ FACES = [
   ('Bricolage Grotesque', 'bricolage-grotesque', [(600, 'normal', None), (700, 'normal', '700 800')], 100),
   ('Barlow', 'barlow', [(400, 'normal', None), (500, 'normal', None), (600, 'normal', None), (400, 'italic', None)], 100),
   ('Barlow Condensed', 'barlow-condensed', [(600, 'normal', None), (700, 'normal', None), (800, 'normal', None), (800, 'italic', None)], 100),
+  ('IM Fell English', 'im-fell-english', [(400, 'normal', None), (400, 'italic', None)], 100),
+  ('Crimson Pro', 'crimson-pro', [(400, 'normal', None), (600, 'normal', '600 800'), (400, 'italic', None)], 106),
+  ('Libre Baskerville', 'libre-baskerville', [(400, 'normal', None), (700, 'normal', '700 800'), (400, 'italic', None)], 90),
   ('DM Sans', 'dm-sans', [(400, 'normal', None), (500, 'normal', None), (600, 'normal', None), (700, 'normal', None), (400, 'italic', None)], 100),
 ]
 out = [MARK]

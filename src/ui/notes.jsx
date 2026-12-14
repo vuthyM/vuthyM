@@ -605,10 +605,30 @@ function SessionPage({ note, idx }) {
       {note.body.trim() ? <EditableBody note={note} idx={idx} rev={s.dataRev} fallback={<Markdown body={viewBody(note)} index={idx} rev={s.dataRev} ctx={note.path} />} jump={s.jump} /> : <p class="muted">This note has no text yet. Choose Edit to add some.</p>}
       </div>
       </div>
+      <Ribbons note={note} />
     </div>
   );
   if (!deck) return card;
   return <RunDeck note={note} card={card} live={live} />;
+}
+
+
+/* Tome: the ribbon bookmarks on the edge of the book. They are the same four groups as the sidebar; the one you are in is pulled out. */
+const RIBBONS = [['story', 'Story', 'session'], ['world', 'World', 'npc'], ['table', 'Table', 'player'], ['ref', 'Reference', 'rules']];
+function ribbonGroup(type) {
+  if (type === 'session' || type === 'plot') return 'story';
+  if (type === 'player') return 'table';
+  return 'world';
+}
+function Ribbons({ note }) {
+  const here = ribbonGroup(note.type);
+  return (
+    <nav class="nv-ribbons" aria-label="Bookmarks">
+      {RIBBONS.map(([g, label, sec]) => (
+        <button key={g} type="button" class={'nv-ribbon r-' + g + (here === g ? ' here' : '')} data-ribbon={g} aria-current={here === g ? 'true' : undefined} title={'Go to ' + label} onClick={() => setSection(sec)}>{label}</button>
+      ))}
+    </nav>
+  );
 }
 
 export function NoteView({ note }) {
@@ -686,6 +706,7 @@ export function NoteView({ note }) {
       )}
       </div>
       </div>
+      <Ribbons note={note} />
     </div>
   );
 }

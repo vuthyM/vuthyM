@@ -7,6 +7,15 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.71.0', date: '2026-12-14', title: 'Tome layout (preview): a campaign book, not a file browser',
+    changes: [
+      ['new', 'Settings, Appearance, Interface, Tome (preview): a new layout. Planner has your session written on the left and a bench of tool panels on the right (Tracker, Party, Dice, Compendium, Rules, Clocks, Secrets, Live) in tabs you can add to. Start session makes it live.'],
+      ['new', 'Tome: a bottom pill switches between Planner, Campaign (every page, in tabs) and Journal (a book: a contents page with dotted leaders, bookmarks to narrow it, and the note laid out as a page). A rail of your sessions runs down the left and the notes you have open are chips along the top.'],
+      ['new', 'Tome look, Classic layout: ribbon bookmarks on the book that jump between Story, World, Table and Reference, and a page turn when you open another note. Both stop when your computer asks for reduced motion.'],
+      ['improved', 'Nothing changes until you choose it: Classic is still the default and DM Screen is untouched. If anything looks wrong, ?layout=classic in the address is the way back.'],
+    ],
+  },
+  {
     version: '2.70.0', date: '2026-12-14', title: 'Tome: an old-book look (optional)',
     changes: [
       ['new', 'Settings, Appearance, Look: Tome (inn, or olive). Menus and lists sit on warm glass over a softly blurred room, in old serif lettering. Standard stays the default and nothing changes until you pick it.'],

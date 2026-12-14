@@ -113,6 +113,13 @@ export function Editor({ note, store, toast, onOpen }) {
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, []);
+  /* the note changed from outside the editor (a recap or a generated result was added): show it, unless you are mid-sentence */
+  useEffect(() => {
+    if (clearTimeoutPending()) return;
+    const theirs = serializeBlocks(parseBlocks(note.body));
+    if (theirs !== serializeBlocks(live.current)) { const bs = parseBlocks(note.body); live.current = bs; setBlocks(bs); pushHist(bs); setActive(null); }
+  }, [note.body]);
+  function clearTimeoutPending() { return saveT.current !== 0 && saved !== 'Saved'; }
   const idxOf = id => live.current.findIndex(b => b.id === id);
   const setText = (id, text) => typing(live.current.map(b => (b.id === id ? { ...b, text } : b)));
   const say = (msg, back) => toast(msg, back != null ? { label: 'Undo', run: () => restoreTo(back) } : null);

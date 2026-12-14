@@ -1,6 +1,8 @@
 import { useState } from 'preact/hooks';
 import { Editor } from './editor.jsx';
 import { CombatPanel } from './combat.jsx';
+import { GeneratePanel } from './generate.jsx';
+import { markRan } from '../../../dmforge-v2/src/core/encounters.js';
 import { PartyPanel, DicePanel, CompendiumPanel, playersOf, monsterByKey } from './panels.jsx';
 
 /* The Planner: your session written on the left, a bench of tools on the right (a bento of glass panels). */
@@ -18,6 +20,10 @@ export function Planner({ store, combat, sessionPath, setSessionPath, toast, onO
   const note = store.note(sessionPath) || sessions[0];
   const players = playersOf(store);
   const [sel, setSel] = useState('');
+  const need = () => { if (!store.editing) { toast('Turn editing on to write into the session.'); return false; } if (!note) { toast('Make a session note first.'); return false; } return true; };
+  const addGen = async (text, g) => { if (!need()) return; try { await store.addTo(note.path, { heading: 'Subjects', line: '- ' + text }); toast('Added to “Subjects” in ' + note.name + '.'); } catch (e) { toast('Could not save: ' + e.message); } };
+  const recap = async md => { if (!need()) return; try { await store.addTo(note.path, { markdown: md }); toast('Saved the fight to ' + note.name + '.'); } catch (e) { toast('Could not save: ' + e.message); } };
+  const ran = async enc => { if (!store.editing || !note) return; try { await store.writeBody(note.path, markRan(note.body, enc, new Date().toISOString().slice(0, 10))); } catch (e) { /* the fight still runs */ } };
   return (
     <div class="planner">
       <section class="pad" aria-label="Session notes">
@@ -29,9 +35,10 @@ export function Planner({ store, combat, sessionPath, setSessionPath, toast, onO
         {note ? <article class="sheet in-pad" key={note.path}><h1>{note.name}</h1><Editor key={note.path} note={note} store={store} toast={toast} onOpen={onOpen} /></article> : <p class="muted">Make a session note to plan in.</p>}
       </section>
       <div class="bench">
-        <Panel id="combat" title="Combat" wide><CombatPanel combat={combat} players={players} openStat={k => setSel(k)} /></Panel>
+        <Panel id="combat" title="Combat" wide><CombatPanel combat={combat} players={players} openStat={k => setSel(k)} session={note} onRan={ran} onRecap={recap} say={toast} /></Panel>
         <Panel id="party" title="Party"><PartyPanel players={players} combat={combat} /></Panel>
         <Panel id="dice" title="Dice"><DicePanel /></Panel>
+        <Panel id="generate" title="Generate" wide><GeneratePanel onAdd={addGen} /></Panel>
         <Panel id="compendium" title="Compendium" wide><CompendiumPanel combat={combat} selected={sel} setSelected={setSel} /></Panel>
       </div>
     </div>

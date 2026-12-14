@@ -47,7 +47,7 @@ check('Undo puts it straight back', (await pg.locator('.row', { hasText: 'The Dr
 // secrets
 await pg.click('.row >> text=Session 12').catch(async () => { await pg.locator('.row').filter({ hasText: 'Session 12' }).first().click(); });
 await pg.waitForSelector('#vdmCapture');
-await pg.fill('#vdmCapture', 'secret: the ferryman sold the key — Old Tam\'s ledger; the missing rope'); await pg.press('#vdmCapture', 'Enter'); await pg.waitForTimeout(500);
+await pg.fill('#vdmCapture', 'secret: the ferryman sold the key — Old Tam\'s ledger; the missing rope'); await pg.press('#vdmCapture', 'Enter'); await pg.waitForTimeout(1100);
 await pg.click('#vdmSpecSecrets'); await pg.waitForSelector('#vdmSecrets');
 check('Secrets gathers them from the sessions, with their clues', (await pg.locator('[data-secret]').count()) >= 1 && (await pg.textContent('#vdmSecrets')).includes('the missing rope'));
 check('and says when a secret has too few ways to find it', (await pg.textContent('#vdmSecrets')).includes('2/3 ways'));

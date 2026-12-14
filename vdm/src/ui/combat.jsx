@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CONDITIONS, isDown, deathState, groupsOf, moveInit, parseHpEntry, applyHp, hpTone, initials, hue, E } from '../lib/combatx.js';
 import { loadSrd, searchMonsters, combatSpec, crLabel } from '../../../dmforge-v2/src/core/monsters.js';
 import { useSrd } from './panels.jsx';
+import { parseEncounters, resolveItems } from '../../../dmforge-v2/src/core/encounters.js';
 
 /* Combat, made to be read at a glance and run with one hand:
    - the turn order is a row of cards across the top; the one whose turn it is glows; drag a card to change the order
@@ -151,7 +152,26 @@ export function AddCreature({ act, players }) {
   );
 }
 
-export function CombatPanel({ combat, players, openStat }) {
+export function CombatPanel({ combat, players, openStat, session, onRan, onRecap, say }) {
+  const srdList = useSrd();
+  const encs = session ? parseEncounters(session.body).filter(e => e.items.length) : [];
+  const loadEnc = enc => {
+    if (!srdList) return;
+    const { found, missing: miss0 } = resolveItems(enc.items, srdList);
+    // a name that is not exact ("Goblin") is read as the closest creature whose name starts with it ("Goblin Warrior"), and you are told
+    const missing = [], guessed = [];
+    for (const it of miss0) {
+      const k = it.name.toLowerCase().replace(/s$/, '');
+      const c = srdList.filter(m => String(m.n).toLowerCase().startsWith(k)).sort((a, b) => String(a.n).length - String(b.n).length || (a.cr || 0) - (b.cr || 0))[0];
+      if (c) { found.push({ m: c, qty: it.qty, name: it.name }); guessed.push(it.name + ' → ' + c.n); } else missing.push(it);
+    }
+    combat.act(st => { for (const f of found) E.addCombatant(st, { ...combatSpec(f.m), init: 'roll', count: f.qty }); });
+    if (say && (missing.length || guessed.length)) say((guessed.length ? 'Read as ' + guessed.join(', ') + '. ' : '') + (missing.length ? 'Not in the monster book: ' + missing.map(m => m.qty + '× ' + m.name).join(', ') + '. Add them by name.' : ''));
+    if (onRan) onRan(enc);
+  };
+  const encBar = encs.length > 0 && (
+    <div class="encs" aria-label="Encounters in this session">{encs.map(e => <button key={e.start} class={'chipb' + (e.ran ? '' : ' go')} data-enc={e.title} title={e.items.map(i => i.qty + '× ' + i.name).join(', ') + (e.ran ? ' (ran ' + e.ran + ')' : '')} onClick={() => loadEnc(e)}>▶ {e.title}</button>)}</div>
+  );
   const [, tick] = useState(0);
   useEffect(() => combat.subscribe(() => tick(x => x + 1)), [combat]);
   const state = combat.get();
@@ -173,6 +193,7 @@ export function CombatPanel({ combat, players, openStat }) {
       <div class="cb cb-empty">
         <h3>No fight running</h3>
         <p>Start with your party, then add the creatures.</p>
+        {encBar}
         <button class="big" id="cbStart" onClick={() => { addParty(); }}>Start a fight{players.length ? ' with the party' : ''}</button>
         {combat.can().undo && <button class="link" onClick={() => combat.undo()}>Bring back the last fight</button>}
       </div>
@@ -192,9 +213,11 @@ export function CombatPanel({ combat, players, openStat }) {
           <button id="cbRedo" disabled={!can.redo} onClick={() => combat.redo()} title="Redo">↷</button>
           <button id="cbRollFoes" onClick={() => act(st => E.rollEnemies(st))} title="Roll initiative for every creature that isn't a player">🎲 Roll enemies</button>
           {players.length > 0 && <button id="cbAddParty" onClick={addParty}>+ Party</button>}
+          {onRecap && <button id="cbRecap" onClick={() => onRecap(E.summaryMarkdown(state, new Date().toISOString().slice(0, 10)))} title="Write who is up and who fell into the session notes">Save recap</button>}
           <button id="cbEnd" class="end" onClick={() => combat.end()} title="End the fight (Undo brings it back)">End</button>
         </div>
       </div>
+      {encBar}
       <AddCreature act={act} players={players} />
       {noInit && <div class="hint">Ask the players for their initiative, then click <b>init?</b> on their card to type it in.</div>}
       <Ribbon state={state} act={act} />

@@ -4,6 +4,7 @@ import { Planner } from './planner.jsx';
 import { Home } from './home.jsx';
 import { Props } from './props.jsx';
 import { Secrets, Maps, NewNote } from './special.jsx';
+import { QuickFind } from './quickfind.jsx';
 import { createCombatStore } from '../lib/combatx.js';
 import { TYPE_LABEL } from '../lib/store.js';
 
@@ -29,6 +30,8 @@ export function App({ store, onSwitch }) {
   const [q, setQ] = useState('');
   const [special, setSpecial] = useState('');
   const [making, setMaking] = useState(false);
+  const [finding, setFinding] = useState(false);
+  useEffect(() => { const k = e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFinding(f => !f); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const [toastMsg, setToast] = useState(null);
   const note = store.note(path);
   useEffect(() => { if (!path) return; const r = [{ path, at: Date.now() }, ...recent.filter(x => x.path !== path)].slice(0, 8); setRecent(r); lsSet('vdm:recent', JSON.stringify(r)); }, [path]);
@@ -85,6 +88,7 @@ export function App({ store, onSwitch }) {
         </main>
       </>}
       {making && <NewNote store={store} kinds={KINDS} onCancel={() => setMaking(false)} onDone={n => { setMaking(false); if (n) { setSpecial(''); setPath(n.path); } }} />}
+      {finding && <QuickFind store={store} onClose={() => setFinding(false)} go={(m, p) => { setFinding(false); setSpecial(''); go(m, p); }} />}
       <nav class="pill" aria-label="Where to work">
         {MODES.map(([m, l]) => <button key={m} id={'mode-' + m} class={mode === m ? 'on' : ''} aria-current={mode === m ? 'page' : undefined} onClick={() => go(m)}>{l}</button>)}
       </nav>

@@ -84,6 +84,16 @@ export async function openCampaignStore(vault, campaignPath, { editing = false, 
       const n = index.byPath.get(path); if (!n) return;
       await api.save(path, patchFrontmatter(n.text, changes));
     },
+    /* adds text to a note: a line under one of the session headings, or a block at the end */
+    async addTo(path, { heading, line, markdown }) {
+      const { parseBlocks, serializeBlocks, fileUnder } = await import('./blocks.js');
+      const n = index.byPath.get(path); if (!n) return false;
+      let bs = parseBlocks(n.body);
+      if (heading) bs = fileUnder(bs, heading, line).blocks;
+      else bs = [...bs, ...parseBlocks(markdown)];
+      await api.writeBody(path, serializeBlocks(bs));
+      return true;
+    },
     images: () => files.filter(f => /\.(png|jpe?g|gif|webp|svg)$/i.test(f)),
     async imageUrl(path) { const b = await vault.readBlob(path); return URL.createObjectURL(b); },
     /* a note goes to the vault's trash (not deleted); the caller keeps the text so it can be put back */

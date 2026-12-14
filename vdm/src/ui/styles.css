@@ -271,3 +271,15 @@ input.bad{border-color:#e07a5f!important}
 @font-face{font-family:'IM Fell English';font-style:italic;font-weight:400;font-display:swap;src:url('../../node_modules/@fontsource/im-fell-english/files/im-fell-english-latin-400-italic.woff2') format('woff2')}
 @font-face{font-family:'Crimson Pro';font-style:normal;font-weight:400;font-display:swap;src:url('../../node_modules/@fontsource/crimson-pro/files/crimson-pro-latin-400-normal.woff2') format('woff2')}
 @font-face{font-family:'Crimson Pro';font-style:italic;font-weight:400;font-display:swap;src:url('../../node_modules/@fontsource/crimson-pro/files/crimson-pro-latin-400-italic.woff2') format('woff2')}
+
+/* ---- the players' side ---- */
+.tbtns{display:flex;gap:6px;flex:none}
+.ps{position:fixed;inset:0;z-index:80;background:#120b05;overflow-y:auto;display:flex;justify-content:center;padding:70px 20px 60px}
+.ps::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 30%,#3a2612,#120b05 70%)}
+.ps-bar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:10px 14px;background:linear-gradient(rgba(10,6,2,.92),transparent);transition:opacity .4s;z-index:2}.ps-bar.hide{opacity:0;pointer-events:none}
+.ps-page{width:min(900px,100%);align-self:flex-start;background:#cdbda3;color:#2e241b;border-radius:6px;padding:56px 70px 70px;box-shadow:0 24px 70px rgba(0,0,0,.7);font:400 22px/1.55 'Crimson Pro','Iowan Old Style',Georgia,serif;text-shadow:none;min-height:60vh;color-scheme:light}
+.ps-body h1{font:400 56px/1.05 'IM Fell English',Georgia,serif;color:#7a2418;margin:0 0 14px}.ps-body h2{font:400 36px 'IM Fell English',Georgia,serif;color:#7a2418;border-bottom:1px solid rgba(93,69,51,.5);margin:26px 0 6px}.ps-body h3{font:400 28px 'IM Fell English',Georgia,serif;color:#7a2418}
+.ps-body p,.ps-body li{text-align:justify;hyphens:auto}.ps-body input[type=checkbox]{pointer-events:none;accent-color:#7a2418}
+.ps-body img{max-width:100%}.ps-none{text-align:center;color:#5f4d3c;padding-top:12vh}
+
+.waiting{margin:14px 6px 0}.waiting>button{background:none;border:0;color:var(--gold);font:700 12px var(--ui);padding:4px 0}.waiting ul{list-style:none;margin:4px 0 0;padding:0}.waiting li button{background:none;border:0;color:var(--text-2);font:400 13px var(--ui);padding:3px 0;text-align:left}.waiting li button:hover{color:var(--text);text-decoration:underline}

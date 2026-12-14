@@ -1,0 +1,36 @@
+# Builds the vdm installers for Mac and Windows. Run it by hand (Actions, "vdm desktop", Run workflow) or push a tag like vdm-v0.3.0.
+# The installers are NOT signed or notarised until the Apple and Windows certificates are added as repository secrets (see vdm/docs/PACKAGING.md),
+# so the first launch shows a security warning.
+name: vdm desktop
+on:
+  workflow_dispatch: {}
+  push:
+    tags: ['vdm-v*']
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install DM Forge's packages (vdm borrows its note-reading code and fonts for now)
+        run: npm ci
+        working-directory: dmforge-v2
+      - name: Install the desktop packages
+        run: npm install
+        working-directory: vdm/desktop
+      - name: Build the installer
+        run: npm run dist
+        working-directory: vdm/desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vdm-${{ matrix.os }}
+          path: |
+            vdm/desktop/dist/*.dmg
+            vdm/desktop/dist/*.zip
+            vdm/desktop/dist/*.exe

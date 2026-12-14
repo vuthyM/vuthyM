@@ -1,0 +1,21 @@
+{
+  "name": "vdm-desktop",
+  "productName": "vdm",
+  "version": "0.3.0",
+  "description": "vdm for Mac and Windows",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "prepare-app": "node ../build.mjs && node -e \"require('fs').copyFileSync('../dist/vdm.html','app.html')\"",
+    "dist": "npm run prepare-app && electron-builder"
+  },
+  "build": {
+    "appId": "app.vdm.desktop",
+    "productName": "vdm",
+    "files": ["main.js", "preload.js", "app.html"],
+    "mac": { "category": "public.app-category.productivity", "target": ["dmg", "zip"] },
+    "win": { "target": ["nsis", "zip"] }
+  },
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.0.0" }
+}

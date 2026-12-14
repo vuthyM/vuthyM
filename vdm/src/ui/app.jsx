@@ -6,6 +6,7 @@ import { Journal } from './journal.jsx';
 import { ShelfPage } from './shelf.jsx';
 import { openShelf } from '../lib/shelf.js';
 import { Props } from './props.jsx';
+import { PlayersSide } from './players.jsx';
 import { Secrets, Maps, NewNote } from './special.jsx';
 import { QuickFind } from './quickfind.jsx';
 import { createCombatStore } from '../lib/combatx.js';
@@ -33,6 +34,7 @@ export function App({ store, onSwitch }) {
   const [q, setQ] = useState('');
   const [special, setSpecial] = useState('');
   const [making, setMaking] = useState(false);
+  const [showing, setShowing] = useState(false);
   const [finding, setFinding] = useState(false);
   const [shelves, setShelves] = useState({});
   useEffect(() => { if ((mode === 'workshop' || mode === 'library') && !shelves[mode]) openShelf(store.vault, mode, store).then(sh => setShelves(x => ({ ...x, [mode]: sh }))).catch(() => {}); }, [mode, store]);
@@ -86,7 +88,7 @@ export function App({ store, onSwitch }) {
           {special === 'maps' && <Maps store={store} />}
           {!special && note && (
             <article class="sheet" key={note.path}>
-              <div class="titlerow"><h1 id="vdmTitle">{note.name}</h1>{store.editing && <button class="chip" id="vdmArchive" title="Move this note to the vault's trash" onClick={() => archive(note)}>Archive</button>}</div>
+              <div class="titlerow"><h1 id="vdmTitle">{note.name}</h1><span class="tbtns"><button class="chip" id="vdmPlayers" title="Show this note to the table, with your secrets taken out" onClick={() => setShowing(true)}>Players' side</button>{store.editing && <button class="chip" id="vdmArchive" title="Move this note to the vault's trash" onClick={() => archive(note)}>Archive</button>}</span></div>
               <Props note={note} store={store} />
               <Editor key={note.path} note={note} store={store} toast={toast} onOpen={open} />
               {store.backlinks(note).length > 0 && <section class="back" aria-label="Mentioned in"><h3>Mentioned in</h3>{store.backlinks(note).map(b => <button key={b.path} class="lead" data-back={b.path} onClick={() => setPath(b.path)}><span>{b.name}</span><i aria-hidden="true" /><em>{TYPE_LABEL[b.type].one}</em></button>)}</section>}
@@ -95,6 +97,7 @@ export function App({ store, onSwitch }) {
         </main>
       </>}
       {making && <NewNote store={store} kinds={KINDS} onCancel={() => setMaking(false)} onDone={n => { setMaking(false); if (n) { setSpecial(''); setPath(n.path); } }} />}
+      {showing && note && <PlayersSide note={note} store={store} onClose={() => setShowing(false)} />}
       {finding && <QuickFind store={store} onClose={() => setFinding(false)} go={(m, p) => { setFinding(false); setSpecial(''); go(m, p); }} />}
       <nav class="pill" aria-label="Where to work">
         {MODES.map(([m, l]) => <button key={m} id={'mode-' + m} class={mode === m ? 'on' : ''} aria-current={mode === m ? 'page' : undefined} onClick={() => go(m)}>{l}</button>)}

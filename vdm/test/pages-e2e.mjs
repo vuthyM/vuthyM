@@ -60,6 +60,23 @@ check('Maps lists the pictures in the campaign', (await pg.locator('[data-map]')
 await pg.waitForSelector('.mapview img'); 
 check('and shows one, which can be zoomed', await (async () => { await pg.click('[aria-label="Zoom in"]'); return (await pg.locator('.mapview img').getAttribute('style')).includes('125%'); })());
 
+// the players' side
+await pg.click('.row >> text=Brother Calder'); await pg.waitForSelector('.ledger');
+await pg.evaluate(async () => { const s = window.__vdm.store; const n = s.byName('Brother Calder'); await s.save(n.path, n.text + '\n## Secrets\n\n- He is guarding the bell clappers.\n\n## What he does\n\nSings in the chapel.\n\n> [!dm] Only for me\n> He lies.\n'); });
+await pg.waitForTimeout(400);
+await pg.click('#vdmPlayers'); await pg.waitForSelector('.ps-body');
+const seen = await pg.textContent('.ps-body');
+check('the players\' side shows the note large, with the DM\'s secrets taken out', seen.includes('Sings in the chapel') && !seen.includes('bell clappers') && !seen.includes('He lies') && !seen.includes('Only for me'), seen.slice(0, 200));
+check('the DM can see what was hidden (in a bar that fades away)', (await pg.textContent('.ps-bar')).includes('Hidden from the table'));
+await pg.waitForTimeout(3600);
+check('the bar fades so the table sees only the page', (await pg.locator('.ps-bar.hide').count()) === 1);
+await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
+check('Esc brings you back, and the note itself still has its secrets', (await pg.locator('.ps').count()) === 0 && (await note('Brother Calder')).body.includes('bell clappers'));
+await pg.click('.row >> text=Session 12').catch(async () => { await pg.locator('.row').filter({ hasText: 'Session 12' }).first().click(); });
+await pg.click('#vdmPlayers'); await pg.waitForSelector('.ps-none');
+check('a session note is never shown to players', (await pg.locator('.ps-body').count()) === 0);
+await pg.keyboard.press('Escape');
+
 check('no page errors', errs.length === 0, errs.join(' | '));
 await b.close();
 const ok = results.every(Boolean); console.log(ok ? 'ALL PASS ' : 'FAILURES ', results.filter(Boolean).length + '/' + results.length);

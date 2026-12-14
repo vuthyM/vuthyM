@@ -14,6 +14,7 @@ await pg.goto(FILE); await pg.click('#vdmPractice'); await pg.waitForSelector('.
 // Home: the least it can say
 check('Home shows the campaign, a few next steps and recent notes', (await pg.textContent('.home h1')) === 'Ashfall' && (await pg.locator('.hrow').count()) <= 4 && (await pg.locator('.home h2').count()) === 1);
 check('Home has no walls of boxes (under 12 buttons)', (await pg.locator('.home button').count()) < 12);
+check('anything waiting is one quiet line that opens only when you ask', (await pg.locator('#homeWaiting').count()) <= 1 && (await pg.locator('.waiting li').count()) === 0);
 await pg.click('.hrow >> nth=0'); await pg.waitForSelector('.planner');
 check('the first next step opens the Planner on the session', (await pg.locator('.planner .pad .sheet > h1').textContent()).includes('Session'));
 check('the Planner has the session on the left and a bench of tools on the right', await pg.evaluate(() => { const l = document.querySelector('.pad').getBoundingClientRect(), r = document.querySelector('.bench').getBoundingClientRect(); return r.left >= l.right - 2 && ['combat', 'party', 'dice', 'compendium'].every(k => document.querySelector('[data-panel=' + k + ']')); }));

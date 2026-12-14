@@ -1027,6 +1027,7 @@ function cleanSettings(o) {
   if (o && (o.darkStyle === 'warm' || o.darkStyle === 'slate')) out.darkStyle = o.darkStyle;
   if (o && FONT_SET_IDS.includes(o.fontSet)) out.fontSet = o.fontSet;
   if (o && PALETTE_IDS.includes(o.palette)) out.palette = o.palette;
+  if (o && (o.look === '' || o.look === 'tome-inn' || o.look === 'tome-olive')) out.look = o.look;
   if (o && typeof o.autoPush === 'boolean') out.autoPush = o.autoPush;
   if (o && [5, 10, 20, 30].includes(o.autoPushMins)) out.autoPushMins = o.autoPushMins;
   if (o && [15, 30, 60].includes(o.ideasSaveSecs)) out.ideasSaveSecs = o.ideasSaveSecs;
@@ -1042,11 +1043,13 @@ function paintPalette() {
   try { const id = paletteId(S.settings.palette); if (id === 'classic') document.documentElement.removeAttribute('data-palette'); else document.documentElement.setAttribute('data-palette', id); } catch (e) { /* no document */ }
   if (window.__dmfGraph && window.__dmfGraph.requestDraw) setTimeout(() => window.__dmfGraph.requestDraw(), 60);
 }
+/* the optional "Tome" look: glass panes over a warm room, serif lettering, notes as a book (tome.css; the standard look needs no attribute) */
+function paintLook() { try { const v = S.settings.look; if (v === 'tome-inn' || v === 'tome-olive') document.documentElement.setAttribute('data-look', v); else document.documentElement.removeAttribute('data-look'); } catch (e) { /* no document */ } }
 /* which dark style the page uses (the colours themselves are in styles.css; only Classic has dark styles) */
 function paintDarkStyle() { try { document.documentElement.setAttribute('data-dark', S.settings.darkStyle === 'slate' ? 'slate' : 'warm'); } catch (e) { /* no document */ } if (window.__dmfGraph && window.__dmfGraph.requestDraw) window.__dmfGraph.requestDraw(); }
 export function initSettings() {
   try { S.settings = Object.assign({}, S.settings, cleanSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'))); } catch (e) { /* defaults */ }
-  paintDarkStyle(); paintFontSet(); paintPalette();
+  paintDarkStyle(); paintFontSet(); paintPalette(); paintLook();
   setPoolSource(key => { const p = poolsMap()[key]; return p ? p.rows : null; });
   setNavGuard(leaveGuard);
 }
@@ -1060,7 +1063,7 @@ export function openSettings(cat, focus, e) {
 }
 export function updateSetting(key, value) {
   S.settings = Object.assign({}, S.settings, cleanSettings({ [key]: value }));
-  paintDarkStyle(); paintFontSet(); paintPalette();
+  paintDarkStyle(); paintFontSet(); paintPalette(); paintLook();
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(S.settings)); } catch (e) { /* storage unavailable */ }
   emit();
 }

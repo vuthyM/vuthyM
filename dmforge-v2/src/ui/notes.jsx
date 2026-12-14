@@ -612,13 +612,16 @@ export function NoteView({ note }) {
   const back = idx.backlinks.get(note.path) || [];
   const del = () => set({ dialog: { kind: 'confirm', title: 'Delete “' + note.name + '”?', body: 'It is removed from the app now and moved to the vault’s .trash folder when you push. Until then you can discard the change.', confirmLabel: 'Delete note', danger: true, onConfirm: () => deleteNote(note.path) } });
   return (
-    <div class="card">
+    <div class="card nv-card">
       {note.pending && (
         <div class="unpushed-bar">
           <span>{note.pending === 'create' ? 'New note. Not in your vault until you push.' : 'Edited. Not in your vault until you push.'}</span>
           <button class="btn btn-sm" onClick={() => discardChange(note.path)}>{note.pending === 'create' ? 'Discard note' : 'Undo my edits'}</button>
         </div>
       )}
+      <div class="nv-spread">
+      <div class="nv-left tome-page">
+      <div class="nv-run" aria-hidden="true"><span>{typeInfo(note.type).label}</span><em>{note.name}</em></div>
       <div class="note-head">
         <div>
           {note.type === 'location' && <LocationCrumbs note={note} />}
@@ -650,6 +653,15 @@ export function NoteView({ note }) {
       <SeededThreads note={note} idx={idx} />
       <ThreadsHere note={note} idx={idx} />
       <AppearsSuggest note={note} idx={idx} />
+      {back.length > 0 && (
+        <div class="nv-mentions">
+          <h3>Mentioned in</h3>
+          {back.map(b => <a key={b.path} class="nv-lead" href="#" onClick={e => { e.preventDefault(); navTo(b.path, e); }}>{b.name}</a>)}
+        </div>
+      )}
+      </div>
+      <div class="nv-right tome-page">
+      <div class="nv-run" aria-hidden="true"><span>{note.name}</span></div>
       {note.type === 'session' && <ReadinessCard note={note} />}
       {note.type === 'session' && <EncountersCard note={note} />}
       {note.type === 'session' && <OutlineBar note={note} />}
@@ -659,11 +671,13 @@ export function NoteView({ note }) {
       <LinkSuggest note={note} idx={idx} />
       {note.body.trim() ? <EditableBody note={note} idx={idx} rev={s.dataRev} fallback={<Markdown body={viewBody(note)} index={idx} rev={s.dataRev} ctx={note.path} />} jump={s.jump} /> : <p class="muted">This note has no text yet. Choose Edit to add some.</p>}
       {back.length > 0 && (
-        <div style="margin-top:18px">
+        <div class="nv-std-mentions" style="margin-top:18px">
           <label class="lbl">Mentioned in</label>
           <div class="chips">{back.map(b => <a key={b.path} class="chip-link" href="#" onClick={e => { e.preventDefault(); navTo(b.path, e); }}>{b.name}</a>)}</div>
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 }

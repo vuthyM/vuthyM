@@ -1,0 +1,209 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { CONDITIONS, isDown, deathState, groupsOf, moveInit, parseHpEntry, applyHp, hpTone, initials, hue, E } from '../lib/combatx.js';
+import { loadSrd, searchMonsters, combatSpec, crLabel } from '../../../dmforge-v2/src/core/monsters.js';
+import { useSrd } from './panels.jsx';
+
+/* Combat, made to be read at a glance and run with one hand:
+   - the turn order is a row of cards across the top; the one whose turn it is glows; drag a card to change the order
+   - every creature is a card with a big health bar: type -7 and press Enter to hurt it, +5 to heal, t3 for temporary hit points
+   - creatures of one kind are stacked into one card (3 goblins), each with its own bar
+   - one big Next turn button, and every change can be undone */
+
+function Bar({ c, onFocus }) {
+  const pct = c.maxHp ? Math.max(0, Math.min(100, (c.hp / c.maxHp) * 100)) : 0;
+  return (
+    <div class={'hpbar ' + hpTone(c)} onClick={onFocus} role="img" aria-label={c.name + ' has ' + c.hp + ' of ' + c.maxHp + ' hit points'}>
+      <i style={{ width: pct + '%' }} />
+      <span>{c.hp}{c.temp ? <em> +{c.temp}</em> : null}<small> / {c.maxHp}</small></span>
+    </div>
+  );
+}
+
+function HpInput({ c, act, inputRef }) {
+  const [v, setV] = useState('');
+  const [bad, setBad] = useState(false);
+  const go = e => {
+    e.preventDefault();
+    const entry = parseHpEntry(v);
+    if (!entry) { setBad(true); return; }
+    setBad(false); act(st => applyHp(st, c.id, entry)); setV('');
+  };
+  return (
+    <form class="hpform" onSubmit={go}>
+      <input ref={inputRef} data-hp-in={c.id} class={bad ? 'bad' : ''} value={v} onInput={e => { setV(e.currentTarget.value); setBad(false); }} placeholder="-7  +5  t3" aria-label={'Hit points for ' + c.name + ': minus to hurt, plus to heal, t for temporary'} inputMode="text" autocomplete="off" />
+      <button type="button" class="q" title="Take 1" onClick={() => act(st => E.damage(st, c.id, 1))}>−1</button>
+      <button type="button" class="q" title="Heal 1" onClick={() => act(st => E.heal(st, c.id, 1))}>+1</button>
+    </form>
+  );
+}
+
+function Conds({ c, act, open, setOpen }) {
+  return (
+    <div class="conds">
+      {c.conds.map(k => <button key={k} class="cond on" title={'Remove ' + k} onClick={() => act(st => E.toggleCondition(st, c.id, k))}>{k}</button>)}
+      <button class={'cond add' + (open ? ' on' : '')} aria-label={'Add a condition to ' + c.name} aria-expanded={open} onClick={() => setOpen(open ? '' : c.id)}>＋</button>
+      <button class={'cond react' + (c.reaction ? ' on' : '')} title="Reaction used" onClick={() => act(st => E.toggleReaction(st, c.id))}>↺ Reaction</button>
+      {open && (
+        <div class="condpop" role="menu">
+          {CONDITIONS.map(k => <button key={k} role="menuitemcheckbox" aria-checked={c.conds.includes(k)} class={c.conds.includes(k) ? 'on' : ''} onClick={() => act(st => E.toggleCondition(st, c.id, k))}>{k}</button>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Death({ c, act }) {
+  if (!c.pc || c.hp > 0) return null;
+  const st = deathState(c), d = c.ds || { s: 0, f: 0 };
+  return (
+    <div class={'death ' + st}>
+      <strong>{st === 'dead' ? 'Dead' : st === 'stable' ? 'Stable' : 'Dying'}</strong>
+      <span class="pips" aria-label={d.s + ' successes'}>{[0, 1, 2].map(i => <i key={i} class={i < d.s ? 'ok' : ''} />)}</span>
+      <button onClick={() => act(s => E.deathSave(s, c.id, 'success'))}>✓</button>
+      <button onClick={() => act(s => E.deathSave(s, c.id, 'fail'))}>✗</button>
+      <span class="pips f" aria-label={d.f + ' failures'}>{[0, 1, 2].map(i => <i key={i} class={i < d.f ? 'bad' : ''} />)}</span>
+      <button title="Natural 20: back up with 1" onClick={() => act(s => E.deathSave(s, c.id, 'nat20'))}>20</button>
+    </div>
+  );
+}
+
+function Card({ c, now, act, condFor, setCondFor, openStat, refs }) {
+  return (
+    <article class={'cc' + (now ? ' now' : '') + (isDown(c) ? ' down' : '') + (c.pc ? ' pc' : '')} data-cid={c.id}>
+      <header>
+        <button class="who" onClick={() => c.mon && openStat(c.mon)} title={c.mon ? 'Show the stat block' : ''}>{c.name}</button>
+        {c.ac != null && <span class="ac" title="Armour class">{c.ac}</span>}
+        <button class="x" aria-label={'Remove ' + c.name} onClick={() => act(st => E.removeCombatant(st, c.id))}>×</button>
+      </header>
+      <Bar c={c} onFocus={() => refs.current[c.id] && refs.current[c.id].focus()} />
+      <HpInput c={c} act={act} inputRef={el => { refs.current[c.id] = el; }} />
+      <Death c={c} act={act} />
+      <Conds c={c} act={act} open={condFor === c.id} setOpen={setCondFor} />
+    </article>
+  );
+}
+
+function Stack({ g, state, act, condFor, setCondFor, openStat, refs }) {
+  const [open, setOpen] = useState(true);
+  const up = g.members.filter(m => !isDown(m)).length;
+  const cur = state.combatants[state.turn];
+  return (
+    <article class={'cc stack' + (g.members.some(m => cur && m.id === cur.id) ? ' now' : '')} data-stack={g.mon}>
+      <header>
+        <button class="who" onClick={() => openStat(g.mon)} title="Show the stat block">{g.name}</button>
+        <span class="count">{up} of {g.members.length} up</span>
+        <button class="x" aria-label={open ? 'Fold the stack' : 'Open the stack'} onClick={() => setOpen(!open)}>{open ? '▾' : '▸'}</button>
+      </header>
+      <div class="pipsrow" aria-hidden="true">{g.members.map(m => <i key={m.id} class={hpTone(m)} title={m.name + ' ' + m.hp + '/' + m.maxHp} />)}</div>
+      {open && g.members.map(m => (
+        <div key={m.id} class={'mem' + (cur && m.id === cur.id ? ' now' : '') + (isDown(m) ? ' down' : '')} data-cid={m.id}>
+          <div class="mem-top"><span class="mem-n">{m.name}</span>{m.ac != null && <span class="ac sm">{m.ac}</span>}<button class="x" aria-label={'Remove ' + m.name} onClick={() => act(st => E.removeCombatant(st, m.id))}>×</button></div>
+          <Bar c={m} onFocus={() => refs.current[m.id] && refs.current[m.id].focus()} />
+          <HpInput c={m} act={act} inputRef={el => { refs.current[m.id] = el; }} />
+          <Conds c={m} act={act} open={condFor === m.id} setOpen={setCondFor} />
+        </div>
+      ))}
+    </article>
+  );
+}
+
+function Ribbon({ state, act }) {
+  const [drag, setDrag] = useState('');
+  const [edit, setEdit] = useState('');
+  const cur = state.combatants[state.turn];
+  const next = state.combatants.find((c, i) => i > state.turn && !isDown(c)) || state.combatants.find(c => !isDown(c) && c !== cur);
+  return (
+    <div class="ribbon" role="list" aria-label="Turn order">
+      {state.combatants.map((c, i) => (
+        <div key={c.id} role="listitem" draggable="true" data-rid={c.id} class={'rc' + (cur && c.id === cur.id ? ' now' : '') + (next && c.id === next.id ? ' next' : '') + (isDown(c) ? ' down' : '') + (drag === c.id ? ' dragging' : '') + (c.pc ? ' pc' : '')}
+          onDragStart={e => { setDrag(c.id); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', c.id); } catch (x) { /* some browsers */ } }}
+          onDragEnd={() => setDrag('')}
+          onDragOver={e => { if (drag) e.preventDefault(); }}
+          onDrop={e => { e.preventDefault(); if (drag && drag !== c.id) { const from = state.combatants.findIndex(x => x.id === drag); act(st => moveInit(st, drag, from < i ? i : i)); } setDrag(''); }}>
+          <span class="face" style={{ '--h': hue(c.mon || c.name) }}>{initials(c.name)}</span>
+          <span class="rn">{c.name}</span>
+          {edit === c.id
+            ? <input class="init-in" ref={el => { if (el && document.activeElement !== el) { el.focus(); el.select(); } }} type="number" value={c.init} onBlur={() => setEdit('')} onKeyDown={e => { if (e.key === 'Enter') { act(st => E.setInit(st, c.id, e.currentTarget.value)); setEdit(''); } if (e.key === 'Escape') setEdit(''); }} />
+            : <button class={'init' + (c.pc && !c.init ? ' unset' : '')} title="Initiative (click to change)" onClick={() => setEdit(c.id)}>{c.pc && !c.init ? 'init?' : String(c.init)}</button>}
+          <span class={'mini ' + hpTone(c)}><i style={{ width: (c.maxHp ? Math.max(0, Math.min(100, c.hp / c.maxHp * 100)) : 0) + '%' }} /></span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function AddCreature({ act, players }) {
+  const srd = useSrd();
+  const [q, setQ] = useState('');
+  const [n, setN] = useState(1);
+  const hits = useMemo(() => (srd && q.trim().length >= 2 ? searchMonsters(srd, { q }).slice(0, 7) : []), [srd, q]);
+  const add = m => { act(st => E.addCombatant(st, { ...combatSpec(m), init: 'roll', count: n })); setQ(''); setN(1); };
+  return (
+    <div class="addc">
+      <input id="cbAdd" value={q} onInput={e => setQ(e.currentTarget.value)} placeholder="Add a creature: type its name" aria-label="Add a creature" autocomplete="off" />
+      <input class="num" type="number" min="1" max="30" value={n} onInput={e => setN(Math.max(1, Math.min(30, +e.currentTarget.value || 1)))} aria-label="How many" />
+      {hits.length > 0 && (
+        <div class="addres" role="listbox">
+          {hits.map(m => <button key={m.key} role="option" data-add={m.key} onClick={() => add(m)}><span>{m.n}</span><small>CR {crLabel(m.cr)} · {m.t}</small></button>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function CombatPanel({ combat, players, openStat }) {
+  const [, tick] = useState(0);
+  useEffect(() => combat.subscribe(() => tick(x => x + 1)), [combat]);
+  const state = combat.get();
+  const act = fn => combat.act(fn);
+  const [condFor, setCondFor] = useState('');
+  const refs = useRef({});
+  const can = combat.can();
+  useEffect(() => {
+    const k = e => {
+      const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'n' || e.key === 'N') { if (combat.get() && combat.get().combatants.length) { e.preventDefault(); combat.act(E.nextTurn); } }
+    };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [combat]);
+  const addParty = () => act(st => { for (const p of players) if (!st.combatants.some(c => c.pc && c.name === p.name)) E.addCombatant(st, { name: p.name, init: 0, hp: p.hp ?? 10, maxHp: p.hp ?? 10, ac: p.ac ?? null, pc: true }); });
+  if (!state) {
+    return (
+      <div class="cb cb-empty">
+        <h3>No fight running</h3>
+        <p>Start with your party, then add the creatures.</p>
+        <button class="big" id="cbStart" onClick={() => { addParty(); }}>Start a fight{players.length ? ' with the party' : ''}</button>
+        {combat.can().undo && <button class="link" onClick={() => combat.undo()}>Bring back the last fight</button>}
+      </div>
+    );
+  }
+  const cur = state.combatants[state.turn];
+  const groups = groupsOf(state);
+  const noInit = state.combatants.some(c => c.pc && !c.init);
+  return (
+    <div class="cb" onClick={e => { if (!e.target.closest('.conds')) setCondFor(''); }}>
+      <div class="cb-top">
+        <div class="round"><small>Round</small><b id="cbRound">{state.round}</b></div>
+        <div class="up"><small>Up now</small><b>{cur ? cur.name : '—'}</b></div>
+        <button class="big next" id="cbNext" disabled={!state.combatants.length} onClick={() => act(E.nextTurn)} title="Next turn (N)">Next turn ▶</button>
+        <div class="tools">
+          <button id="cbUndo" disabled={!can.undo} onClick={() => combat.undo()} title="Undo the last change">↶ Undo</button>
+          <button id="cbRedo" disabled={!can.redo} onClick={() => combat.redo()} title="Redo">↷</button>
+          <button id="cbRollFoes" onClick={() => act(st => E.rollEnemies(st))} title="Roll initiative for every creature that isn't a player">🎲 Roll enemies</button>
+          {players.length > 0 && <button id="cbAddParty" onClick={addParty}>+ Party</button>}
+          <button id="cbEnd" class="end" onClick={() => combat.end()} title="End the fight (Undo brings it back)">End</button>
+        </div>
+      </div>
+      <AddCreature act={act} players={players} />
+      {noInit && <div class="hint">Ask the players for their initiative, then click <b>init?</b> on their card to type it in.</div>}
+      <Ribbon state={state} act={act} />
+      <div class="cards">
+        {groups.map(g => g.kind === 'solo'
+          ? <Card key={g.c.id} c={g.c} now={cur && g.c.id === cur.id} act={act} condFor={condFor} setCondFor={setCondFor} openStat={openStat} refs={refs} />
+          : <Stack key={g.mon} g={g} state={state} act={act} condFor={condFor} setCondFor={setCondFor} openStat={openStat} refs={refs} />)}
+      </div>
+      {state.log && state.log.length > 0 && <div class="clog" aria-label="What just happened">{state.log.filter(l => l.text).slice(-3).reverse().map((l, i) => <div key={i}><small>R{l.r}</small> {l.text}</div>)}</div>}
+    </div>
+  );
+}

@@ -53,6 +53,9 @@ check('Edit, Obsidian and the menu are still on the page', (await pg.locator('#e
 await pg.evaluate(() => window.__dmforge.A.goto(window.__dmforge.getIndex().byType.root.concat(window.__dmforge.getIndex().byType.other || [])[0].path)); await pg.waitForTimeout(500);
 check('an Other note opens as a book too (no blank page)', (await pg.locator('.nv-spread .nv-run').count()) === 2);
 await pg.evaluate(() => window.__dmforge.A.goto(window.__dmforge.getIndex().notes.find(n => n.name === 'Brother Calder').path)); await pg.waitForSelector('#editBtn');
+check('four ribbon bookmarks sit on the edge, and the one for this note is pulled out', await pg.evaluate(() => document.querySelectorAll('.nv-ribbon').length === 4 && document.querySelector('.nv-ribbon.r-world').classList.contains('here')));
+check('a ribbon jumps to its section (Story opens Sessions)', await (async () => { await pg.click('.nv-ribbon.r-story'); await pg.waitForTimeout(300); const ok = await pg.evaluate(() => window.__dmforge.S.section === 'session'); await pg.evaluate(() => window.__dmforge.A.goto(window.__dmforge.getIndex().notes.find(n => n.name === 'Brother Calder').path)); await pg.waitForSelector('#editBtn'); return ok; })());
+check('opening a note turns a page (animation on, about 440ms)', await pg.evaluate(() => { const cs = getComputedStyle(document.querySelector('.nv-spread > .nv-right')); return cs.animationName === 'tome-turn' && cs.animationDuration === '0.44s'; }));
 // writing on the page
 await pg.click('#editBtn'); await pg.waitForSelector('.nv-spread.ed'); await pg.waitForTimeout(300);
 check('the editor is the same two pages', await pg.evaluate(() => { const t = document.querySelector('.ed-text').getBoundingClientRect(), f = document.querySelector('.ed-fields').getBoundingClientRect(); return t.left > f.right && document.querySelectorAll('.nv-sheets i').length === 2; }));
@@ -87,6 +90,12 @@ await pg.evaluate(() => window.__dmforge.A.goto(window.__dmforge.getIndex().note
 check('on a narrow window the two pages stack', await pg.evaluate(() => { const l = document.querySelector('.nv-left'), r = document.querySelector('.nv-right'); if (!l || !r) return false; const a = l.getBoundingClientRect(), c = r.getBoundingClientRect(); return c.top >= a.bottom - 2; }));
 await pg.close();
 
+// reduced motion: no page turn, no drifting dust
+{ const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); await ctx.addInitScript(() => { localStorage.setItem('dmforge:settings', JSON.stringify({ palette: 'tide', look: 'tome-inn' })); });
+  const rp = await ctx.newPage(); await rp.goto(FILE); await rp.click('text=Try the demo vault'); await rp.waitForSelector('.sidebar');
+  await rp.evaluate(() => window.__dmforge.A.goto(window.__dmforge.getIndex().notes.find(n => n.name === 'Brother Calder').path)); await rp.waitForSelector('.nv-spread'); await rp.waitForTimeout(300);
+  check('with reduced motion there is no page turn and no drifting dust', await rp.evaluate(() => getComputedStyle(document.querySelector('.nv-spread > .nv-right')).animationName === 'none' && getComputedStyle(document.querySelector('.app'), '::after').animationName === 'none'));
+  await ctx.close(); }
 // the setting
 pg = await open('');
 await pg.evaluate(() => window.__dmforge.A.openSettings ? window.__dmforge.A.openSettings('appearance', 'look') : null).catch(() => {});

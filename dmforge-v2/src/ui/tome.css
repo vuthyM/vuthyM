@@ -5,6 +5,7 @@
 
 /* ---------- tokens ---------- */
 :root:root:root[data-look^="tome"]{
+  --tome-grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='n' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .1  0 0 0 .5 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
   --glass:rgba(38,24,11,.52); --glass-2:rgba(58,38,18,.58); --glass-line:rgba(255,232,190,.12); --glass-hi:rgba(255,232,190,.07);
   --bg:#150c05; --surface:#2b1b0d; --surface-2:#35230f; --border:rgba(255,232,190,.17);
   --fg:#f3ead7; --fg-muted:#cdbd9c; --accent:#d3b277; --accent-fg:#241508;
@@ -130,4 +131,38 @@ html:not([data-look^="tome"]) .nv-mentions,html:not([data-look^="tome"]) .nv-run
 @media (prefers-reduced-motion:no-preference){
   html[data-look^="tome"] .nv-spread{animation:tome-open .4s ease-out both}
   @keyframes tome-open{from{opacity:0;transform:translateY(6px) scale(.992)}to{opacity:1;transform:none}}
+}
+
+/* ---------- writing on the page: the editor as the same two pages ---------- */
+html[data-look^="tome"] .nv-spread.ed{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto 1fr auto;column-gap:80px;padding:46px 52px 50px;color:var(--ink);font-family:'Crimson Pro',Georgia,serif;font-size:17px;min-height:640px;
+  --fg:var(--ink); --fg-muted:var(--ink-muted); --border:rgba(93,69,51,.38); --surface:rgba(240,228,205,.42); --surface-2:rgba(93,69,51,.10); --accent:var(--oxblood); --accent-fg:#f6ecd6;--danger:#8a2b16;--danger-bg:rgba(138,43,22,.12)}
+html[data-look^="tome"] .nv-sheets{position:absolute;inset:12px;display:grid;grid-template-columns:1fr 1fr;z-index:-1;pointer-events:none}
+html[data-look^="tome"] .nv-sheets i{position:relative;display:block;background-color:var(--paper);background-image:inherit}
+html[data-look^="tome"] .nv-sheets i:first-child{border-radius:6px 0 0 6px;box-shadow:inset -34px 0 38px -26px rgba(40,26,12,.55)}
+html[data-look^="tome"] .nv-sheets i:last-child{border-radius:0 6px 6px 0;box-shadow:inset 34px 0 38px -26px rgba(40,26,12,.55)}
+html[data-look^="tome"] .nv-sheets i::before{content:"";position:absolute;inset:0;background-image:var(--tome-grain);mix-blend-mode:multiply;opacity:.8}
+html[data-look^="tome"] .nv-sheets i::after{content:"";position:absolute;inset:16px 14px 16px 22px;border:1.5px solid var(--frame);border-radius:3px;opacity:.85}
+html[data-look^="tome"] .nv-sheets i:last-child::after{inset:16px 22px 16px 14px}
+html[data-look^="tome"] .nv-spread.ed>.note-head{grid-column:1;grid-row:1}
+html[data-look^="tome"] .nv-spread.ed>.note-head h2{font-size:34px;line-height:1.05;color:var(--oxblood);margin:0}
+html[data-look^="tome"] .nv-spread.ed>.note-head .small{font-style:italic;font-size:15px;color:var(--ink-muted)}
+html[data-look^="tome"] .nv-spread.ed>.ed-fields{grid-column:1;grid-row:2;display:block!important;margin:14px 0 0}
+html[data-look^="tome"] .nv-spread.ed>.ed-fields>div{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:0 14px;border-bottom:1px dotted rgba(93,69,51,.55);padding:3px 0}
+html[data-look^="tome"] .nv-spread.ed .lbl{font:700 10.5px/1.2 'Libre Baskerville',Georgia,serif;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-muted);margin:0}
+html[data-look^="tome"] .nv-spread.ed .ed-fields input,html[data-look^="tome"] .nv-spread.ed .ed-fields select{background:transparent;border:0;border-radius:0;box-shadow:none;font:18px 'Crimson Pro',Georgia,serif;color:var(--ink);padding:6px 2px;width:100%}
+html[data-look^="tome"] .nv-spread.ed .ed-fields input:focus,html[data-look^="tome"] .nv-spread.ed .ed-fields select:focus{outline:0;background:rgba(240,228,205,.5);box-shadow:inset 0 -2px 0 var(--oxblood)}
+html[data-look^="tome"] .nv-spread.ed>.ed-text{grid-column:2;grid-row:1 / span 4;display:flex;flex-direction:column;margin:0}
+html[data-look^="tome"] .nv-spread.ed .ed-text textarea{flex:1;min-height:460px;background-color:transparent;background-image:repeating-linear-gradient(transparent 0 27px,rgba(93,69,51,.3) 27px 28px);background-attachment:local;border:0;border-radius:0;box-shadow:none;padding:0 2px;font-family:'Crimson Pro',Georgia,serif!important;font-size:18px!important;line-height:28px!important;min-height:460px!important;color:var(--ink);caret-color:var(--oxblood);resize:vertical}
+html[data-look^="tome"] .nv-spread.ed .ed-text textarea:focus{outline:0}
+html[data-look^="tome"] .nv-spread.ed .ed-text input{background:rgba(240,228,205,.45);border:1px solid rgba(93,69,51,.5);border-radius:4px;color:var(--ink);font-family:'Crimson Pro',Georgia,serif}
+html[data-look^="tome"] .nv-spread.ed>.ed-raw{grid-column:1;grid-row:3;margin-top:18px}
+html[data-look^="tome"] .nv-spread.ed>.ed-raw textarea{background:rgba(240,228,205,.4);border:1px solid rgba(93,69,51,.4);color:var(--ink);border-radius:4px}
+html[data-look^="tome"] .nv-spread.ed .small.muted{color:var(--ink-muted)}
+html[data-look^="tome"] .nv-spread.ed>.ed-actions{grid-column:1;grid-row:5;align-self:end;justify-content:flex-start;margin-top:18px}
+html[data-look^="tome"] .nv-spread.ed .btn{background:rgba(240,228,205,.45);border:1px solid rgba(93,69,51,.55);color:var(--ink);box-shadow:none;border-radius:4px;font-family:'Libre Baskerville',Georgia,serif}
+html[data-look^="tome"] .nv-spread.ed .btn-primary{background:var(--oxblood);color:#f6ecd6;border-color:#4a150b}
+@container nv (max-width:760px){
+  html[data-look^="tome"] .nv-spread.ed{display:block;padding:30px 26px 34px}
+  html[data-look^="tome"] .nv-sheets{grid-template-columns:1fr}html[data-look^="tome"] .nv-sheets i:last-child{display:none}
+  html[data-look^="tome"] .nv-sheets i:first-child{border-radius:6px;box-shadow:none}
 }

@@ -724,13 +724,16 @@ function NoteEditor({ note }) {
     setBody(r.text);
     setTimeout(() => { const t = ta.current; if (t) { t.focus(); t.setSelectionRange(r.caret, r.caret); } }, 0);
   };
+  const book = note.type !== 'session';
   const names = idx.notes.map(n => n.name).sort((a, b) => a.localeCompare(b));
   return (
-    <div class="card">
+    <div class={'card' + (book ? ' nv-card' : '')}>
       {note.type === 'session' && <button class="linkish sp-back" id="backToList" style="margin-bottom:8px" onClick={() => set({ selected: null, editing: false })}>← All sessions</button>}
+      <div class={book ? 'nv-spread ed' : ''}>
+      {book && <div class="nv-sheets" aria-hidden="true"><i /><i /></div>}
       <div class="note-head"><div><h2>Editing {note.name}</h2><div class="small muted">{note.rel}</div></div></div>
       {defs.length > 0 && (
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 14px;margin-bottom:6px">
+        <div class="ed-fields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 14px;margin-bottom:6px">
           {defs.map(f => (
             <div key={f.key}>
               <label class="lbl">{f.label}</label>
@@ -739,7 +742,7 @@ function NoteEditor({ note }) {
           ))}
         </div>
       )}
-      <div class="field">
+      <div class="field ed-text">
         <label class="lbl">Text (Markdown)</label>
         <textarea ref={ta} style="min-height:260px;font-family:var(--font-mono);font-size:13.5px" value={body} onInput={e => setBody(e.currentTarget.value)} onContextMenu={e => editorContextMenu(e, e.currentTarget, setBody)} />
         <div class="row-actions" style="margin-top:6px">
@@ -749,14 +752,15 @@ function NoteEditor({ note }) {
           {note.type === 'session' && <button type="button" class="btn btn-sm" id="editTemplateBtn" onClick={() => set({ dialog: { kind: 'template', path: note.path, insert: insertTemplate } })}>Add template</button>}
         </div>
       </div>
-      <details style="margin-bottom:12px">
+      <details class="ed-raw" style="margin-bottom:12px">
         <summary class="small muted" style="cursor:pointer">Raw properties (YAML front matter)</summary>
         <textarea style="min-height:110px;font-family:var(--font-mono);font-size:13px;margin-top:6px" value={raw} onInput={e => setRaw(e.currentTarget.value)} spellcheck={false} />
         {rawErr && <div class="small" style="color:var(--danger)">This YAML is not valid: {rawErr}</div>}
       </details>
-      <div class="row-actions">
+      <div class="row-actions ed-actions">
         <button class="btn btn-primary" disabled={!!rawErr} onClick={() => save()}>Save to pending changes</button>
         <button class="btn" onClick={() => set({ editing: false })}>Cancel</button>
+      </div>
       </div>
     </div>
   );

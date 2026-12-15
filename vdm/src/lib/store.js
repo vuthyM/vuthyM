@@ -117,6 +117,20 @@ export async function openCampaignStore(vault, campaignPath, { editing = false, 
       await api.writeBody(path, serializeBlocks(bs));
       return true;
     },
+    /* the next session: its number is one more than the highest so far, and it is named the way your sessions are ("Session 5", "Episode 5") */
+    nextSession() {
+      const list = index.byType.session || [];
+      const nums = list.map(n => n.snum).filter(Number.isFinite);
+      const n = (nums.length ? Math.max(...nums) : list.length) + 1;
+      const last = list.find(x => x.snum != null) || list[0];
+      const word = last ? ((/^(?:\d{4}-\d{2}-\d{2}\s+)?(session|episode|ep\.?|chapter|part|game)\b/i.exec(last.name) || [])[1] || 'Session') : 'Session';
+      const w = word[0].toUpperCase() + word.slice(1).toLowerCase();
+      return { n, name: w + ' ' + n, date: new Date().toISOString().slice(0, 10) };
+    },
+    async createSession() {
+      const { n, name, date } = api.nextSession();
+      return api.create('session', name, '---\ndate: ' + date + '\nnumber: ' + n + '\n---\n# ' + name + '\n\n');
+    },
     images: () => files.filter(f => /\.(png|jpe?g|gif|webp|svg)$/i.test(f)),
     async imageUrl(path) { const b = await vault.readBlob(path); return URL.createObjectURL(b); },
     /* a note goes to the vault's trash (not deleted); the caller keeps the text so it can be put back */

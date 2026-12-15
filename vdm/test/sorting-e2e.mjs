@@ -35,6 +35,17 @@ let pg = await open(odd);
 check('the campaign name is shown as it is in the vault', (await pg.textContent('.home h1')) === 'Phandelver yo');
 await pg.click('#mode-planner'); await pg.waitForSelector('.planner');
 check('the Planner\'s session picker lists the sessions (newest number first)', (await pg.locator('#sessPick option').allTextContents()).join('|') === 'Episode 3 - The Three Rings pt. 2|Episode 2 - The Three Rings', (await pg.locator('#sessPick option').allTextContents()).join('|'));
+// making the next session
+check('the Planner has a New session button next to the picker', (await pg.locator('#plannerNew').count()) === 1);
+await pg.click('#plannerNew'); await pg.waitForTimeout(300);
+check('read-only: it says to turn editing on instead of writing anything', (await pg.textContent('.toast')).includes('Turn editing on') && (await pg.locator('#sessPick option').count()) === 2);
+await pg.click('#vdmEditOn'); await pg.click('#plannerNew'); await pg.waitForTimeout(900);
+check('it makes the next one (Episode 4) in the folder your sessions are in, and opens it', (await pg.locator('#sessPick').inputValue()).endsWith('Episodes/Episode 4.md') && (await pg.locator('.pad .sheet > h1').textContent()) === 'Episode 4');
+check('the new session is a real file with its date and number', await pg.evaluate(async () => { const t = await window.__vdm.store.vault.readText('Phandelver yo/Episodes/Episode 4.md'); return /^---\ndate: \d{4}-\d{2}-\d{2}\nnumber: 4\n---\n# Episode 4/.test(t); }));
+await pg.click('#mode-home'); await pg.waitForSelector('.home');
+check('Home offers "Start the next session" too', (await pg.locator('.hrow', { hasText: 'Start the next session' }).count()) === 1);
+await pg.click('.hrow >> text=Start the next session'); await pg.waitForSelector('.planner'); await pg.waitForTimeout(800);
+check('and it makes Episode 5 and opens the Planner on it', (await pg.locator('.pad .sheet > h1').textContent()) === 'Episode 5');
 await pg.click('#mode-notes'); await pg.waitForSelector('.list');
 const heads = await pg.locator('.list h4').allTextContents();
 check('Notes has Sessions, Players and a Bestiary, not just "Other notes"', heads.includes('Sessions') && heads.includes('Players') && heads.includes('Bestiary'), heads.join(','));

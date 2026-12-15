@@ -118,3 +118,19 @@ test('the sorting you choose wins, is remembered, and can be reset', async () =>
   again.resetMapping(); assert.equal(again.byName('Epilogue').type, 'other');
   assert.equal(again.folders().find(f => f.name === 'Misc').count, 6);
 });
+
+test('the next session is numbered one more than the highest and named the way yours are', async () => {
+  const v = new MemoryVault({ 'G/Episodes/Episode 2 - Rings.md': '# a\n', 'G/Episodes/Episode 4.md': '# b\n' }, 'G');
+  const s = await openCampaignStore(v, 'G', { vaultId: 'ns' }); s.setEditing(true);
+  const n = s.nextSession();
+  assert.equal(n.n, 5); assert.equal(n.name, 'Episode 5');
+  const made = await s.createSession();
+  assert.equal(made.path, 'G/Episodes/Episode 5.md');
+  assert.equal(made.type, 'session'); assert.equal(made.snum, 5);
+  assert.ok(made.text.startsWith('---\ndate: ') && made.text.includes('number: 5'));
+  assert.equal(s.nextSession().name, 'Episode 6');
+});
+test('a vault with no sessions starts at Session 1', async () => {
+  const s = await openCampaignStore(new MemoryVault({ 'G/Notes/a.md': '# a\n' }, 'G2'), 'G', { vaultId: 'ns2' });
+  assert.equal(s.nextSession().name, 'Session 1');
+});

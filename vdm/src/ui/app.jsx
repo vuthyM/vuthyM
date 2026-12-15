@@ -68,7 +68,7 @@ export function App({ store, onSwitch }) {
         <span class="spacer" />
         <span class="chip muted">vdm {__VDM_VERSION__}</span>
       </header>
-      {mode === 'home' && <main class="stage"><Home store={store} recent={recent} go={go} /></main>}
+      {mode === 'home' && <main class="stage"><Home store={store} recent={recent} go={go} toast={toast} /></main>}
       {mode === 'planner' && <main class="stage wide"><Planner onSort={() => setSorting(true)} store={store} combat={combat} sessionPath={sessionPath} setSessionPath={setSessionPath} toast={toast} onOpen={name => { const n = store.byName(name); if (n) go('notes', n.path); else open(name); }} /></main>}
       {mode === 'journal' && <main class="stage wide"><Journal store={store} openNote={p => go('notes', p)} /></main>}
       {(mode === 'workshop' || mode === 'library') && (shelves[mode] ? <ShelfPage key={mode} shelf={shelves[mode]} toast={toast} /> : <main class="stage"><p class="muted" style="padding:20px">Opening…</p></main>)}

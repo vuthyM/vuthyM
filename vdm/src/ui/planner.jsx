@@ -21,6 +21,7 @@ export function Planner({ store, combat, sessionPath, setSessionPath, toast, onO
   const players = playersOf(store);
   const [sel, setSel] = useState('');
   const need = () => { if (!store.editing) { toast('Turn editing on to write into the session.'); return false; } if (!note) { toast('Make a session note first.'); return false; } return true; };
+  const newSession = async () => { if (!store.editing) { toast('Turn editing on to make a session.'); return; } try { const n = await store.createSession(); if (n) { setSessionPath(n.path); toast('Made “' + n.name + '”.'); } } catch (e) { toast('Could not make it: ' + e.message); } };
   const addGen = async (text, g) => { if (!need()) return; try { await store.addTo(note.path, { heading: 'Subjects', line: '- ' + text }); toast('Added to “Subjects” in ' + note.name + '.'); } catch (e) { toast('Could not save: ' + e.message); } };
   const recap = async md => { if (!need()) return; try { await store.addTo(note.path, { markdown: md }); toast('Saved the fight to ' + note.name + '.'); } catch (e) { toast('Could not save: ' + e.message); } };
   const ran = async enc => { if (!store.editing || !note) return; try { await store.writeBody(note.path, markRan(note.body, enc, new Date().toISOString().slice(0, 10))); } catch (e) { /* the fight still runs */ } };
@@ -32,13 +33,14 @@ export function Planner({ store, combat, sessionPath, setSessionPath, toast, onO
           <select id="sessPick" class="sess-pick" aria-label="Which session you are planning" value={note.path} onChange={e => setSessionPath(e.currentTarget.value)}>
             {sessions.map(s => <option key={s.path} value={s.path}>{s.name}</option>)}
           </select>
+          <button class="chipb" id="plannerNew" title="Start the next session" onClick={newSession}>＋ New session</button>
         </div>}
         {note ? <article class="sheet in-pad" key={note.path}><h1>{note.name}</h1><Editor key={note.path} note={note} store={store} toast={toast} onOpen={onOpen} /></article> : (
           <div class="pad-empty" id="plannerNoSessions">
             <h3>No sessions found</h3>
             <p>The Planner is for the session you are about to run. vdm could not find any session notes in “{store.name}”.</p>
             <p class="muted">If your sessions are in a folder with another name (Episodes, Chapters, Game notes…), tell vdm which folder holds them.</p>
-            <div class="pe-act"><button class="chipb go" id="plannerSort" onClick={onSort}>Sort folders…</button>{store.editing && <button class="chipb" id="plannerNewSession" onClick={async () => { const n = await store.create('session', 'Session 1'); if (n) setSessionPath(n.path); }}>Start “Session 1”</button>}</div>
+            <div class="pe-act"><button class="chipb go" id="plannerSort" onClick={onSort}>Sort folders…</button>{store.editing && <button class="chipb" id="plannerNewSession" onClick={newSession}>Start “{store.nextSession().name}”</button>}</div>
           </div>
         )}
       </section>

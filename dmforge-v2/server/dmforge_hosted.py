@@ -109,6 +109,8 @@ class State:
     version = ''
     atlas = None
     app_cache = None
+    vdm_path = ''
+    vdm_cache = None
     data_dir = ''
     backup_hour = 3
     started = 0.0
@@ -232,6 +234,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if parsed.path == '/' and self.command in ('GET', 'HEAD'):
                 return self._serve_app()
+            if parsed.path in ('/vdm', '/vdm/') and self.command in ('GET', 'HEAD'):
+                return self._serve_app(vdm=True)
             if parsed.path == '/sw.js' and self.command in ('GET', 'HEAD'):
                 return self._serve_worker()
             if parsed.path == '/prefs.js' and self.command in ('GET', 'HEAD'):
@@ -277,28 +281,38 @@ class Handler(BaseHTTPRequestHandler):
     do_GET = do_POST = do_HEAD = _dispatch
 
     # ---- the app and signing in ----
-    def _app_page(self):
-        """The app page with the server details put in, and its gzip form and tag. Made again only when the app file changes."""
-        st = os.stat(State.app_path)
+    def _app_page(self, vdm=False):
+        """The app page with the server details put in, and its gzip form and tag. Made again only when the app file changes.
+        vdm=True is the second app (vdm.html, at /vdm): the same server, the same sign-in, the same notes."""
+        path = State.vdm_path if vdm else State.app_path
+        st = os.stat(path)
         key = (st.st_mtime_ns, st.st_size, State.name)
-        c = State.app_cache
+        c = State.vdm_cache if vdm else State.app_cache
         if c and c['key'] == key:
             return c
-        with open(State.app_path, 'rb') as f:
+        with open(path, 'rb') as f:
             html = f.read().decode('utf-8')
         info = json.dumps({'name': State.name, 'token': '', 'hosted': True})
         inject = '<script src="/prefs.js"></script><script>window.__DMF_SERVER__=%s;</script>' % info.replace('<', '\\u003c')
         raw = html.replace('<!--DMF_SERVER-->', inject, 1).encode('utf-8')
         tag = hashlib.sha1(raw).hexdigest()[:20]
-        State.app_cache = c = {'key': key, 'raw': raw, 'gz': gzip.compress(raw, 6), 'tag': tag}
+        c = {'key': key, 'raw': raw, 'gz': gzip.compress(raw, 6), 'tag': tag}
+        if vdm:
+            State.vdm_cache = c
+        else:
+            State.app_cache = c
         return c
 
-    def _serve_app(self):
+    def _serve_app(self, vdm=False):
         if not self._authed():
             return self._send(200, LOGIN.replace('%ERR%', ''), 'text/html; charset=utf-8')
         try:
-            page = self._app_page()
+            page = self._app_page(vdm)
         except OSError:
+            if vdm:
+                return self._send(404, '<!doctype html><meta charset=utf-8><body style="font-family:sans-serif;padding:2em">'
+                                       '<h3>vdm</h3><p>vdm is not installed on this server yet.</p><p><a href="/">Back to DM Forge</a></p>',
+                                  'text/html; charset=utf-8')
             return self._send(500, '<!doctype html><meta charset=utf-8><body style="font-family:sans-serif;padding:2em">'
                                    '<h3>DM Forge</h3><p>The app file was not found on the server (%s).</p>' % os.path.basename(State.app_path),
                               'text/html; charset=utf-8')
@@ -616,11 +630,13 @@ def start_nightly(data_dir, export_dir, hour, keep, stop):
     return t
 
 
-def make_server(data_dir, app_path, bind='127.0.0.1', port=8765, name='DM Forge', hosts=(), token=None, verbose=False, dmatlas_url='', dmatlas_host=''):
+def make_server(data_dir, app_path, bind='127.0.0.1', port=8765, name='DM Forge', hosts=(), token=None, verbose=False, dmatlas_url='', dmatlas_host='', vdm_path=''):
     State.store = Store(os.path.join(data_dir, 'dmforge.db'))
     State.token = token or load_token(data_dir)[0]
     State.session = session_value(State.token)
     State.app_path = app_path
+    State.vdm_path = vdm_path or os.environ.get('DMFORGE_VDM', '') or os.path.join(os.path.dirname(app_path), 'vdm.html')
+    State.app_cache = State.vdm_cache = None
     State.name = name
     State.hosts = tuple(h.strip().lower() for h in hosts if h.strip())
     State.verbose = verbose
@@ -637,6 +653,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description='DM Forge V3 server')
     ap.add_argument('--data', default=os.environ.get('DMFORGE_DATA', '/data'), help='folder for the database, token and backups')
     ap.add_argument('--app', default=os.environ.get('DMFORGE_APP', os.path.join(HERE, 'DM-Forge.html')))
+    ap.add_argument('--vdm', default='', help='the vdm app file, served at /vdm (default: vdm.html beside the app file)')
     ap.add_argument('--bind', default=os.environ.get('DMFORGE_BIND', '127.0.0.1'), help='address to listen on (the Tailscale address, or 127.0.0.1)')
     ap.add_argument('--port', type=int, default=int(os.environ.get('DMFORGE_PORT', '8765')))
     ap.add_argument('--name', default=os.environ.get('DMFORGE_NAME', 'DM Forge'))
@@ -656,7 +673,7 @@ def main(argv=None):
         parse_base(a.dmatlas_url)
     except ValueError as e:
         raise SystemExit(str(e))
-    srv = make_server(a.data, a.app, a.bind, a.port, a.name, a.hosts.split(','), token, a.verbose, a.dmatlas_url)
+    srv = make_server(a.data, a.app, a.bind, a.port, a.name, a.hosts.split(','), token, a.verbose, a.dmatlas_url, vdm_path=a.vdm)
     State.backup_hour = a.backup_hour % 24
     n = State.store.dedupe_image_versions()
     if n:

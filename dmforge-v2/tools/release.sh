@@ -7,6 +7,8 @@
 # dmforge-release holds only the dmforge-v2 folder (the app itself) as the root, so the server downloads just that.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+# the ready-made vdm file travels with the app (the release branch holds only dmforge-v2): rebuild it so it can never be stale
+[ -f vdm/build.mjs ] && bash dmforge-v2/tools/build-vdm.sh
 if [ -n "$(git status --porcelain dmforge-v2)" ]; then echo "There are uncommitted changes in dmforge-v2. Commit them first."; exit 1; fi
 version="$(tr -d '\n' < dmforge-v2/VERSION)"
 git branch -D dmforge-release-tmp >/dev/null 2>&1 || true

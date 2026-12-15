@@ -7,6 +7,13 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.72.0', date: '2026-12-15', title: 'vdm preview at /vdm on the server',
+    changes: [
+      ['new', 'The server now also serves vdm, the new smaller notebook (a preview), at the address of this page followed by /vdm. It uses the same sign-in and the same notes. DM Forge is where it always was.'],
+      ['improved', 'vdm opens your notes read-only until you turn editing on, keeps the first version of a note it changes, and will not overwrite a note that changed somewhere else. DM Forge is not changed by it.'],
+    ],
+  },
+  {
     version: '2.71.0', date: '2026-12-14', title: 'Tome layout (preview): a campaign book, not a file browser',
     changes: [
       ['new', 'Settings, Appearance, Interface, Tome (preview): a new layout. Planner has your session written on the left and a bench of tool panels on the right (Tracker, Party, Dice, Compendium, Rules, Clocks, Secrets, Live) in tabs you can add to. Start session makes it live.'],

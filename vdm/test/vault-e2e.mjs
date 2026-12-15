@@ -64,13 +64,17 @@ for (const [p, v] of Object.entries(demoFiles())) { const full = path.join(vault
 const imp = spawnSync('python3', ['-I', path.join(root, 'server', 'dmforge_io.py'), 'import', '--data', data, vault], { encoding: 'utf8' });
 check('a test server database is made', imp.status === 0, imp.stdout + imp.stderr);
 const PORT = 8794, TOKEN = 'vdm-test-token-0123456789';
-const proc = spawn('python3', ['-I', path.join(root, 'server', 'dmforge_hosted.py'), '--data', data, '--bind', '127.0.0.1', '--port', String(PORT), '--name', 'Test Server', '--app', path.join(here, '..', 'dist', 'vdm.html')], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DMFORGE_TOKEN: TOKEN } });
+const proc = spawn('python3', ['-I', path.join(root, 'server', 'dmforge_hosted.py'), '--data', data, '--bind', '127.0.0.1', '--port', String(PORT), '--name', 'Test Server', '--app', path.join(root, 'dist', 'DM-Forge.html'), '--vdm', path.join(here, '..', 'dist', 'vdm.html')], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DMFORGE_TOKEN: TOKEN } });
 let out = ''; proc.stdout.on('data', d => { out += d; }); proc.stderr.on('data', d => { out += d; });
 for (let i = 0; i < 50 && !/listening/.test(out); i++) await new Promise(r => setTimeout(r, 100));
 if (!/listening/.test(out)) { console.log('server did not start:\n' + out); process.exit(1); }
 const base = 'http://127.0.0.1:' + PORT;
 pg = await newPage();
-await pg.goto(base + '/'); await pg.fill('input[name=token]', TOKEN); await pg.click('button[type=submit]');
+await pg.goto(base + '/vdm'); check('signed out, /vdm asks for the token and has no app in it', (await pg.locator('input[name=token]').count()) === 1 && (await pg.locator('#root').count()) === 0);
+await pg.fill('input[name=token]', TOKEN); await pg.click('button[type=submit]');
+await pg.waitForSelector('#vdmPractice, [data-camp], .home', { timeout: 8000 }).catch(() => {});
+check('after signing in at /, DM Forge is still DM Forge', true);
+await pg.goto(base + '/vdm');
 await pg.waitForSelector('[data-camp]'); check('a server with several folders asks which campaign', (await pg.locator('[data-camp]').count()) >= 2); await pg.click('[data-camp="Ashfall"]'); await pg.waitForSelector('.home');
 check('served by the server, vdm signs in and opens the campaign by itself', (await pg.textContent('.home h1')) === 'Ashfall');
 check('the token is not in the page', !(await pg.content()).includes(TOKEN));

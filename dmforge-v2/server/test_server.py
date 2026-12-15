@@ -6,6 +6,7 @@ import sqlite3
 import sys
 import tempfile
 import threading
+import time
 import subprocess
 import unittest
 
@@ -415,6 +416,50 @@ class HttpTests(unittest.TestCase):
     def js(self, *a, **k):
         st, data, hd = self.req(*a, **k)
         return st, (json.loads(data) if data else None), hd
+
+    def _vdm_file(self, text=None):
+        f = os.path.join(self.tmp.name, 'vdm.html')
+        if text is None:
+            if os.path.exists(f):
+                os.remove(f)
+        else:
+            with open(f, 'w') as fh:
+                fh.write(text)
+        H.State.vdm_cache = None
+        return f
+
+    def test_vdm_is_served_at_slash_vdm_only_when_signed_in(self):
+        self._vdm_file('<!doctype html><html><head><!--DMF_SERVER--></head><body>vdm app</body></html>')
+        # signed out: the sign-in page, and nothing of the app
+        st, data, hd = self.req('GET', '/vdm', token=False)
+        self.assertEqual(st, 200)
+        self.assertIn(b'token', data.lower())
+        self.assertNotIn(b'vdm app', data)
+        # signed in (the token as a header stands in for the cookie): the app, with the server details put in and no token in the page
+        st, data, hd = self.req('GET', '/vdm')
+        self.assertEqual(st, 200)
+        self.assertIn(b'vdm app', data)
+        self.assertIn(b'__DMF_SERVER__', data)
+        self.assertNotIn(self.token.encode(), data)
+        self.assertEqual(self.req('GET', '/vdm/')[0], 200)
+        self.assertIn('no-cache', hd.get('cache-control', ''))
+        # DM Forge itself is still at /
+        self.assertIn(b'app', self.req('GET', '/')[1])
+        self.assertNotIn(b'vdm app', self.req('GET', '/')[1])
+
+    def test_vdm_not_installed_says_so_and_does_not_break_the_server(self):
+        self._vdm_file(None)
+        st, data, hd = self.req('GET', '/vdm')
+        self.assertEqual(st, 404)
+        self.assertIn(b'not installed', data)
+        self.assertEqual(self.req('GET', '/api/ping')[0], 200)
+
+    def test_vdm_page_is_remade_when_its_file_changes(self):
+        self._vdm_file('<!doctype html><head><!--DMF_SERVER--></head>one')
+        self.assertIn(b'one', self.req('GET', '/vdm')[1])
+        time.sleep(0.02)
+        self._vdm_file('<!doctype html><head><!--DMF_SERVER--></head>twotwo')
+        self.assertIn(b'twotwo', self.req('GET', '/vdm')[1])
 
     def test_api_needs_the_token(self):
         self.assertEqual(self.req('GET', '/api/ping', token=False)[0], 401)

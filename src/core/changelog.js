@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.72.2', date: '2026-12-15', title: 'vdm: a New session button',
+    changes: [
+      ['new', 'vdm: “＋ New session” beside the session picker in the Planner, and “Start the next session” on Home. It numbers the session one more than your last, names it the way yours are (Session 5, Episode 5) and puts it in your sessions folder, with its date and number.'],
+    ],
+  },
+  {
     version: '2.72.1', date: '2026-12-15', title: 'vdm: folders it did not recognise are sorted properly',
     changes: [
       ['fixed', 'vdm: a vault whose folders are named in its own way (Episodes, Party, Creatures...) no longer ends up as one long “Other notes” list. vdm reads those names, and also sorts loose notes by their properties and names (a note with a player property is a player, “Episode 3” is a session).'],

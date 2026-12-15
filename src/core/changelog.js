@@ -7,6 +7,14 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.72.3', date: '2026-12-15', title: 'vdm: new sessions carry over what was left undone; one place to read notes',
+    changes: [
+      ['new', 'vdm: a new session starts with what the last one left undone: unticked MUST HAPPEN items, unticked “Next time” tasks, unfinished scenes, and encounters that were never run. It tells you what came across. Finished items stay behind.'],
+      ['improved', 'vdm: the Journal is gone. It showed the same notes as Notes, only styled as a book, so there is one place to read and write them now.'],
+      ['fixed', 'vdm: the Compendium list no longer scrolls past its panel; it scrolls inside its own box.'],
+    ],
+  },
+  {
     version: '2.72.2', date: '2026-12-15', title: 'vdm: a New session button',
     changes: [
       ['new', 'vdm: “＋ New session” beside the session picker in the Planner, and “Start the next session” on Home. It numbers the session one more than your last, names it the way yours are (Session 5, Episode 5) and puts it in your sessions folder, with its date and number.'],

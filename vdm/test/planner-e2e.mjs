@@ -48,6 +48,11 @@ check('and Enter opens it', (await pg.textContent('#vdmTitle')) === 'Brother Cal
 await pg.keyboard.press('Control+k'); await pg.keyboard.type('plan'); await pg.keyboard.press('Enter'); await pg.waitForSelector('.planner');
 check('it also jumps to places in the app', (await pg.locator('.planner').count()) === 1);
 
+// the compendium stays inside its box however long the list is
+await pg.locator('[data-panel=compendium]').scrollIntoViewIfNeeded();
+const box = await pg.evaluate(() => { const c = document.querySelector('.comp'), l = document.querySelector('.comp-list'), p = document.querySelector('[data-panel=compendium]'); const cr = c.getBoundingClientRect(), pr = p.getBoundingClientRect(); return { cH: cr.height, listScroll: l.scrollHeight, listClient: l.clientHeight, inside: cr.bottom <= pr.bottom + 1 }; });
+check('the compendium keeps to its box (the list scrolls inside it, not past the panel)', box.cH <= 530 && box.listScroll > box.listClient && box.inside, JSON.stringify(box));
+
 check('no page errors', errs.length === 0, errs.join(' | '));
 await b.close();
 const ok = results.every(Boolean); console.log(ok ? 'ALL PASS ' : 'FAILURES ', results.filter(Boolean).length + '/' + results.length);

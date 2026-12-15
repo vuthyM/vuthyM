@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Editor } from './editor.jsx';
 import { CombatPanel } from './combat.jsx';
+import { carrySummary } from '../lib/carry.js';
 import { GeneratePanel } from './generate.jsx';
 import { markRan } from '../../../dmforge-v2/src/core/encounters.js';
 import { PartyPanel, DicePanel, CompendiumPanel, playersOf, monsterByKey } from './panels.jsx';
@@ -21,7 +22,7 @@ export function Planner({ store, combat, sessionPath, setSessionPath, toast, onO
   const players = playersOf(store);
   const [sel, setSel] = useState('');
   const need = () => { if (!store.editing) { toast('Turn editing on to write into the session.'); return false; } if (!note) { toast('Make a session note first.'); return false; } return true; };
-  const newSession = async () => { if (!store.editing) { toast('Turn editing on to make a session.'); return; } try { const n = await store.createSession(); if (n) { setSessionPath(n.path); toast('Made “' + n.name + '”.'); } } catch (e) { toast('Could not make it: ' + e.message); } };
+  const newSession = async () => { if (!store.editing) { toast('Turn editing on to make a session.'); return; } try { const n = await store.createSession(); if (n) { setSessionPath(n.path); const c = store.lastCarry; toast('Made “' + n.name + '”' + (c ? ' and carried over ' + carrySummary(c) + '.' : '.')); } } catch (e) { toast('Could not make it: ' + e.message); } };
   const addGen = async (text, g) => { if (!need()) return; try { await store.addTo(note.path, { heading: 'Subjects', line: '- ' + text }); toast('Added to “Subjects” in ' + note.name + '.'); } catch (e) { toast('Could not save: ' + e.message); } };
   const recap = async md => { if (!need()) return; try { await store.addTo(note.path, { markdown: md }); toast('Saved the fight to ' + note.name + '.'); } catch (e) { toast('Could not save: ' + e.message); } };
   const ran = async enc => { if (!store.editing || !note) return; try { await store.writeBody(note.path, markRan(note.body, enc, new Date().toISOString().slice(0, 10))); } catch (e) { /* the fight still runs */ } };

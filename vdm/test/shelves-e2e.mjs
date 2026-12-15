@@ -13,24 +13,7 @@ await pg.goto(FILE); await pg.click('#vdmPractice'); await pg.waitForSelector('.
 const file = p => pg.evaluate(async p => window.__vdm.store.vault.readText(p), p);
 
 // the pill has every place
-check('the pill reaches Home, Planner, Notes, Journal, Workshop and Library', (await pg.locator('.pill button').count()) === 6);
-
-// Journal
-await pg.click('#mode-journal'); await pg.waitForSelector('#vdmJournal .jr-spread'); await pg.waitForTimeout(500);
-check('Journal is a book: contents on the left page, a note on the right', await pg.evaluate(() => { const l = document.querySelector('.jr-page.l').getBoundingClientRect(), r = document.querySelector('.jr-page.r').getBoundingClientRect(); return r.left >= l.right - 2 && document.querySelectorAll('.jr-toc li').length > 10; }));
-check('the contents have dotted leaders to the kind of note', (await pg.locator('.jr-toc i').count()) > 10);
-const t0 = await pg.textContent('.jr-page.r h1');
-await pg.locator('.jr-toc button').nth(4).click(); await pg.waitForTimeout(500);
-check('choosing a line turns to that note', (await pg.textContent('.jr-page.r h1')) !== t0);
-check('the page is turned (a page-turn animation runs)', await pg.evaluate(() => getComputedStyle(document.querySelector('.jr-page.r')).animationName === 'jr-turn'));
-await pg.click('[data-jribbon=s]'); await pg.waitForTimeout(200);
-check('a ribbon narrows the contents (Story: sessions and plot threads)', await pg.evaluate(() => { const em = [...document.querySelectorAll('.jr-toc em')].map(e => e.textContent); return em.length > 0 && em.every(x => /Session|Plot/.test(x)); }));
-await pg.click('[data-jribbon=s]');
-await pg.fill('.jr-find', 'zzzz'); check('searching the contents works', (await pg.textContent('.jr-toc')).includes('Nothing matches')); await pg.fill('.jr-find', '');
-await pg.locator('.jr-toc button', { hasText: 'Brother Calder' }).first().click(); await pg.waitForTimeout(300);
-await pg.locator('.jr-body .wl').first().click(); await pg.waitForTimeout(300);
-check('a link on the page turns to the note it names', (await pg.textContent('.jr-page.r h1')) !== 'Brother Calder');
-check('the book is for reading (no edit boxes), with a way into Notes to edit', (await pg.locator('.jr textarea').count()) === 0 && (await pg.locator('.jr-open button').count()) === 1);
+check('the pill reaches Home, Planner, Notes, Workshop and Library (one place to read notes, not two)', (await pg.locator('.pill button').count()) === 5 && (await pg.locator('#mode-journal').count()) === 0);
 
 // Workshop
 await pg.click('#mode-workshop'); await pg.waitForSelector('[data-shelf-list]');

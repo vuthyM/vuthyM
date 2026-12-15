@@ -9,6 +9,7 @@ import { detectMapping, typeInfo, TYPES as CORE_TYPES, OTHER } from '../../../dm
 import { parseNote } from '../../../dmforge-v2/src/core/markdown.js';
 import { applyBody } from '../../../dmforge-v2/src/core/frontmatter.js';
 import { guessFolderKind, inferNoteKind } from './guess.js';
+import { carryOver } from './carry.js';
 
 export { OTHER };
 export const KIND_ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item', 'map'];
@@ -127,9 +128,13 @@ export async function openCampaignStore(vault, campaignPath, { editing = false, 
       const w = word[0].toUpperCase() + word.slice(1).toLowerCase();
       return { n, name: w + ' ' + n, date: new Date().toISOString().slice(0, 10) };
     },
-    async createSession() {
+    /* makes the next session; what was unfinished in the last one comes with it (api.lastCarry says what) */
+    async createSession({ carry = true } = {}) {
       const { n, name, date } = api.nextSession();
-      return api.create('session', name, '---\ndate: ' + date + '\nnumber: ' + n + '\n---\n# ' + name + '\n\n');
+      const prev = (index.byType.session || [])[0];
+      const c = carry && prev ? carryOver(prev.body, prev.name) : null;
+      api.lastCarry = c && c.count ? c : null;
+      return api.create('session', name, '---\ndate: ' + date + '\nnumber: ' + n + '\n---\n# ' + name + '\n\n' + (c && c.count ? c.markdown + '\n' : ''));
     },
     images: () => files.filter(f => /\.(png|jpe?g|gif|webp|svg)$/i.test(f)),
     async imageUrl(path) { const b = await vault.readBlob(path); return URL.createObjectURL(b); },

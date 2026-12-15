@@ -7,7 +7,7 @@ export function QuickFind({ store, go, onClose }) {
   const [sel, setSel] = useState(0);
   const items = useMemo(() => {
     const k = q.trim().toLowerCase();
-    const places = [['Home', 'home'], ['Planner', 'planner'], ['Notes', 'notes'], ['Journal', 'journal'], ['Workshop', 'workshop'], ['Library', 'library']].filter(p => !k || p[0].toLowerCase().includes(k)).map(p => ({ key: 'p:' + p[1], label: p[0], hint: 'Go to', run: () => go(p[1]) }));
+    const places = [['Home', 'home'], ['Planner', 'planner'], ['Notes', 'notes'], ['Workshop', 'workshop'], ['Library', 'library']].filter(p => !k || p[0].toLowerCase().includes(k)).map(p => ({ key: 'p:' + p[1], label: p[0], hint: 'Go to', run: () => go(p[1]) }));
     const notes = store.all().filter(n => n.type !== 'root' && (!k || n.name.toLowerCase().includes(k))).sort((a, b) => (+b.name.toLowerCase().startsWith(k)) - (+a.name.toLowerCase().startsWith(k)) || a.name.localeCompare(b.name)).slice(0, 12).map(n => ({ key: n.path, label: n.name, hint: TYPE_LABEL[n.type].one, run: () => go('notes', n.path) }));
     return [...(k ? notes : []), ...places, ...(k ? [] : notes)].slice(0, 14);
   }, [q]);

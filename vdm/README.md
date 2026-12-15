@@ -8,7 +8,7 @@ A smaller, calmer campaign notebook for game masters. Grows out of DM Forge; a s
 - `build.mjs` one HTML file: `node build.mjs` writes `dist/vdm.html`
 - tests: `node --test test/*.test.mjs` (logic), `node test/editor-e2e.mjs` and `node test/combat-e2e.mjs` (browser, need `dist/vdm.html`)
 
-Done: opening a real vault (a folder, or a DM Forge server), editor, Planner, Combat, Journal, Workshop, Library, Secrets, Maps (pictures), players' side view, quick finder.
+Done: opening a real vault (a folder, or a DM Forge server), editor, Planner, Combat, Workshop, Library, Secrets, Maps (pictures), players' side view, quick finder.
 Not yet: DMAtlas maps with pins, the character builder, installers that are signed, accounts for hosting outside Tailscale (see docs/).
 Until vdm has its own copy, it imports DM Forge's note-reading and combat code from `../dmforge-v2/src/core`.
 

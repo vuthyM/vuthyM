@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { carrySummary } from '../lib/carry.js';
 import { secretsFrom } from '../../../dmforge-v2/src/core/secrets.js';
 import { parseEncounters } from '../../../dmforge-v2/src/core/encounters.js';
 
@@ -10,7 +11,7 @@ export function Home({ store, recent, go, toast }) {
   const next = sessions[0];
   const rows = [
     next && { t: 'Plan ' + next.name, s: 'Your notes and the tools, side by side', run: () => go('planner', next.path) },
-    { t: 'Start the next session', s: 'Makes “' + store.nextSession().name + '” and opens it', run: async () => { if (!store.editing) { toast('Turn editing on to make a session.'); return; } try { const n = await store.createSession(); if (n) go('planner', n.path); } catch (e) { toast('Could not make it: ' + e.message); } } },
+    { t: 'Start the next session', s: 'Makes “' + store.nextSession().name + '” and carries over what was left undone', run: async () => { if (!store.editing) { toast('Turn editing on to make a session.'); return; } try { const n = await store.createSession(); if (n) { go('planner', n.path); const c = store.lastCarry; toast('Made “' + n.name + '”' + (c ? ' and carried over ' + carrySummary(c) + '.' : '.')); } } catch (e) { toast('Could not make it: ' + e.message); } } },
     { t: 'Run a fight', s: 'Initiative, health and turns', run: () => go('planner', next && next.path) },
     { t: 'Read your notes', s: 'Every NPC, place and plot thread', run: () => go('notes') },
   ].filter(Boolean).slice(0, 4);

@@ -35,11 +35,17 @@ let pg = await open(odd);
 check('the campaign name is shown as it is in the vault', (await pg.textContent('.home h1')) === 'Phandelver yo');
 await pg.click('#mode-planner'); await pg.waitForSelector('.planner');
 check('the Planner\'s session picker lists the sessions (newest number first)', (await pg.locator('#sessPick option').allTextContents()).join('|') === 'Episode 3 - The Three Rings pt. 2|Episode 2 - The Three Rings', (await pg.locator('#sessPick option').allTextContents()).join('|'));
+// what was left undone comes with the next session
+await pg.evaluate(async () => { const s = window.__vdm.store; s.setEditing(true); const n = s.byName('Episode 3 - The Three Rings pt. 2'); await s.save(n.path, n.text + '\n> [!warning] MUST HAPPEN\n> - [x] Done already\n> - [ ] Find the Lost Mine\n\n## Scenes\n\n- [ ] The goblin trail\n\n> [!danger]- Encounter: Cragmaw ambush\n> - 2× Goblin Warrior\n'); });
 // making the next session
 check('the Planner has a New session button next to the picker', (await pg.locator('#plannerNew').count()) === 1);
+await pg.evaluate(() => window.__vdm.store.setEditing(false));
 await pg.click('#plannerNew'); await pg.waitForTimeout(300);
-check('read-only: it says to turn editing on instead of writing anything', (await pg.textContent('.toast')).includes('Turn editing on') && (await pg.locator('#sessPick option').count()) === 2);
+const roToast = await pg.textContent('.toast').catch(() => 'no toast'); check('read-only: it says to turn editing on instead of writing anything', roToast.includes('Turn editing on') && (await pg.locator('#sessPick option').count()) === 2, roToast + ' options=' + (await pg.locator('#sessPick option').allTextContents()).join('/'));
 await pg.click('#vdmEditOn'); await pg.click('#plannerNew'); await pg.waitForTimeout(900);
+const made = await pg.evaluate(async () => window.__vdm.store.vault.readText('Phandelver yo/Episodes/Episode 4.md'));
+check('the new session starts with the unfinished must-happen, scene and encounter (and not the finished item)', made.includes('> - [ ] Find the Lost Mine') && made.includes('- [ ] The goblin trail') && made.includes('Encounter: Cragmaw ambush') && !made.includes('Done already'), made);
+check('and says what it carried over', (await pg.textContent('.toast')).includes('carried over'));
 check('it makes the next one (Episode 4) in the folder your sessions are in, and opens it', (await pg.locator('#sessPick').inputValue()).endsWith('Episodes/Episode 4.md') && (await pg.locator('.pad .sheet > h1').textContent()) === 'Episode 4');
 check('the new session is a real file with its date and number', await pg.evaluate(async () => { const t = await window.__vdm.store.vault.readText('Phandelver yo/Episodes/Episode 4.md'); return /^---\ndate: \d{4}-\d{2}-\d{2}\nnumber: 4\n---\n# Episode 4/.test(t); }));
 await pg.click('#mode-home'); await pg.waitForSelector('.home');

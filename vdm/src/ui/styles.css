@@ -283,3 +283,11 @@ input.bad{border-color:#e07a5f!important}
 .ps-body img{max-width:100%}.ps-none{text-align:center;color:#5f4d3c;padding-top:12vh}
 
 .waiting{margin:14px 6px 0}.waiting>button{background:none;border:0;color:var(--gold);font:700 12px var(--ui);padding:4px 0}.waiting ul{list-style:none;margin:4px 0 0;padding:0}.waiting li button{background:none;border:0;color:var(--text-2);font:400 13px var(--ui);padding:3px 0;text-align:left}.waiting li button:hover{color:var(--text);text-decoration:underline}
+
+/* ---- sort folders, empty planner ---- */
+.modal.wide{width:560px}.frows{display:flex;flex-direction:column;max-height:48vh;overflow-y:auto;margin:10px 0}
+.frow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.07)}
+.fname b{display:block;font-size:13.5px}.fname small{color:var(--text-3);font-size:11px}
+.frow select{background:rgba(0,0,0,.35);border:1px solid var(--glass-line);border-radius:8px;padding:6px 8px;min-width:150px;font:400 13px var(--ui)}.frow select option{background:#2a1c0a}
+.pad-empty{padding:34px 28px;max-width:440px}.pad-empty h3{font:700 20px var(--ui);margin:0 0 8px}.pad-empty p{margin:0 0 10px;line-height:1.5}.pe-act{display:flex;gap:8px;margin-top:14px}
+.pad-bar{display:flex;align-items:center;gap:10px}.pick-l{font:700 10px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}

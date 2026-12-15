@@ -8,6 +8,7 @@ import { loadCampaign, buildIndex, topFolders, newNotePath } from '../../../dmfo
 import { detectMapping, typeInfo, TYPES as CORE_TYPES, OTHER } from '../../../dmforge-v2/src/core/schema.js';
 import { parseNote } from '../../../dmforge-v2/src/core/markdown.js';
 import { applyBody } from '../../../dmforge-v2/src/core/frontmatter.js';
+import { guessFolderKind, inferNoteKind } from './guess.js';
 
 export { OTHER };
 export const KIND_ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item', 'map'];
@@ -32,16 +33,37 @@ export async function campaignFolders(vault) {
   return out;
 }
 
+/* notes in a folder that says nothing (kind 'other', or loose at the top) are sorted by what they say about themselves */
+const dateIn = n => { const f = n.fm && n.fm.date != null ? String(n.fm.date).slice(0, 10) : ''; return /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : ((n.name.match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || ''); };
+function reclassify(index) {
+  let moved = false;
+  for (const n of index.notes) {
+    if (n.type !== OTHER) continue;
+    const k = inferNoteKind(n);
+    if (!k) continue;
+    n.type = k; moved = true;
+    if (k === 'session') { const m = /\b(?:session|episode|ep|chapter|part)\.?\s*#?\s*(\d+)/i.exec(n.name); n.sdate = dateIn(n); n.snum = m ? +m[1] : null; }
+  }
+  if (!moved) return;
+  const byType = {};
+  for (const n of index.notes) (byType[n.type] = byType[n.type] || []).push(n);
+  for (const t of Object.keys(byType)) byType[t].sort(t === 'session' ? (a, b) => (b.sdate || '').localeCompare(a.sdate || '') || (b.snum || 0) - (a.snum || 0) || b.name.localeCompare(a.name) : (a, b) => a.name.localeCompare(b.name));
+  index.byType = byType;
+}
+
 /* opens one campaign of a vault. editing: false keeps it read-only (the default for anything that is not the practice campaign) */
 export async function openCampaignStore(vault, campaignPath, { editing = false, vaultId = '' } = {}) {
   const camp = await loadCampaign(vault, campaignPath);
   const files = camp.files, texts = camp.texts;
   const mapKey = 'vdm:map|' + (vaultId || vault.name) + '|' + campaignPath;
-  let mapping = detectMapping(topFolders(files, campaignPath, camp.dirs));
+  const folderNames = topFolders(files, campaignPath, camp.dirs);
+  let mapping = detectMapping(folderNames);
+  for (const f of folderNames) if (mapping[f] === OTHER) { const g = guessFolderKind(f); if (g) mapping[f] = g; }   // a folder the core does not know ("Episodes", "Party")
+  const auto = { ...mapping };                                                                                      // what vdm worked out by itself, so the sorting screen can say so
   try { Object.assign(mapping, JSON.parse(lsGet(mapKey) || '{}')); } catch (e) { /* bad saved choice */ }
   const working = { paths: () => [...texts.keys()], get: p => texts.get(p), pending: new Map() };
   let index = null;
-  const build = () => { index = buildIndex({ campaign: camp, mapping, working, files }); };
+  const build = () => { index = buildIndex({ campaign: camp, mapping, working, files }); reclassify(index); };
   build();
   const listeners = new Set();
   const backedUp = new Set();
@@ -59,7 +81,8 @@ export async function openCampaignStore(vault, campaignPath, { editing = false, 
     subscribe: f => { listeners.add(f); return () => listeners.delete(f); },
     emit: () => listeners.forEach(f => f()),
     setMapping(folder, type) { mapping[folder] = type; lsSet(mapKey, JSON.stringify(mapping)); build(); api.emit(); },
-    folders: () => topFolders(files, campaignPath, camp.dirs),
+    folders: () => topFolders(files, campaignPath, camp.dirs).map(f => ({ name: f, kind: mapping[f] || OTHER, auto: auto[f] || OTHER, count: [...texts.keys()].filter(p => p.startsWith(campaignPath + '/' + f + '/')).length })),
+    resetMapping() { for (const f of Object.keys(mapping)) mapping[f] = auto[f] || OTHER; lsSet(mapKey, '{}'); build(); api.emit(); },
     /* every save goes through here */
     async save(path, text) {
       if (!state.editing) { const e = new Error('vdm is read-only on this vault. Turn editing on to save.'); e.readOnly = true; throw e; }

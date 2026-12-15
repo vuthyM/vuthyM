@@ -7,7 +7,7 @@ import { ShelfPage } from './shelf.jsx';
 import { openShelf } from '../lib/shelf.js';
 import { Props } from './props.jsx';
 import { PlayersSide } from './players.jsx';
-import { Secrets, Maps, NewNote } from './special.jsx';
+import { Secrets, Maps, NewNote, FoldersDialog } from './special.jsx';
 import { QuickFind } from './quickfind.jsx';
 import { createCombatStore } from '../lib/combatx.js';
 import { TYPE_LABEL } from '../lib/store.js';
@@ -35,6 +35,7 @@ export function App({ store, onSwitch }) {
   const [special, setSpecial] = useState('');
   const [making, setMaking] = useState(false);
   const [showing, setShowing] = useState(false);
+  const [sorting, setSorting] = useState(false);
   const [finding, setFinding] = useState(false);
   const [shelves, setShelves] = useState({});
   useEffect(() => { if ((mode === 'workshop' || mode === 'library') && !shelves[mode]) openShelf(store.vault, mode, store).then(sh => setShelves(x => ({ ...x, [mode]: sh }))).catch(() => {}); }, [mode, store]);
@@ -54,7 +55,8 @@ export function App({ store, onSwitch }) {
   };
   const groups = useMemo(() => {
     const k = q.trim().toLowerCase();
-    return ORDER.map(t => [t, notes.filter(n => n.type === t && (!k || n.name.toLowerCase().includes(k))).sort((a, b) => (t === 'session' ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name)))]).filter(g => g[1].length);
+    const kinds = [...ORDER.filter(t => t !== 'other'), ...[...new Set(notes.map(n => n.type))].filter(t => !ORDER.includes(t)).sort(), 'other'];
+    return kinds.map(t => [t, notes.filter(n => n.type === t && (!k || n.name.toLowerCase().includes(k)))]).filter(g => g[1].length);
   }, [notes.length, q, store.index]);
   return (
     <div class={'frame m-' + mode}>
@@ -67,13 +69,13 @@ export function App({ store, onSwitch }) {
         <span class="chip muted">vdm {__VDM_VERSION__}</span>
       </header>
       {mode === 'home' && <main class="stage"><Home store={store} recent={recent} go={go} /></main>}
-      {mode === 'planner' && <main class="stage wide"><Planner store={store} combat={combat} sessionPath={sessionPath} setSessionPath={setSessionPath} toast={toast} onOpen={name => { const n = store.byName(name); if (n) go('notes', n.path); else open(name); }} /></main>}
+      {mode === 'planner' && <main class="stage wide"><Planner onSort={() => setSorting(true)} store={store} combat={combat} sessionPath={sessionPath} setSessionPath={setSessionPath} toast={toast} onOpen={name => { const n = store.byName(name); if (n) go('notes', n.path); else open(name); }} /></main>}
       {mode === 'journal' && <main class="stage wide"><Journal store={store} openNote={p => go('notes', p)} /></main>}
       {(mode === 'workshop' || mode === 'library') && (shelves[mode] ? <ShelfPage key={mode} shelf={shelves[mode]} toast={toast} /> : <main class="stage"><p class="muted" style="padding:20px">Opening…</p></main>)}
       {mode === 'notes' && <>
         <aside class="side" aria-label="Notes">
           <div class="findrow"><input class="find" type="search" placeholder="Search notes" aria-label="Search notes" value={q} onInput={e => setQ(e.currentTarget.value)} />{store.editing && <button class="chip plus" id="vdmNew" aria-label="New note" title="New note" onClick={() => setMaking(true)}>＋</button>}</div>
-          <div class="spec"><button class={'row' + (special === 'secrets' ? ' on' : '')} id="vdmSpecSecrets" onClick={() => setSpecial('secrets')}>Secrets</button><button class={'row' + (special === 'maps' ? ' on' : '')} id="vdmSpecMaps" onClick={() => setSpecial('maps')}>Maps</button></div>
+          <div class="spec"><button class="row" id="vdmSort" onClick={() => setSorting(true)} title="Tell vdm what each folder holds">Sort folders…</button><button class={'row' + (special === 'secrets' ? ' on' : '')} id="vdmSpecSecrets" onClick={() => setSpecial('secrets')}>Secrets</button><button class={'row' + (special === 'maps' ? ' on' : '')} id="vdmSpecMaps" onClick={() => setSpecial('maps')}>Maps</button></div>
           <div class="list">
             {groups.map(([t, list]) => (
               <section key={t}>
@@ -96,6 +98,7 @@ export function App({ store, onSwitch }) {
           )}
         </main>
       </>}
+      {sorting && <FoldersDialog store={store} onClose={() => setSorting(false)} />}
       {making && <NewNote store={store} kinds={KINDS} onCancel={() => setMaking(false)} onDone={n => { setMaking(false); if (n) { setSpecial(''); setPath(n.path); } }} />}
       {showing && note && <PlayersSide note={note} store={store} onClose={() => setShowing(false)} />}
       {finding && <QuickFind store={store} onClose={() => setFinding(false)} go={(m, p) => { setFinding(false); setSpecial(''); go(m, p); }} />}

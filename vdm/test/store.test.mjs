@@ -58,7 +58,7 @@ test('the first save of a note in a folder vault keeps the original in a backup 
 test('a new note goes in the folder for its kind (made if the vault has none), and is a real file', async () => {
   const v = messy(); const s = await openCampaignStore(v, 'Lost Mine', { vaultId: 'e' }); s.setEditing(true);
   const n = await s.create('npc', 'Sildar Hallwinter');
-  assert.equal(n.path, 'Lost Mine/NPCs/Sildar Hallwinter.md');   // no top folder is mapped to NPCs here, so its usual folder is made
+  assert.equal(n.path, 'Lost Mine/Characters/Sildar Hallwinter.md');   // the vault's own "Characters" folder is read as the NPC folder
   assert.equal(n.type, 'npc');
   assert.ok((await v.readText(n.path)).includes('# Sildar Hallwinter'));
   assert.equal((await s.create('npc', 'sildar hallwinter')).path, n.path, 'the same name is not made twice');
@@ -77,4 +77,44 @@ test('the practice campaign opens, with editing on', async () => {
   const s = await openPractice();
   assert.ok(s.editing && s.all().length > 10 && s.byType('session').length >= 2);
   assert.equal(labelOf('npc').plural, 'NPCs');
+});
+
+const odd = () => new MemoryVault({
+  'Phandelver/Episodes/Episode 2 - The Three Rings.md': '# Ep 2\n',
+  'Phandelver/Episodes/Episode 10.md': '# Ep 10\n',
+  'Phandelver/Party/LeBron James.md': '---\nplayer: Angelo\nclass: Rogue\n---\n# LeBron\n',
+  'Phandelver/Creatures/Hollow Knight Colossus.md': '# Hollow Knight Colossus\n',
+  'Phandelver/Misc/Epilogue.md': '# Epilogue\n',
+  'Phandelver/Misc/Episode 3 - Something.md': '# Ep 3\n',
+  'Phandelver/Misc/Xir Valen.md': '---\nplayer: Sam\n---\n# Xir\n',
+  'Phandelver/Misc/Zombie.md': '---\ncr: 1/4\n---\n# Zombie\n',
+  'Phandelver/Misc/Rift.md': '---\ntags: [location]\n---\n# Rift\n',
+  'Phandelver/Misc/Note.md': 'plain\n',
+}, 'Odd');
+test('folders with unusual names are sorted by what they mean', async () => {
+  const s = await openCampaignStore(odd(), 'Phandelver', { vaultId: 'odd' });
+  const kinds = Object.fromEntries(s.folders().map(f => [f.name, f.kind]));
+  assert.equal(kinds.Episodes, 'session'); assert.equal(kinds.Party, 'player'); assert.equal(kinds.Creatures, 'x:Bestiary'); assert.equal(kinds.Misc, 'other');
+});
+test('loose notes in a folder that says nothing are sorted by what they say about themselves', async () => {
+  const s = await openCampaignStore(odd(), 'Phandelver', { vaultId: 'odd2' });
+  const t = n => s.byName(n).type;
+  assert.equal(t('Episode 3 - Something'), 'session');
+  assert.equal(t('Xir Valen'), 'player');
+  assert.equal(t('Zombie'), 'x:Bestiary');
+  assert.equal(t('Rift'), 'location');
+  assert.equal(t('Note'), 'other');
+  assert.equal(t('Epilogue'), 'other');
+});
+test('sessions are sorted newest number first, with their numbers read from the name', async () => {
+  const s = await openCampaignStore(odd(), 'Phandelver', { vaultId: 'odd3' });
+  assert.deepEqual(s.byType('session').map(n => n.snum), [10, 3, 2]);
+});
+test('the sorting you choose wins, is remembered, and can be reset', async () => {
+  const s = await openCampaignStore(odd(), 'Phandelver', { vaultId: 'odd4' });
+  s.setMapping('Misc', 'item'); assert.equal(s.byName('Epilogue').type, 'item');
+  const again = await openCampaignStore(odd(), 'Phandelver', { vaultId: 'odd4' });
+  assert.equal(again.byName('Epilogue').type, 'item');
+  again.resetMapping(); assert.equal(again.byName('Epilogue').type, 'other');
+  assert.equal(again.folders().find(f => f.name === 'Misc').count, 6);
 });

@@ -7,6 +7,13 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.72.1', date: '2026-12-15', title: 'vdm: folders it did not recognise are sorted properly',
+    changes: [
+      ['fixed', 'vdm: a vault whose folders are named in its own way (Episodes, Party, Creatures...) no longer ends up as one long “Other notes” list. vdm reads those names, and also sorts loose notes by their properties and names (a note with a player property is a player, “Episode 3” is a session).'],
+      ['new', 'vdm: “Sort folders…” in Notes lets you say what each folder holds, with nothing moved in your vault. The Planner now explains itself when it finds no sessions, instead of showing an empty picker.'],
+    ],
+  },
+  {
     version: '2.72.0', date: '2026-12-15', title: 'vdm preview at /vdm on the server',
     changes: [
       ['new', 'The server now also serves vdm, the new smaller notebook (a preview), at the address of this page followed by /vdm. It uses the same sign-in and the same notes. DM Forge is where it always was.'],

@@ -67,3 +67,35 @@ export function NewNote({ store, onDone, onCancel, kinds }) {
     </div>
   );
 }
+
+/* Sort folders: which kind of note each folder of the campaign holds. vdm works it out from the names; here you can say so yourself. */
+export const FOLDER_KINDS = [['session', 'Sessions'], ['player', 'Players'], ['npc', 'NPCs'], ['location', 'Locations'], ['plot', 'Plot threads'], ['faction', 'Factions'], ['item', 'Items'], ['map', 'Maps'], ['x:Bestiary', 'Bestiary'], ['other', 'Other notes']];
+const nameOfKind = k => (FOLDER_KINDS.find(x => x[0] === k) || [k, k.startsWith('x:') ? k.slice(2) : k])[1];
+export function FoldersDialog({ store, onClose }) {
+  const [, tick] = useState(0);
+  const folders = store.folders();
+  const set = (f, k) => { store.setMapping(f, k); tick(x => x + 1); };
+  const other = folders.filter(f => f.kind === 'other').reduce((n, f) => n + f.count, 0);
+  return (
+    <div class="modal-bg" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div class="modal wide" role="dialog" aria-label="Sort folders" id="vdmFolders">
+        <h2>Sort folders</h2>
+        <p class="muted">Tell vdm what each folder of “{store.name}” holds. Nothing is moved or renamed in your vault; this only changes how vdm lists it.</p>
+        <div class="frows">
+          {folders.map(f => (
+            <div class="frow" key={f.name} data-folder={f.name}>
+              <span class="fname"><b>{f.name}</b><small>{f.count} note{f.count === 1 ? '' : 's'}{f.kind !== f.auto ? ' · you chose this' : f.kind === 'other' ? '' : ' · worked out from the name'}</small></span>
+              <select aria-label={'What ' + f.name + ' holds'} value={f.kind} onChange={e => set(f.name, e.currentTarget.value)}>
+                {FOLDER_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                {!FOLDER_KINDS.some(x => x[0] === f.kind) && <option value={f.kind}>{nameOfKind(f.kind)}</option>}
+              </select>
+            </div>
+          ))}
+          {!folders.length && <p class="muted">This campaign has no folders, only loose notes. vdm sorts those by their properties and names.</p>}
+        </div>
+        {other > 0 && <p class="muted small">{other} note{other === 1 ? ' is' : 's are'} still under “Other notes”.</p>}
+        <div class="mrow"><button class="chip" id="vdmFoldersReset" onClick={() => { store.resetMapping(); tick(x => x + 1); }}>Start again</button><button class="chip go" id="vdmFoldersDone" onClick={onClose}>Done</button></div>
+      </div>
+    </div>
+  );
+}

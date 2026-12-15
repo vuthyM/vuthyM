@@ -15,7 +15,7 @@ function Panel({ id, title, wide, tall, children, tools }) {
   );
 }
 
-export function Planner({ store, combat, sessionPath, setSessionPath, toast, onOpen }) {
+export function Planner({ store, combat, sessionPath, setSessionPath, toast, onOpen, onSort }) {
   const sessions = store.byType('session');
   const note = store.note(sessionPath) || sessions[0];
   const players = playersOf(store);
@@ -27,12 +27,20 @@ export function Planner({ store, combat, sessionPath, setSessionPath, toast, onO
   return (
     <div class="planner">
       <section class="pad" aria-label="Session notes">
-        <div class="pad-bar">
-          <select class="sess-pick" aria-label="Session" value={note ? note.path : ''} onChange={e => setSessionPath(e.currentTarget.value)}>
+        {note && <div class="pad-bar">
+          <label class="pick-l" for="sessPick">Session</label>
+          <select id="sessPick" class="sess-pick" aria-label="Which session you are planning" value={note.path} onChange={e => setSessionPath(e.currentTarget.value)}>
             {sessions.map(s => <option key={s.path} value={s.path}>{s.name}</option>)}
           </select>
-        </div>
-        {note ? <article class="sheet in-pad" key={note.path}><h1>{note.name}</h1><Editor key={note.path} note={note} store={store} toast={toast} onOpen={onOpen} /></article> : <p class="muted">Make a session note to plan in.</p>}
+        </div>}
+        {note ? <article class="sheet in-pad" key={note.path}><h1>{note.name}</h1><Editor key={note.path} note={note} store={store} toast={toast} onOpen={onOpen} /></article> : (
+          <div class="pad-empty" id="plannerNoSessions">
+            <h3>No sessions found</h3>
+            <p>The Planner is for the session you are about to run. vdm could not find any session notes in “{store.name}”.</p>
+            <p class="muted">If your sessions are in a folder with another name (Episodes, Chapters, Game notes…), tell vdm which folder holds them.</p>
+            <div class="pe-act"><button class="chipb go" id="plannerSort" onClick={onSort}>Sort folders…</button>{store.editing && <button class="chipb" id="plannerNewSession" onClick={async () => { const n = await store.create('session', 'Session 1'); if (n) setSessionPath(n.path); }}>Start “Session 1”</button>}</div>
+          </div>
+        )}
       </section>
       <div class="bench">
         <Panel id="combat" title="Combat" wide><CombatPanel combat={combat} players={players} openStat={k => setSel(k)} session={note} onRan={ran} onRecap={recap} say={toast} /></Panel>

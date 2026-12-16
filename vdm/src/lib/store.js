@@ -70,6 +70,25 @@ export async function openCampaignStore(vault, campaignPath, { editing = false, 
   const listeners = new Set();
   const backedUp = new Set();
   const state = { editing: !!editing };
+  const chains = new Map();
+  const serial = (path, fn) => { const prev = chains.get(path) || Promise.resolve(); const run = prev.then(fn, fn); const tail = run.then(() => {}, () => {}); chains.set(path, tail); tail.then(() => { if (chains.get(path) === tail) chains.delete(path); }); return run; };
+  async function saveNow(path, text) {
+    if (!state.editing) { const e = new Error('vdm is read-only on this vault. Turn editing on to save.'); e.readOnly = true; throw e; }
+    const old = texts.get(path);
+    if (old !== undefined && !backedUp.has(path) && vault.kind === 'fsa') {
+      backedUp.add(path);
+      try { await vault.writeText('.vdm-backup/' + day() + '/' + path, old); } catch (e) { /* a backup that cannot be made must not stop the save: the vault is the user's own folder */ }
+    }
+    await vault.writeText(path, text);
+    texts.set(path, text); if (!files.includes(path)) files.push(path);
+    build(); api.emit();
+  }
+  async function writeBodyNow(path, bodyLf) {
+    const n = index.byPath.get(path); if (!n) return;
+    const text = applyBody(n.text, bodyLf);
+    if (text === n.text) return;
+    await saveNow(path, text);
+  }
   const api = {
     name: campaignPath, vaultName: vault.name, vault, mapping,
     get index() { return index; },
@@ -85,40 +104,26 @@ export async function openCampaignStore(vault, campaignPath, { editing = false, 
     setMapping(folder, type) { mapping[folder] = type; lsSet(mapKey, JSON.stringify(mapping)); build(); api.emit(); },
     folders: () => topFolders(files, campaignPath, camp.dirs).map(f => ({ name: f, kind: mapping[f] || OTHER, auto: auto[f] || OTHER, count: [...texts.keys()].filter(p => p.startsWith(campaignPath + '/' + f + '/')).length })),
     resetMapping() { for (const f of Object.keys(mapping)) mapping[f] = auto[f] || OTHER; lsSet(mapKey, '{}'); build(); api.emit(); },
-    /* every save goes through here */
-    async save(path, text) {
-      if (!state.editing) { const e = new Error('vdm is read-only on this vault. Turn editing on to save.'); e.readOnly = true; throw e; }
-      const old = texts.get(path);
-      if (old !== undefined && !backedUp.has(path) && vault.kind === 'fsa') {
-        backedUp.add(path);
-        try { await vault.writeText('.vdm-backup/' + day() + '/' + path, old); } catch (e) { /* a backup that cannot be made must not stop the save: the vault is the user's own folder */ }
-      }
-      await vault.writeText(path, text);
-      texts.set(path, text); if (!files.includes(path)) files.push(path);
-      build(); api.emit();
-    },
+    /* every save goes through here. Saves of one note wait their turn: a second save that started before the first one finished would be sent with an
+       out-of-date version number (and be refused as "changed somewhere else"), or compare against text that has not been updated yet and be skipped. */
+    save: (path, text) => serial(path, () => saveNow(path, text)),
     /* the body is what the editor owns; the properties at the top of the file are left exactly as they were */
-    async writeBody(path, bodyLf) {
-      const n = index.byPath.get(path); if (!n) return;
-      const text = applyBody(n.text, bodyLf);
-      if (text === n.text) return;
-      await api.save(path, text);
-    },
-    async setProps(path, changes) {
+    writeBody: (path, bodyLf) => serial(path, () => writeBodyNow(path, bodyLf)),
+    setProps: (path, changes) => serial(path, async () => {
       const { patchFrontmatter } = await import('../../../dmforge-v2/src/core/frontmatter.js');
       const n = index.byPath.get(path); if (!n) return;
-      await api.save(path, patchFrontmatter(n.text, changes));
-    },
+      await saveNow(path, patchFrontmatter(n.text, changes));
+    }),
     /* adds text to a note: a line under one of the session headings, or a block at the end */
-    async addTo(path, { heading, line, markdown }) {
+    addTo: (path, { heading, line, markdown }) => serial(path, async () => {
       const { parseBlocks, serializeBlocks, fileUnder } = await import('./blocks.js');
       const n = index.byPath.get(path); if (!n) return false;
       let bs = parseBlocks(n.body);
       if (heading) bs = fileUnder(bs, heading, line).blocks;
       else bs = [...bs, ...parseBlocks(markdown)];
-      await api.writeBody(path, serializeBlocks(bs));
+      await writeBodyNow(path, serializeBlocks(bs));
       return true;
-    },
+    }),
     /* the next session: its number is one more than the highest so far, and it is named the way your sessions are ("Session 5", "Episode 5") */
     nextSession() {
       const list = index.byType.session || [];

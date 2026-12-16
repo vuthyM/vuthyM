@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { parseBlocks, serializeBlocks, headingOf, enter, toggleCheck, fileUnder, sectionHas, filterSlash, itemPrefix, sameHeading, sectionsFor, uid } from '../lib/blocks.js';
 import { renderBlock } from '../lib/render.js';
 import { TYPE_LABEL } from '../lib/store.js';
+import { memo } from './memo.js';
 
 /* The editor. A note is a stack of blocks; click one and it turns into plain Markdown you can type in, click away and it is a clean page.
    "/" makes a block or files a line under one of the session headings; "@" links a note (and lists it under its heading);
@@ -26,7 +27,7 @@ function Menu({ menu, onPick, onHover }) {
   );
 }
 
-function Block({ ro, b, index, active, focusReq, onFocusDone, onActivate, onText, onKey, onToggle, onOpenLink, byName, dragging, onDragStart, onDragOver, onDrop, flash, only }) {
+const Block = memo(function Block({ ro, b, index, active, focusReq, onFocusDone, onActivate, onText, onKey, onToggle, onOpenLink, byName, dragging, onDragStart, onDragOver, onDrop, flash, only }) {
   const ta = useRef();
   useLayoutEffect(() => {
     const t = ta.current; if (!t) return;
@@ -58,7 +59,11 @@ function Block({ ro, b, index, active, focusReq, onFocusDone, onActivate, onText
           : <div class="blk-view empty" tabIndex={ro ? -1 : 0} onClick={() => !ro && onActivate(b.id, 'end')} onFocus={() => !ro && onActivate(b.id, 'end')}>{only && !ro ? 'Start writing, or press / to add something' : ''}</div>)}
     </div>
   );
-}
+}, (a, b) => {
+  // a block is drawn again only when its own text, place or state changed. The functions it is given always call the editor's latest version (see `fns` in Editor).
+  for (const k of ['ro', 'b', 'index', 'active', 'flash', 'dragging', 'only', 'byName']) if (a[k] !== b[k]) return false;
+  return !a.active || a.focusReq === b.focusReq;
+});
 
 export function Editor({ note, store, toast, onOpen }) {
   const ro = !store.editing;
@@ -272,6 +277,10 @@ export function Editor({ note, store, toast, onOpen }) {
     hoverT.current = setTimeout(() => { const n = store.byName(wl.dataset.wl); const r = wl.getBoundingClientRect(); setHover({ x: r.left, y: r.bottom + 6, name: wl.dataset.wl, note: n }); }, 280);
   };
 
+  /* The same few functions every time, each calling the newest version, so a block that did not change is not drawn again when you type in another one */
+  const latest = useRef({}); latest.current = { onFocusDone: () => setFocusReq(null), onActivate: (id, c) => { setActive(id); setFocusReq({ id, caret: c }); }, onInput, onKey, onToggle, onOpen, dragStart, dragOver, drop };
+  const fns = useMemo(() => { const o = {}; for (const k of ['onFocusDone', 'onActivate', 'onInput', 'onKey', 'onToggle', 'onOpen', 'dragStart', 'dragOver', 'drop']) o[k] = (...a) => latest.current[k](...a); return o; }, []);
+
   if (source) {
     return (
       <div class="source">
@@ -280,6 +289,7 @@ export function Editor({ note, store, toast, onOpen }) {
       </div>
     );
   }
+
   return (
     <div class="ed" ref={root} onMouseOver={over}>
       <div class="ed-bar">
@@ -298,8 +308,8 @@ export function Editor({ note, store, toast, onOpen }) {
       </div>
       <div class="doc">
         {blocks.map((b, i) => (
-          <Block key={b.id} b={b} index={i} active={active === b.id} focusReq={focusReq} onFocusDone={() => setFocusReq(null)} onActivate={(id, c) => { setActive(id); setFocusReq({ id, caret: c }); }}
-            onText={onInput} onKey={onKey} onToggle={onToggle} onOpenLink={onOpen} byName={byName} ro={ro} dragging={drag === i} onDragStart={dragStart} onDragOver={dragOver} onDrop={drop} flash={flash === b.id} only={blocks.length === 1} />
+          <Block key={b.id} b={b} index={i} active={active === b.id} focusReq={focusReq} onFocusDone={fns.onFocusDone} onActivate={fns.onActivate}
+            onText={fns.onInput} onKey={fns.onKey} onToggle={fns.onToggle} onOpenLink={fns.onOpen} byName={byName} ro={ro} dragging={drag === i} onDragStart={fns.dragStart} onDragOver={fns.dragOver} onDrop={fns.drop} flash={flash === b.id} only={blocks.length === 1} />
         ))}
         <div class="tail" onClick={addAtEnd} aria-hidden="true" />
         <Menu menu={menu} onPick={pick} onHover={i => setMenu(m => (m ? { ...m, sel: i } : m))} />

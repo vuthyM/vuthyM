@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { memo, shallowSame } from './memo.js';
 import { CONDITIONS, isDown, deathState, groupsOf, moveInit, parseHpEntry, applyHp, hpTone, initials, hue, E } from '../lib/combatx.js';
 import { loadSrd, searchMonsters, combatSpec, crLabel } from '../../../dmforge-v2/src/core/monsters.js';
 import { useSrd } from './panels.jsx';
@@ -68,7 +69,7 @@ function Death({ c, act }) {
   );
 }
 
-function Card({ c, now, act, condFor, setCondFor, openStat, refs }) {
+const Card = memo(function Card({ c, now, act, open, setCondFor, openStat, refs }) {
   return (
     <article class={'cc' + (now ? ' now' : '') + (isDown(c) ? ' down' : '') + (c.pc ? ' pc' : '')} data-cid={c.id}>
       <header>
@@ -79,15 +80,15 @@ function Card({ c, now, act, condFor, setCondFor, openStat, refs }) {
       <Bar c={c} onFocus={() => refs.current[c.id] && refs.current[c.id].focus()} />
       <HpInput c={c} act={act} inputRef={el => { refs.current[c.id] = el; }} />
       <Death c={c} act={act} />
-      <Conds c={c} act={act} open={condFor === c.id} setOpen={setCondFor} />
+      <Conds c={c} act={act} open={open} setOpen={setCondFor} />
     </article>
   );
-}
+});
 
-function Stack({ g, state, act, condFor, setCondFor, openStat, refs }) {
+const Stack = memo(function Stack({ g, curId, act, condFor, setCondFor, openStat, refs }) {
   const [open, setOpen] = useState(true);
   const up = g.members.filter(m => !isDown(m)).length;
-  const cur = state.combatants[state.turn];
+  const cur = curId ? { id: curId } : null;
   return (
     <article class={'cc stack' + (g.members.some(m => cur && m.id === cur.id) ? ' now' : '')} data-stack={g.mon}>
       <header>
@@ -106,7 +107,7 @@ function Stack({ g, state, act, condFor, setCondFor, openStat, refs }) {
       ))}
     </article>
   );
-}
+}, (a, b) => shallowSame({ ...a, g: 0 }, { ...b, g: 0 }) && a.g.mon === b.g.mon && a.g.name === b.g.name && a.g.members.length === b.g.members.length && a.g.members.every((m, i) => m === b.g.members[i]));
 
 function Ribbon({ state, act }) {
   const [drag, setDrag] = useState('');
@@ -175,7 +176,9 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
   const [, tick] = useState(0);
   useEffect(() => combat.subscribe(() => tick(x => x + 1)), [combat]);
   const state = combat.get();
-  const act = fn => combat.act(fn);
+  const act = useCallback(fn => combat.act(fn), [combat]);
+  const openRef = useRef(openStat); openRef.current = openStat;
+  const openStable = useCallback(id => openRef.current(id), []);
   const [condFor, setCondFor] = useState('');
   const refs = useRef({});
   const can = combat.can();
@@ -223,8 +226,8 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
       <Ribbon state={state} act={act} />
       <div class="cards">
         {groups.map(g => g.kind === 'solo'
-          ? <Card key={g.c.id} c={g.c} now={cur && g.c.id === cur.id} act={act} condFor={condFor} setCondFor={setCondFor} openStat={openStat} refs={refs} />
-          : <Stack key={g.mon} g={g} state={state} act={act} condFor={condFor} setCondFor={setCondFor} openStat={openStat} refs={refs} />)}
+          ? <Card key={g.c.id} c={g.c} now={!!cur && g.c.id === cur.id} act={act} open={condFor === g.c.id} setCondFor={setCondFor} openStat={openStable} refs={refs} />
+          : <Stack key={g.mon} g={g} curId={cur && g.members.some(m => m.id === cur.id) ? cur.id : ''} act={act} condFor={g.members.some(m => m.id === condFor) ? condFor : ''} setCondFor={setCondFor} openStat={openStable} refs={refs} />)}
       </div>
       {state.log && state.log.length > 0 && <div class="clog" aria-label="What just happened">{state.log.filter(l => l.text).slice(-3).reverse().map((l, i) => <div key={i}><small>R{l.r}</small> {l.text}</div>)}</div>}
     </div>

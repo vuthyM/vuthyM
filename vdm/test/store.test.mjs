@@ -134,3 +134,47 @@ test('a vault with no sessions starts at Session 1', async () => {
   const s = await openCampaignStore(new MemoryVault({ 'G/Notes/a.md': '# a\n' }, 'G2'), 'G', { vaultId: 'ns2' });
   assert.equal(s.nextSession().name, 'Session 1');
 });
+
+/* a vault that behaves like the server: every write is slow, and a write that is not based on the latest version is refused */
+function slowServerVault() {
+  const v = new MemoryVault({ 'Camp/NPCs/Tam.md': '---\nrole: ferryman\n---\n# Tam\n\nOne.\n', 'Camp/Sessions/S1.md': '# S1\n' }, 'slow');
+  v.version = 1; v.writes = 0; v.refused = 0; v.inflight = 0; v.maxInflight = 0;
+  const w = v.writeText.bind(v);
+  v.writeText = async (p, t) => {
+    const based = v.version; v.inflight++; v.maxInflight = Math.max(v.maxInflight, v.inflight);
+    await new Promise(r => setTimeout(r, 20));
+    v.inflight--;
+    if (v.sabotage) v.version++;           // somebody else wrote while this was on its way
+    if (based !== v.version) { v.refused++; const e = new Error('changed somewhere else'); e.conflict = true; throw e; }
+    v.version++; v.writes++; await w(p, t);
+  };
+  return v;
+}
+test('saves of one note take turns, so quick saves are never refused as "changed elsewhere"', async () => {
+  const v = slowServerVault(); const s = await openCampaignStore(v, 'Camp', { editing: true });
+  const p = 'Camp/NPCs/Tam.md';
+  await Promise.all([s.writeBody(p, '# Tam\n\nTwo.\n'), s.writeBody(p, '# Tam\n\nThree.\n'), s.writeBody(p, '# Tam\n\nFour.\n')]);
+  assert.equal(v.refused, 0); assert.equal(v.maxInflight, 1);
+  assert.equal(s.byName('Tam').body.trim().endsWith('Four.'), true);
+  assert.ok((await v.readText(p)).includes('Four.')); assert.ok((await v.readText(p)).startsWith('---\nrole: ferryman'));
+});
+test('putting a note back to how it was while a save is still running is not skipped', async () => {
+  const v = slowServerVault(); const s = await openCampaignStore(v, 'Camp', { editing: true });
+  const p = 'Camp/NPCs/Tam.md'; const original = s.byName('Tam').body;
+  const a = s.writeBody(p, '# Tam\n\nChanged.\n'); const b = s.writeBody(p, original); await Promise.all([a, b]);
+  assert.ok((await v.readText(p)).includes('One.') && !(await v.readText(p)).includes('Changed.'));
+});
+test('a failed save does not hold up the next one', async () => {
+  const v = slowServerVault(); const s = await openCampaignStore(v, 'Camp', { editing: true });
+  const p = 'Camp/NPCs/Tam.md'; v.sabotage = true;                     // somebody else wrote: the first save is refused
+  const first = s.writeBody(p, '# Tam\n\nMine.\n').catch(e => e); const err = await first; assert.ok(err.conflict);
+  v.sabotage = false;                                                 // the next one is tried (and goes through)
+  await s.writeBody(p, '# Tam\n\nAgain.\n'); assert.ok((await v.readText(p)).includes('Again.'));
+  assert.equal(v.maxInflight, 1);
+});
+test('jotting two lines at once keeps both', async () => {
+  const v = slowServerVault(); const s = await openCampaignStore(v, 'Camp', { editing: true });
+  const p = 'Camp/Sessions/S1.md';
+  await Promise.all([s.addTo(p, { heading: 'NPCs', line: '- [[Tam]]' }), s.addTo(p, { heading: 'Locations', line: '- [[Dock]]' })]);
+  const t = await v.readText(p); assert.ok(t.includes('[[Tam]]') && t.includes('[[Dock]]'), t); assert.equal(v.refused, 0);
+});

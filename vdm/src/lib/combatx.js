@@ -4,6 +4,13 @@ import * as E from '../../../dmforge-v2/src/core/combat.js';
 export const { CONDITIONS, isDown, deathState } = E;
 
 const clone = o => JSON.parse(JSON.stringify(o));
+/* After a change, every creature that came out the same as before keeps its old object, so the screen can tell at a glance which cards actually changed */
+function share(prev, next) {
+  if (!prev || !next || !Array.isArray(prev.combatants) || !Array.isArray(next.combatants)) return next;
+  const was = new Map(prev.combatants.map(c => [c.id, c]));
+  next.combatants = next.combatants.map(c => { const o = was.get(c.id); return o && JSON.stringify(o) === JSON.stringify(c) ? o : c; });
+  return next;
+}
 const KEY = 'vdm:combat';
 
 /* a saved fight is only used if it still looks like one: a damaged or old save is dropped rather than breaking the screen */
@@ -30,7 +37,7 @@ export function createCombatStore(storage) {
     act(fn) {
       if (!state) state = E.newCombat();
       past.push(clone(state)); if (past.length > 150) past.shift(); future = [];
-      const next = clone(state); fn(next); state = next; emit();
+      const next = clone(state); fn(next); state = share(state, next); emit();
     },
     undo() { if (!past.length) return; future.push(clone(state)); state = past.pop(); emit(); },
     redo() { if (!future.length) return; past.push(clone(state)); state = future.pop(); emit(); },
@@ -38,8 +45,8 @@ export function createCombatStore(storage) {
     restoreEnded() { /* Undo after ending the fight brings it back */ },
   };
   const origUndo = api.undo;
-  api.undo = () => { if (!past.length) return; future.push(state ? clone(state) : null); state = past.pop(); emit(); };
-  api.redo = () => { if (!future.length) return; past.push(state ? clone(state) : null); state = future.pop(); emit(); };
+  api.undo = () => { if (!past.length) return; future.push(state ? clone(state) : null); const was = state; state = share(was, past.pop()); emit(); };
+  api.redo = () => { if (!future.length) return; past.push(state ? clone(state) : null); const was = state; state = share(was, future.pop()); emit(); };
   void origUndo;
   return api;
 }

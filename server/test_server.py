@@ -461,6 +461,56 @@ class HttpTests(unittest.TestCase):
         self._vdm_file('<!doctype html><head><!--DMF_SERVER--></head>twotwo')
         self.assertIn(b'twotwo', self.req('GET', '/vdm')[1])
 
+    def _put(self, path, text):
+        return self.req('POST', '/api/write?path=' + path.replace(' ', '%20'), body=text.encode())
+
+    def test_bulk_gives_a_whole_folder_in_one_reply(self):
+        self._put('Camp/NPCs/Old Tam.md', '# Old Tam\n')
+        self._put('Camp/Sessions/S1.md', '# S1\n[[Old Tam]]\n')
+        self._put('Camp/.hidden/x.md', 'secret')
+        self._put('Other/Not mine.md', 'no')
+        st, j, hd = self.js('POST', '/api/bulk?path=Camp', body=b'{}')
+        self.assertEqual(st, 200)
+        self.assertEqual(sorted(j['files']), ['Camp/NPCs/Old Tam.md', 'Camp/Sessions/S1.md'])
+        self.assertEqual(sorted(j['dirs']), ['Camp/NPCs', 'Camp/Sessions'])
+        self.assertEqual(j['notes']['Camp/NPCs/Old Tam.md']['t'], '# Old Tam\n')
+        self.assertNotIn('Camp/.hidden/x.md', j['files'])
+        self.assertNotIn('Other/Not mine.md', j['files'])
+        self.assertEqual(j['unchanged'], 0)
+
+    def test_bulk_sends_only_what_changed_since_the_client_last_looked(self):
+        self._put('C2/a.md', 'one')
+        self._put('C2/b.md', 'two')
+        _, j, _ = self.js('POST', '/api/bulk?path=C2', body=b'{}')
+        have = {p: n['v'] for p, n in j['notes'].items()}
+        _, j2, _ = self.js('POST', '/api/bulk?path=C2', body=json.dumps({'have': have}).encode())
+        self.assertEqual(j2['notes'], {})
+        self.assertEqual(j2['unchanged'], 2)
+        self.assertEqual(j2['versions'], have)
+        self._put('C2/b.md', 'two changed')
+        _, j3, _ = self.js('POST', '/api/bulk?path=C2', body=json.dumps({'have': have}).encode())
+        self.assertEqual(list(j3['notes']), ['C2/b.md'])
+        self.assertEqual(j3['notes']['C2/b.md']['t'], 'two changed')
+
+    def test_bulk_needs_the_token_and_refuses_bad_requests(self):
+        self.assertEqual(self.req('POST', '/api/bulk?path=Camp', body=b'{}', token=False)[0], 401)
+        self.assertEqual(self.req('POST', '/api/bulk?path=Camp', body=b'not json')[0], 400)
+        self.assertEqual(self.req('POST', '/api/bulk?path=Camp', body=b'{"have": [1]}')[0], 400)
+        self.assertEqual(self.req('POST', '/api/bulk?path=Camp', body=b'{"have": {"a": "x"}}')[0], 400)
+        self.assertEqual(self.req('POST', '/api/bulk?path=..%2F..%2Fetc', body=b'{}')[0], 400)
+        self.assertEqual(self.req('POST', '/api/bulk?path=Nowhere', body=b'{}')[0], 404)
+        self.assertEqual(self.req('GET', '/api/bulk?path=Camp')[0], 404)      # it is a POST
+
+    def test_bulk_is_compressed_when_the_client_accepts_it(self):
+        for i in range(30):
+            self._put('Big/n%d.md' % i, 'word ' * 200)
+        st, data, hd = self.req('POST', '/api/bulk?path=Big', body=b'{}', headers={'Accept-Encoding': 'gzip'})
+        self.assertEqual(st, 200)
+        self.assertEqual(hd.get('content-encoding'), 'gzip')
+        import gzip as _gz
+        self.assertEqual(len(json.loads(_gz.decompress(data))['notes']), 30)
+        self.assertLess(len(data), 30 * 1000 / 5)
+
     def test_api_needs_the_token(self):
         self.assertEqual(self.req('GET', '/api/ping', token=False)[0], 401)
         st, data, _ = self.req('GET', '/api/ping', headers={'X-DMF-Token': 'wrong'}, token=False)

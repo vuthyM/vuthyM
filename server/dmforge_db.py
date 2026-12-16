@@ -477,6 +477,42 @@ class Store:
             rows = self.db.execute('SELECT path, version, mtime FROM files WHERE is_dir=0 ORDER BY path').fetchall()
             return {'seq': seq, 'files': [{'path': r['path'], 'version': r['version'], 'mtime': r['mtime']} for r in rows]}
 
+    def bulk(self, rel, have=None):
+        """A whole folder in one go, for a client that is opening a campaign: every file path, every folder, and the text of each note
+        (.md) whose version is not the one the client says it already holds ({path: version}). Hidden names (starting with a dot) are left out,
+        as the app leaves them out when it walks the folder itself."""
+        path = clean_path(rel)
+        have = have if isinstance(have, dict) else {}
+        pre = path + '/' if path else ''
+        with self.lock:
+            if path and not self.is_dir(path):
+                raise StoreError(404, 'Not a folder')
+            seq = self.db.execute('SELECT COALESCE(MAX(seq), 0) AS s FROM versions').fetchone()['s']
+            rows = self.db.execute('SELECT path, is_dir, version FROM files WHERE substr(path, 1, ?) = ? ORDER BY path', (len(pre), pre)).fetchall()
+            files, dirs, want, versions = [], set(), [], {}
+            for r in rows:
+                p = r['path']
+                rest = p[len(pre):]
+                if not rest or any(part.startswith('.') for part in rest.split('/')):
+                    continue
+                parts = rest.split('/')
+                for i in range(1, len(parts) if not r['is_dir'] else len(parts) + 1):
+                    dirs.add(pre + '/'.join(parts[:i]))
+                if r['is_dir']:
+                    continue
+                files.append(p)
+                if p.lower().endswith('.md'):
+                    versions[p] = r['version']
+                    if have.get(p) != r['version']:
+                        want.append(p)
+            notes = {}
+            for i in range(0, len(want), 400):
+                chunk = want[i:i + 400]
+                q = 'SELECT path, content, version FROM files WHERE is_dir=0 AND path IN (%s)' % ','.join('?' * len(chunk))
+                for r in self.db.execute(q, chunk):
+                    notes[r['path']] = {'v': r['version'], 't': _text(bytes(r['content'] or b''))}
+            return {'seq': seq, 'files': files, 'dirs': sorted(dirs), 'notes': notes, 'versions': versions, 'unchanged': len(versions) - len(notes)}
+
     def history(self, rel, limit=200):
         path = clean_path(rel)
         with self.lock:

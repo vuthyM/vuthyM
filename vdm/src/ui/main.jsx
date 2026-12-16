@@ -2,7 +2,10 @@ import { render } from 'preact';
 import { useState } from 'preact/hooks';
 import { App } from './app.jsx';
 import { Welcome } from './welcome.jsx';
+import { startInstallSupport } from '../lib/install.js';
 import './styles.css';
+
+startInstallSupport();
 
 function Root() {
   const [store, setStore] = useState(null);

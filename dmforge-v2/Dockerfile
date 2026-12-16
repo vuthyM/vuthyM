@@ -13,7 +13,8 @@ WORKDIR /app
 COPY server/dmforge_db.py server/dmforge_hosted.py server/dmforge_io.py server/dmforge_atlas.py server/sw.js ./
 COPY --from=build /src/dist/DM-Forge.html ./DM-Forge.html
 # vdm, the second app (served at /vdm): built from the vdm folder by tools/build-vdm.sh and kept here as a ready-made file
-COPY server/vdm.html ./vdm.html
+COPY server/vdm.html server/vdm-sw.js ./
+COPY server/vdm-icons ./vdm-icons
 COPY VERSION ./VERSION
 ENV DMFORGE_DATA=/data \
     DMFORGE_APP=/app/DM-Forge.html \

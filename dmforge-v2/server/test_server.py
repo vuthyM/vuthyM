@@ -461,6 +461,37 @@ class HttpTests(unittest.TestCase):
         self._vdm_file('<!doctype html><head><!--DMF_SERVER--></head>twotwo')
         self.assertIn(b'twotwo', self.req('GET', '/vdm')[1])
 
+    def test_vdm_can_be_installed_as_an_app_without_signing_in(self):
+        # the browser fetches the manifest and icons without the sign-in cookie, so they are open; they hold nothing private
+        st, data, hd = self.req('GET', '/vdm.webmanifest', token=False)
+        self.assertEqual(st, 200)
+        self.assertIn('manifest', hd.get('content-type', ''))
+        m = json.loads(data)
+        self.assertEqual((m['start_url'], m['scope'], m['display']), ('/vdm', '/vdm', 'standalone'))
+        self.assertNotIn(self.token.encode(), data)
+        sizes = {i['sizes'] for i in m['icons']}
+        self.assertIn('192x192', sizes)
+        self.assertIn('512x512', sizes)
+        for icon in m['icons']:
+            st, data, hd = self.req('GET', icon['src'], token=False)
+            self.assertEqual(st, 200, icon['src'])
+            self.assertEqual(hd.get('content-type'), 'image/png')
+            self.assertEqual(data[:8], b'\x89PNG\r\n\x1a\n')
+        st, data, hd = self.req('GET', '/vdm-sw.js', token=False)
+        self.assertEqual(st, 200)
+        self.assertIn('javascript', hd.get('content-type', ''))
+        self.assertEqual(hd.get('service-worker-allowed'), '/vdm')
+        self.assertIn('no-cache', hd.get('cache-control', ''))
+        # only these files are open: a name that is not on the list is not served, and nothing outside the folder can be asked for
+        self.assertNotEqual(self.req('GET', '/vdm-icons/../dmforge_db.py', token=False)[0], 200)
+        self.assertNotEqual(self.req('GET', '/vdm-icons/nothing.png', token=False)[0], 200)
+
+    def test_vdm_page_points_at_the_manifest(self):
+        self._vdm_file('<!doctype html><html><head><!--DMF_SERVER--></head><body>vdm app</body></html>')
+        data = self.req('GET', '/vdm')[1]
+        self.assertIn(b'rel="manifest" href="/vdm.webmanifest"', data)
+        self.assertNotIn(b'vdm.webmanifest', self.req('GET', '/')[1])
+
     def _put(self, path, text):
         return self.req('POST', '/api/write?path=' + path.replace(' ', '%20'), body=text.encode())
 

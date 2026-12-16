@@ -96,6 +96,16 @@ button{width:100%;padding:10px;border:0;border-radius:8px;background:var(--accen
 <button type="submit">Open</button></form></html>"""
 
 
+VDM_PUBLIC = {
+    '/vdm.webmanifest': ('manifest', '', 'application/manifest+json'),
+    '/vdm-sw.js': ('worker', 'vdm-sw.js', 'text/javascript; charset=utf-8'),
+    '/vdm-icons/icon-192.png': ('icon', 'vdm-icons/icon-192.png', 'image/png'),
+    '/vdm-icons/icon-512.png': ('icon', 'vdm-icons/icon-512.png', 'image/png'),
+    '/vdm-icons/icon-maskable-512.png': ('icon', 'vdm-icons/icon-maskable-512.png', 'image/png'),
+    '/vdm-icons/apple-touch-icon.png': ('icon', 'vdm-icons/apple-touch-icon.png', 'image/png'),
+}
+
+
 class State:
     store = None
     token = ''
@@ -238,6 +248,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._serve_app(vdm=True)
             if parsed.path == '/sw.js' and self.command in ('GET', 'HEAD'):
                 return self._serve_worker()
+            if parsed.path in VDM_PUBLIC and self.command in ('GET', 'HEAD'):
+                return self._serve_vdm_public(parsed.path)
             if parsed.path == '/prefs.js' and self.command in ('GET', 'HEAD'):
                 return self._serve_prefs()
             if parsed.path == '/login' and self.command == 'POST':
@@ -294,6 +306,9 @@ class Handler(BaseHTTPRequestHandler):
             html = f.read().decode('utf-8')
         info = json.dumps({'name': State.name, 'token': '', 'hosted': True})
         inject = '<script src="/prefs.js"></script><script>window.__DMF_SERVER__=%s;</script>' % info.replace('<', '\\u003c')
+        if vdm:
+            inject = ('<link rel="manifest" href="/vdm.webmanifest"><link rel="apple-touch-icon" href="/vdm-icons/apple-touch-icon.png">'
+                      '<meta name="theme-color" content="#11121f"><meta name="apple-mobile-web-app-capable" content="yes">') + inject
         raw = html.replace('<!--DMF_SERVER-->', inject, 1).encode('utf-8')
         tag = hashlib.sha1(raw).hexdigest()[:20]
         c = {'key': key, 'raw': raw, 'gz': gzip.compress(raw, 6), 'tag': tag}
@@ -337,6 +352,30 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(304, b'', 'text/javascript; charset=utf-8', extra)
         body = 'window.__DMF_PREFS__=%s;' % json.dumps(pr).replace('<', '\\u003c').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
         self._send(200, body, 'text/javascript; charset=utf-8', extra)
+
+    def _serve_vdm_public(self, path):
+        """What a browser needs in order to offer vdm as an installable app: the manifest, the service worker and the icons. They hold nothing private
+        (no notes, no token), and the browser asks for the manifest and the icons without the sign-in cookie, so they are served to anyone who can reach the server."""
+        kind, name, ctype = VDM_PUBLIC[path]
+        if kind == 'manifest':
+            body = json.dumps({
+                'name': 'vdm', 'short_name': 'vdm', 'description': 'Notes and tools for running the game.',
+                'id': '/vdm', 'start_url': '/vdm', 'scope': '/vdm', 'display': 'standalone',
+                'background_color': '#11121f', 'theme_color': '#11121f',
+                'icons': [{'src': '/vdm-icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+                          {'src': '/vdm-icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+                          {'src': '/vdm-icons/icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}],
+            })
+            return self._send(200, body, ctype, {'Cache-Control': 'no-cache'})
+        try:
+            with open(os.path.join(HERE, name), 'rb') as f:
+                body = f.read()
+        except OSError:
+            return self._json(404, {'error': 'Not found'})
+        extra = {'Cache-Control': 'no-cache' if kind == 'worker' else 'public, max-age=86400'}
+        if kind == 'worker':
+            extra['Service-Worker-Allowed'] = '/vdm'
+        return self._send(200, body, ctype, extra)
 
     def _serve_worker(self):
         try:

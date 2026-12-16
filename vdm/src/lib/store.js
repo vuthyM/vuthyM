@@ -4,11 +4,12 @@
    is saved in a visit its original text is kept in a backup folder. */
 import { MemoryVault } from '../../../dmforge-v2/src/core/vault.js';
 import { demoFiles, DEMO_CAMPAIGN } from '../../../dmforge-v2/src/core/demo.js';
-import { loadCampaign, buildIndex, topFolders, newNotePath } from '../../../dmforge-v2/src/core/campaign.js';
+import { buildIndex, topFolders, newNotePath } from '../../../dmforge-v2/src/core/campaign.js';
 import { detectMapping, typeInfo, TYPES as CORE_TYPES, OTHER } from '../../../dmforge-v2/src/core/schema.js';
 import { parseNote } from '../../../dmforge-v2/src/core/markdown.js';
 import { applyBody } from '../../../dmforge-v2/src/core/frontmatter.js';
 import { guessFolderKind, inferNoteKind } from './guess.js';
+import { loadCampaignFast } from './bulkopen.js';
 import { carryOver } from './carry.js';
 
 export { OTHER };
@@ -23,15 +24,15 @@ const day = () => new Date().toISOString().slice(0, 10);
 /* the folders at the top of a vault that look like a campaign (a folder holding notes) */
 export async function campaignFolders(vault) {
   const top = (await vault.list('')).filter(e => e.kind === 'dir' && !e.name.startsWith('.'));
-  const out = [];
-  for (const d of top) {
+  // all the folders are asked at once (one after another cost a network round trip each)
+  const got = await Promise.all(top.map(async d => {
     try {
       const inside = await vault.list(d.name);
       const md = inside.filter(e => e.kind === 'file' && /\.md$/i.test(e.name)).length, dirs = inside.filter(e => e.kind === 'dir' && !e.name.startsWith('.')).length;
-      if (md || dirs) out.push({ name: d.name, md, dirs });
-    } catch (e) { /* unreadable folder: skip */ }
-  }
-  return out;
+      return md || dirs ? { name: d.name, md, dirs } : null;
+    } catch (e) { return null; /* unreadable folder: skip */ }
+  }));
+  return got.filter(Boolean);
 }
 
 /* notes in a folder that says nothing (kind 'other', or loose at the top) are sorted by what they say about themselves */
@@ -54,7 +55,7 @@ function reclassify(index) {
 
 /* opens one campaign of a vault. editing: false keeps it read-only (the default for anything that is not the practice campaign) */
 export async function openCampaignStore(vault, campaignPath, { editing = false, vaultId = '' } = {}) {
-  const camp = await loadCampaign(vault, campaignPath);
+  const camp = await loadCampaignFast(vault, campaignPath);
   const files = camp.files, texts = camp.texts;
   const mapKey = 'vdm:map|' + (vaultId || vault.name) + '|' + campaignPath;
   const folderNames = topFolders(files, campaignPath, camp.dirs);

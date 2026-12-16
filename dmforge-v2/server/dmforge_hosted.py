@@ -569,6 +569,21 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, out)
         if op == 'snapshot':
             return self._json(200, s.snapshot())
+        if op == 'bulk' and post:
+            # a whole folder in one reply (opening a campaign used to take a request for every note); the client says which versions it holds
+            try:
+                req = json.loads(self._body.decode('utf-8') or '{}')
+            except ValueError:
+                raise StoreError(400, 'That request was not valid.')
+            have = req.get('have') if isinstance(req, dict) else None
+            if have is not None and (not isinstance(have, dict) or len(have) > 200000 or not all(isinstance(k, str) and isinstance(v, int) for k, v in have.items())):
+                raise StoreError(400, 'That request was not valid.')
+            body = json.dumps(s.bulk(rel, have)).encode('utf-8')
+            extra = {}
+            if len(body) > 1500 and 'gzip' in (self.headers.get('Accept-Encoding') or '').lower():
+                body = gzip.compress(body, 5)
+                extra['Content-Encoding'] = 'gzip'
+            return self._send(200, body, 'application/json', extra)
         if op == 'history':
             return self._json(200, s.history(rel))
         if op == 'version':

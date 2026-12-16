@@ -6,11 +6,20 @@ export const { CONDITIONS, isDown, deathState } = E;
 const clone = o => JSON.parse(JSON.stringify(o));
 const KEY = 'vdm:combat';
 
+/* a saved fight is only used if it still looks like one: a damaged or old save is dropped rather than breaking the screen */
+function sane(st) {
+  if (!st || typeof st !== 'object' || !Array.isArray(st.combatants)) return null;
+  for (const c of st.combatants) if (!c || typeof c !== 'object' || typeof c.id !== 'string' || !Number.isFinite(c.hp) || !Number.isFinite(c.maxHp) || !Number.isFinite(c.init)) return null;
+  const base = E.newCombat();
+  for (const k of Object.keys(base)) if (st[k] === undefined) st[k] = base[k];
+  return st;
+}
+
 export function createCombatStore(storage) {
   const ls = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
   let state = null, past = [], future = [];
   const subs = new Set();
-  try { const raw = ls && ls.getItem(KEY); if (raw) state = JSON.parse(raw); } catch (e) { state = null; }
+  try { const raw = ls && ls.getItem(KEY); if (raw) state = sane(JSON.parse(raw)); } catch (e) { state = null; }
   const save = () => { try { if (ls) { if (state) ls.setItem(KEY, JSON.stringify(state)); else ls.removeItem(KEY); } } catch (e) { /* storage full or off */ } };
   const emit = () => { save(); subs.forEach(f => f()); };
   const api = {

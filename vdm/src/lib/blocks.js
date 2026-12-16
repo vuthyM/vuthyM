@@ -9,7 +9,7 @@ const mk = text => ({ id: uid(), text });
 /* ---------- text <-> blocks ---------- */
 /* A block is the lines up to the next blank line. A heading is always a block of its own and a fenced block keeps its blank lines. */
 export function parseBlocks(md) {
-  const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+  const lines = String(md || '').replace(/\r\n?/g, '\n').split('\n');
   const out = []; let cur = []; let fence = null;
   const flush = () => { if (cur.length) { out.push(cur.join('\n')); cur = []; } };
   for (const line of lines) {
@@ -20,6 +20,7 @@ export function parseBlocks(md) {
     if (/^#{1,6}\s/.test(line)) { flush(); out.push(line); continue; }
     cur.push(line);
   }
+  if (fence) while (cur.length && !cur[cur.length - 1].trim()) cur.pop();   // a code block never closed: its trailing blank lines are the end of the file, not part of it (else each save adds one)
   flush();
   return out.map(mk);
 }

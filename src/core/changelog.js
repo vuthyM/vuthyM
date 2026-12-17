@@ -7,6 +7,17 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.73.0', date: '2026-12-17', title: 'vdm: opens in one request, installs as an app, and a sweep for bugs',
+    changes: [
+      ['new', 'vdm: a campaign on the server opens in one request instead of one per note (1,500 notes: 12.6 s down to 0.6 s on a slow link). The second time only the notes that changed are sent, and with no connection the copy kept on that computer opens.'],
+      ['new', 'vdm: install it from the browser as an app (Brave or Chrome: Install vdm). It has its own window and icon and opens with no connection. No payment or signing needed.'],
+      ['improved', 'vdm: combat cards and note blocks are only redrawn when they change, so health changes and typing in long notes are quicker. Saves of one note now take turns.'],
+      ['fixed', 'vdm: two quick saves of the same note could be refused as "changed somewhere else", or a note put back to how it was could skip its save. Saves now queue per note.'],
+      ['fixed', 'vdm: a code block that was never closed gained a blank line every time the note was saved; a damaged saved fight no longer breaks the combat screen; pasted HTML (style, form, svg) is stripped when notes are shown, and web links open in their own tab.'],
+      ['improved', 'The server has a new /api/bulk call that sends a whole folder at once (older apps ignore it).'],
+    ],
+  },
+  {
     version: '2.72.3', date: '2026-12-15', title: 'vdm: new sessions carry over what was left undone; one place to read notes',
     changes: [
       ['new', 'vdm: a new session starts with what the last one left undone: unticked MUST HAPPEN items, unticked “Next time” tasks, unfinished scenes, and encounters that were never run. It tells you what came across. Finished items stay behind.'],

@@ -27,3 +27,14 @@ stands in the way, so use it only for a short time with a long token.
 ## 3. Desktop app and a server
 The desktop app can connect to your server by address and token (Connect to a server). Because it is not served from the server, it needs the
 server reachable (on the tailnet or published as above).
+
+## 4. Installing it from the browser (no store, no signing, no cost)
+
+Open `https://<your server>/vdm` in Brave or Chrome (Mac or Windows) and choose **Install vdm** (the icon at the right of the address bar, or the
+"Install vdm as an app" line on Home). It then has its own window and icon, and opens with no connection: the page itself is kept by a small
+service worker (`server/vdm-sw.js`), and the campaign is kept on that computer (the copy is updated every time you open it online).
+
+- It needs a secure address (https, or `localhost`). The Tailscale address `https://water.…ts.net` qualifies.
+- Safari: Share, then **Add to Dock** (macOS 14 and later).
+- The manifest, icons and worker are the only things served without signing in; they hold nothing private.
+- Opening a campaign is one request, however many notes it has. The second time, only the notes that changed are sent.

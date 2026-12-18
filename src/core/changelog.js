@@ -7,6 +7,13 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.73.1', date: '2026-12-18', title: 'vdm: smooth scrolling',
+    changes: [
+      ['fixed', 'vdm: scrolling was clunky (about 20 to 30 frames a second on a long note, and in the Planner). The see-through panels were re-blurring everything behind them on every frame of a scroll. Panels that scroll are now plain glass and the soft background is drawn once, so every scrolling area holds a steady 60 frames a second. It looks the same.'],
+      ['improved', 'vdm: a scroll that reaches the end of one area no longer drags the page behind it.'],
+    ],
+  },
+  {
     version: '2.73.0', date: '2026-12-17', title: 'vdm: opens in one request, installs as an app, and a sweep for bugs',
     changes: [
       ['new', 'vdm: a campaign on the server opens in one request instead of one per note (1,500 notes: 12.6 s down to 0.6 s on a slow link). The second time only the notes that changed are sent, and with no connection the copy kept on that computer opens.'],

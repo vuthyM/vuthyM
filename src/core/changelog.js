@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.75.0', date: '2026-12-19', title: 'DMAtlas at /dmatlas',
+    changes: [
+      ['new', 'DMAtlas opens at /dmatlas on your server (for example https://water.tail029b78.ts.net/dmatlas), with the same sign-in as DM Forge. The server hands the page to DMAtlas and passes the answer back; nothing else about DMAtlas changes, and its old address (port 8767) keeps working. DMAtlas itself needs the new version installed first (git pull, then docker compose up -d --build in ~/dmatlas).'],
+    ],
+  },
+  {
     version: '2.74.0', date: '2026-12-19', title: 'DM Forge now has its own address: /dmforge',
     changes: [
       ['new', 'DM Forge opens at /dmforge on your server (for example https://water.tail029b78.ts.net/dmforge), the same way vdm opens at /vdm. The plain address still works too.'],

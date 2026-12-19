@@ -3,9 +3,11 @@ import { useState } from 'preact/hooks';
 import { App } from './app.jsx';
 import { Welcome } from './welcome.jsx';
 import { startInstallSupport } from '../lib/install.js';
+import { apply as applyBackground } from '../lib/background.js';
 import './styles.css';
 
 startInstallSupport();
+applyBackground().catch(() => {});
 
 function Root() {
   const [store, setStore] = useState(null);

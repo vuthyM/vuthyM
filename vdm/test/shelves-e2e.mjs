@@ -13,7 +13,7 @@ await pg.goto(FILE); await pg.click('#vdmPractice'); await pg.waitForSelector('.
 const file = p => pg.evaluate(async p => window.__vdm.store.vault.readText(p), p);
 
 // the pill has every place
-check('the pill reaches Home, Planner, Notes, Workshop and Library (one place to read notes, not two)', (await pg.locator('.pill button').count()) === 5 && (await pg.locator('#mode-journal').count()) === 0);
+check('the pill reaches Home, Planner, Notes, Workshop, Library and Wiki (one place to read notes, not two)', (await pg.locator('.pill button').count()) === 6 && (await pg.locator('#mode-journal').count()) === 0);
 
 // Workshop
 await pg.click('#mode-workshop'); await pg.waitForSelector('[data-shelf-list]');

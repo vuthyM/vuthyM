@@ -8,6 +8,8 @@ import { Props } from './props.jsx';
 import { PlayersSide } from './players.jsx';
 import { Secrets, Maps, NewNote, FoldersDialog } from './special.jsx';
 import { QuickFind } from './quickfind.jsx';
+import { Dock } from './dock.jsx';
+import { Wiki } from './wiki.jsx';
 import { createCombatStore } from '../lib/combatx.js';
 import { TYPE_LABEL } from '../lib/store.js';
 
@@ -15,7 +17,7 @@ const ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item'
 const KINDS = [['npc', 'NPC'], ['location', 'Location'], ['plot', 'Plot thread'], ['faction', 'Faction'], ['item', 'Item'], ['player', 'Player'], ['session', 'Session']];
 const fmChips = n => Object.entries(n.fm || {}).filter(([k, v]) => !['tags', 'tag', 'aliases', 'cssclasses'].includes(k) && v && typeof v !== 'object').slice(0, 6);
 
-const MODES = [['home', 'Home'], ['planner', 'Planner'], ['notes', 'Notes'], ['workshop', 'Workshop'], ['library', 'Library']];
+const MODES = [['home', 'Home', 'home'], ['planner', 'Planner', 'planner'], ['notes', 'Notes', 'notes'], ['workshop', 'Workshop', 'workshop'], ['library', 'Library', 'library'], ['wiki', 'Wiki', 'wiki']];
 const lsGet = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage off */ } };
 const combat = createCombatStore();
@@ -25,7 +27,8 @@ export function App({ store, onSwitch }) {
   const [mode, setMode] = useState(() => (MODES.some(m => m[0] === lsGet('vdm:mode', '')) ? lsGet('vdm:mode', '') : 'home'));
   const [sessionPath, setSessionPath] = useState('');
   const [recent, setRecent] = useState(() => { try { return JSON.parse(lsGet('vdm:recent', '[]')); } catch (e) { return []; } });
-  const go = (m, p) => { setMode(m); lsSet('vdm:mode', m); if (p) { if (m === 'planner') setSessionPath(p); else setPath(p); } };
+  const [wikiPath, setWikiPath] = useState('');
+  const go = (m, p) => { setMode(m); lsSet('vdm:mode', m); if (p) { if (m === 'planner') setSessionPath(p); else if (m === 'wiki') setWikiPath(p); else setPath(p); } };
   useEffect(() => store.subscribe(() => tick(x => x + 1)), [store]);
   const notes = store.all().filter(n => n.type !== 'root');
   const first = store.byType('session')[0] || notes[0] || store.all()[0];
@@ -69,6 +72,7 @@ export function App({ store, onSwitch }) {
       </header>
       {mode === 'home' && <main class="stage"><Home store={store} recent={recent} go={go} toast={toast} /></main>}
       {mode === 'planner' && <main class="stage wide"><Planner onSort={() => setSorting(true)} store={store} combat={combat} sessionPath={sessionPath} setSessionPath={setSessionPath} toast={toast} onOpen={name => { const n = store.byName(name); if (n) go('notes', n.path); else open(name); }} /></main>}
+      {mode === 'wiki' && <Wiki store={store} target={wikiPath} />}
       {(mode === 'workshop' || mode === 'library') && (shelves[mode] ? <ShelfPage key={mode} shelf={shelves[mode]} toast={toast} /> : <main class="stage"><p class="muted" style="padding:20px">Opening…</p></main>)}
       {mode === 'notes' && <>
         <aside class="side" aria-label="Notes">
@@ -88,7 +92,7 @@ export function App({ store, onSwitch }) {
           {special === 'maps' && <Maps store={store} />}
           {!special && note && (
             <article class="sheet" key={note.path}>
-              <div class="titlerow"><h1 id="vdmTitle">{note.name}</h1><span class="tbtns"><button class="chip" id="vdmPlayers" title="Show this note to the table, with your secrets taken out" onClick={() => setShowing(true)}>Players' side</button>{store.editing && <button class="chip" id="vdmArchive" title="Move this note to the vault's trash" onClick={() => archive(note)}>Archive</button>}</span></div>
+              <div class="titlerow"><h1 id="vdmTitle">{note.name}</h1><span class="tbtns"><button class="chip" id="vdmWikiOpen" title="Read this note as a wiki page" onClick={() => go('wiki', note.path)}>Wiki</button><button class="chip" id="vdmPlayers" title="Show this note to the table, with your secrets taken out" onClick={() => setShowing(true)}>Players' side</button>{store.editing && <button class="chip" id="vdmArchive" title="Move this note to the vault's trash" onClick={() => archive(note)}>Archive</button>}</span></div>
               <Props note={note} store={store} />
               <Editor key={note.path} note={note} store={store} toast={toast} onOpen={open} />
               {store.backlinks(note).length > 0 && <section class="back" aria-label="Mentioned in"><h3>Mentioned in</h3>{store.backlinks(note).map(b => <button key={b.path} class="lead" data-back={b.path} onClick={() => setPath(b.path)}><span>{b.name}</span><i aria-hidden="true" /><em>{TYPE_LABEL[b.type].one}</em></button>)}</section>}
@@ -100,9 +104,7 @@ export function App({ store, onSwitch }) {
       {making && <NewNote store={store} kinds={KINDS} onCancel={() => setMaking(false)} onDone={n => { setMaking(false); if (n) { setSpecial(''); setPath(n.path); } }} />}
       {showing && note && <PlayersSide note={note} store={store} onClose={() => setShowing(false)} />}
       {finding && <QuickFind store={store} onClose={() => setFinding(false)} go={(m, p) => { setFinding(false); setSpecial(''); go(m, p); }} />}
-      <nav class="pill" aria-label="Where to work">
-        {MODES.map(([m, l]) => <button key={m} id={'mode-' + m} class={mode === m ? 'on' : ''} aria-current={mode === m ? 'page' : undefined} onClick={() => go(m)}>{l}</button>)}
-      </nav>
+      <Dock modes={MODES} mode={mode} go={go} />
       {toastMsg && <div class="toast" role="status"><span>{toastMsg.msg}</span>{toastMsg.action && <button onClick={toastMsg.action.run}>{toastMsg.action.label}</button>}</div>}
     </div>
   );

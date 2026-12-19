@@ -122,6 +122,13 @@ by itself and tells you which one worked; to make it permanent, put `DMFORGE_DMA
 
 **If DMAtlas is somewhere else** (another machine on the tailnet), the tailnet address works as it is, because then the request does come from outside.
 
+## DMAtlas at /dmatlas (from 2.75.0)
+
+The server also shows DMAtlas at `https://<your tailnet name>/dmatlas/`, with the same sign-in as DM Forge. It needs `DMFORGE_DMATLAS_URL` set (the same setting the importer uses) and a DMAtlas
+version that uses relative addresses (the 2026-12-19 change; on the server: `cd ~/dmatlas && ./backup.sh && git pull && docker compose up -d --build`, never `down`).
+It is a fixed pass-through to that one address: signed-out visitors are sent to the sign-in page, and nothing else can be reached through it. DMAtlas's own address (port 8767) is unchanged.
+If DMAtlas answers 421, set `DMFORGE_DMATLAS_HOST` to its public name (the same fix as for the importer).
+
 ## Backups
 
 Every night at `DMFORGE_BACKUP_HOUR` (default 3am) the server:

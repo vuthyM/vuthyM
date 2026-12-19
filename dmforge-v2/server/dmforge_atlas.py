@@ -230,3 +230,67 @@ def main(argv=None):
 if __name__ == '__main__':
     import sys as _sys
     _sys.exit(main())
+
+
+# ---- the pass-through (DM Forge serves DMAtlas at /dmatlas/) ----
+# Only the fixed base address is ever contacted; the browser chooses only the part after /dmatlas, and that part is checked below.
+import http.client  # noqa: E402
+
+HOP = frozenset(['connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade',
+                 'content-length', 'set-cookie', 'server', 'date'])
+PASS_REQUEST = ('accept', 'accept-language', 'content-type', 'if-none-match', 'if-modified-since', 'cache-control', 'accept-encoding', 'range', 'last-event-id')
+
+
+def clean_rest(raw):
+    """The part of the address after /dmatlas, checked: '' when it is not acceptable. It keeps the original (still escaped) text."""
+    if not raw.startswith('/') or raw.startswith('//') or '\\' in raw or '#' in raw:
+        return ''
+    if any(ord(c) < 33 or ord(c) == 127 for c in raw):
+        return ''
+    path = raw.split('?', 1)[0]
+    low = urllib.parse.unquote(path)
+    if any(ord(c) < 32 for c in low) or any(seg in ('.', '..') for seg in low.split('/')) or '\\' in low:
+        return ''
+    return raw
+
+
+def proxy_open(atlas, method, rest, headers, body, incoming_host):
+    """Asks DMAtlas for rest (e.g. '/api/maps?x=1'). -> (connection, response); the caller reads the response and closes the connection.
+    Presents a Host name DMAtlas accepts and an Origin to match (DMAtlas refuses writes whose Origin is not its own Host)."""
+    if not atlas.base:
+        raise AtlasError(503, 'DMAtlas is not set up on this server.')
+    u = urllib.parse.urlsplit(atlas.base)
+    cands = [atlas.host_used] if atlas.host_used else ([atlas.host_header] if atlas.host_header else [incoming_host] + [h for h in atlas._host_candidates() if h])
+    out_headers = {k: v for k, v in headers.items() if k.lower() in PASS_REQUEST}
+    out_headers['User-Agent'] = 'DMForge-proxy'
+    last = None
+    tried = []
+    for host in cands:
+        if not host or host in tried:
+            continue
+        tried.append(host)
+        h = dict(out_headers)
+        h['Host'] = host
+        if method not in ('GET', 'HEAD'):
+            h['Origin'] = 'http://' + host
+        if body or method in ('POST', 'PUT'):
+            h['Content-Length'] = str(len(body))
+        cls = http.client.HTTPSConnection if u.scheme == 'https' else http.client.HTTPConnection
+        conn = cls(u.hostname, u.port, timeout=atlas.timeout)
+        try:
+            conn.putrequest(method, (u.path.rstrip('/') + rest), skip_host=True, skip_accept_encoding=True)
+            for k, v in h.items():
+                conn.putheader(k, v)
+            conn.endheaders(body or None)
+            resp = conn.getresponse()
+        except (OSError, http.client.HTTPException) as e:
+            conn.close()
+            raise AtlasError(502, 'Cannot reach DMAtlas (%s). Is it running, and can this server reach it?' % (getattr(e, 'reason', None) or e))
+        if resp.status == 421 and len(cands) > 1:
+            resp.read()
+            conn.close()
+            last = host
+            continue
+        atlas.host_used = host
+        return conn, resp
+    raise AtlasError(502, 'DMAtlas refused every host name we tried (421). Set DMFORGE_DMATLAS_HOST to its public name in .env.')

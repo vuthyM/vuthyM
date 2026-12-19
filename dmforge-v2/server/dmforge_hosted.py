@@ -32,6 +32,7 @@ import tempfile
 import threading
 import time
 import zipfile
+import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -39,7 +40,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from dmforge_db import Store, StoreError, Conflict  # noqa: E402
 import dmforge_io  # noqa: E402
-from dmforge_atlas import Atlas, AtlasError, SHA_RE, check_dest, check_png, parse_base  # noqa: E402
+from dmforge_atlas import Atlas, AtlasError, SHA_RE, check_dest, check_png, parse_base, proxy_open, clean_rest, HOP  # noqa: E402
 
 MAX_WRITE = 20 * 1024 * 1024
 COOKIE = 'dmf_session'
@@ -98,7 +99,7 @@ button{width:100%;padding:10px;border:0;border-radius:8px;background:var(--accen
 
 
 # the addresses the apps answer at (DM Forge at / and at /dmforge, vdm at /vdm); after signing in you go back to the one you asked for
-APP_PAGES = {'/': 'DM Forge', '/dmforge': 'DM Forge', '/vdm': 'vdm'}
+APP_PAGES = {'/': 'DM Forge', '/dmforge': 'DM Forge', '/vdm': 'vdm', '/dmatlas': 'DMAtlas'}
 
 
 def app_page_path(p):
@@ -263,6 +264,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._serve_app(vdm=True)
             if parsed.path in ('/dmforge', '/dmforge/') and self.command in ('GET', 'HEAD'):
                 return self._serve_app()
+            if parsed.path == '/dmatlas':
+                return self._send(301, b'', 'text/plain', {'Location': '/dmatlas/' + ('?' + parsed.query if parsed.query else '')})
+            if parsed.path.startswith('/dmatlas/'):
+                return self._atlas_proxy()
             if parsed.path == '/sw.js' and self.command in ('GET', 'HEAD'):
                 return self._serve_worker()
             if parsed.path in VDM_PUBLIC and self.command in ('GET', 'HEAD'):
@@ -307,7 +312,7 @@ class Handler(BaseHTTPRequestHandler):
                 traceback.print_exc()
             return self._json(500, {'error': 'Server error: %s' % e})
 
-    do_GET = do_POST = do_HEAD = _dispatch
+    do_GET = do_POST = do_HEAD = do_PUT = do_DELETE = _dispatch
 
     # ---- the app and signing in ----
     def _app_page(self, vdm=False):
@@ -418,7 +423,62 @@ class Handler(BaseHTTPRequestHandler):
         cookie = '%s=%s; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict%s' % (COOKIE, State.session, '; Secure' if self._secure() else '')
         return self._send(303, b'', 'text/plain', {'Location': nxt, 'Set-Cookie': cookie})
 
-    # ---- DMAtlas ----
+    # ---- DMAtlas, served at /dmatlas/ with the same sign-in ----
+    def _atlas_proxy(self):
+        """Hands /dmatlas/<anything> to DMAtlas (the one address set in DMFORGE_DMATLAS_URL, never another) and streams its answer back, so DMAtlas
+        opens at the same address and with the same sign-in as DM Forge. Only signed-in browsers get through."""
+        parsed = urlparse(self.path)
+        if not self._authed():
+            if self.command in ('GET', 'HEAD') and 'text/html' in (self.headers.get('Accept') or ''):
+                return self._send(200, login_page('', '/dmatlas'), 'text/html; charset=utf-8')
+            return self._json(401, {'error': 'Sign in again: the access token is missing or wrong.', 'auth': True})
+        if not State.atlas or not State.atlas.configured:
+            return self._send(503, '<!doctype html><meta charset=utf-8><body style="font-family:sans-serif;padding:2em"><h3>DMAtlas</h3>'
+                                   '<p>DMAtlas is not connected to this server (DMFORGE_DMATLAS_URL is not set).</p><p><a href="/">Back to DM Forge</a></p>',
+                              'text/html; charset=utf-8')
+        rest = clean_rest(self.path[len('/dmatlas'):])
+        if not rest:
+            return self._json(400, {'error': 'That address is not allowed'})
+        body = self._read_body(MAX_WRITE) if self.command in ('POST', 'PUT', 'DELETE') else b''
+        try:
+            conn, resp = proxy_open(State.atlas, self.command, rest, dict(self.headers.items()), body, self.headers.get('Host') or '')
+        except AtlasError as e:
+            return self._json(e.status, {'error': e.message})
+        try:
+            keep = {k: v for k, v in resp.getheaders() if k.lower() not in HOP}
+            size = resp.getheader('Content-Length')
+            known = size is not None and size.isdigit() and resp.status not in (204, 304) and self.command != 'HEAD'
+            self.send_response(resp.status)
+            for k, v in keep.items():
+                self.send_header(k, v)
+            if self.command == 'HEAD' or resp.status in (204, 304):
+                if size is not None and self.command == 'HEAD':
+                    self.send_header('Content-Length', size)
+                self.end_headers()
+                return
+            if known:
+                self.send_header('Content-Length', size)
+            else:
+                self.send_header('Connection', 'close')          # a stream with no length (the live-update feed) ends when the connection does
+                self.close_connection = True
+            self.end_headers()
+            left = int(size) if known else None
+            while left is None or left > 0:
+                chunk = resp.read1(65536) if left is None else resp.read(min(65536, left))
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                self.wfile.flush()
+                if left is not None:
+                    left -= len(chunk)
+            if known and left:
+                self.close_connection = True
+        except (OSError, http.client.HTTPException):
+            self.close_connection = True
+        finally:
+            conn.close()
+
+    # ---- DMAtlas importer ----
     def _atlas_off(self):
         raise AtlasError(503, 'DMAtlas is not set up on this server. Set DMFORGE_DMATLAS_URL (see deploy/DEPLOY-V3.md).')
 

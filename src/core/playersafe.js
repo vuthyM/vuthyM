@@ -3,17 +3,17 @@ import { splitFrontmatter } from './frontmatter.js';
 import { ROOM_HEAD, secretIdsOfText } from './atlas.js';
 
 /* a section whose heading says it is for the DM */
-const DM_HEADING = /^(secrets?(\s+(and|&)\s+clues)?|clues|for\s+the\s+(dm|gm)|(dm|gm)(['’]s)?\s+(notes?|only|eyes(\s+only)?|section|info)|(dm|gm)\s+only|hidden|spoilers?|behind\s+the\s+scenes|what\s+(is\s+)?really\s+(happening|going\s+on)|real\s+(story|truth))\b/i;
+export const DM_HEADING = /^(secrets?(\s+(and|&)\s+clues)?|clues|for\s+the\s+(dm|gm)|(dm|gm)(['’]s)?\s+(notes?|only|eyes(\s+only)?|section|info)|(dm|gm)\s+only|hidden|spoilers?|behind\s+the\s+scenes|what\s+(is\s+)?really\s+(happening|going\s+on)|real\s+(story|truth))\b/i;
 /* a callout (> [!type]) the DM keeps for themselves */
-const DM_CALLOUT = /^>\s*\[!\s*(secret|dm|gm|spoiler|hidden|dm-only|gm-only)[^\]]*\]/i;
+export const DM_CALLOUT = /^>\s*\[!\s*(secret|dm|gm|spoiler|hidden|dm-only|gm-only)[^\]]*\]/i;
 /* a line such as "- **Secret:** ..." (and the lines indented under it) */
-const DM_LINE = /^(\s*)(?:[-*+]\s+)?\*\*(secrets?|dm\s+notes?|gm\s+notes?|dm|gm|hidden)\s*:?\*\*\s*:?/i;
+export const DM_LINE = /^(\s*)(?:[-*+]\s+)?\*\*(secrets?|dm\s+notes?|gm\s+notes?|dm|gm|hidden)\s*:?\*\*\s*:?/i;
 /* a map pin marked secret */
 /* any map pin line (position, then what it points at) */
 const PIN_LINE = /^\s*[-*+]\s+\d{1,3}(?:\.\d+)?\s*[,;]\s*\d{1,3}(?:\.\d+)?\s*[—–-]+/;
-const SECRET_PIN = /^\s*[-*+]\s+\d{1,3}(?:\.\d+)?\s*[,;]\s*\d{1,3}(?:\.\d+)?\s*[—–-]+.*[—–]\s*secret\b/i;
+export const SECRET_PIN = /^\s*[-*+]\s+\d{1,3}(?:\.\d+)?\s*[,;]\s*\d{1,3}(?:\.\d+)?\s*[—–-]+.*[—–]\s*secret\b/i;
 
-const indentOf = l => (/^(\s*)/.exec(l)[1] || '').replace(/\t/g, '    ').length;
+export const indentOf = l => (/^(\s*)/.exec(l)[1] || '').replace(/\t/g, '    ').length;
 
 /* secretRooms: more room ids to keep out (see secretRoomsFromPins), on top of the ones the dungeon note itself lists in its secret-rooms property */
 export function playerSafe(text, name = '', { plainLinks = true, secretRooms = [] } = {}) {

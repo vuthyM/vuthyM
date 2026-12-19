@@ -25,6 +25,7 @@ import hmac
 import json
 import mimetypes
 import os
+import re
 import secrets
 import shutil
 import sys
@@ -625,10 +626,66 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             raise StoreError(400, 'Bad base version')
 
+    # ---- vdm's shared background pictures: files kept in the data folder (never in the app, never in the code repository) ----
+    ART_EXT = {b'RIFF': '.webp', b'\xff\xd8\xff': '.jpg', b'\x89PNG': '.png'}
+
+    def _art_dir(self):
+        d = os.path.join(State.data_dir, 'vdm-art')
+        os.makedirs(d, exist_ok=True)
+        return d
+
+    def _art_name(self, rel, need_ext=True):
+        name = os.path.basename(str(rel or '').replace('\\', '/'))
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 _().,+-]{0,70}' + (r'\.(webp|jpg|png)' if need_ext else ''), name):
+            raise StoreError(400, 'That picture name is not allowed.')
+        return name
+
+    def _art(self, op, rel):
+        d = self._art_dir()
+        ctype = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png'}
+        if op == 'art-list':
+            out = []
+            for n in sorted(os.listdir(d)):
+                fp = os.path.join(d, n)
+                if re.fullmatch(r'[^/\\]+\.(webp|jpg|png)', n) and os.path.isfile(fp):
+                    out.append({'name': n, 'size': os.path.getsize(fp), 'at': int(os.path.getmtime(fp))})
+            return self._json(200, out)
+        name = self._art_name(rel)
+        fp = os.path.join(d, name)
+        if op == 'art-get':
+            if not os.path.isfile(fp):
+                raise StoreError(404, 'No such picture.')
+            with open(fp, 'rb') as f:
+                data = f.read()
+            return self._send(200, data, ctype[os.path.splitext(name)[1]], {'Cache-Control': 'private, max-age=3600'})
+        if self.command != 'POST':
+            raise StoreError(405, 'Use POST.')
+        if op == 'art-delete':
+            if os.path.isfile(fp):
+                os.remove(fp)
+            return self._json(200, {'ok': True})
+        data = self._body
+        if not data or len(data) > 4 * 1024 * 1024:
+            raise StoreError(413, 'A picture must be under 4 MB. vdm softens and shrinks pictures first.')
+        ext = next((e for m, e in self.ART_EXT.items() if data.startswith(m)), None)
+        if ext == '.webp' and data[8:12] != b'WEBP':
+            ext = None
+        if not ext or ext != os.path.splitext(name)[1]:
+            raise StoreError(400, 'That is not a picture this server accepts (WebP, JPEG or PNG).')
+        if not os.path.isfile(fp) and len([n for n in os.listdir(d) if not n.startswith('.')]) >= 80:
+            raise StoreError(400, 'The shared picture shelf is full (80 pictures). Remove some first.')
+        tmp = fp + '.tmp'
+        with open(tmp, 'wb') as f:
+            f.write(data)
+        os.replace(tmp, fp)
+        return self._json(200, {'ok': True, 'name': name, 'size': len(data)})
+
     def _api(self, op, rel):
         s = State.store
         post = self.command == 'POST'
         device = self._q1('device')[:60]
+        if op in ('art-list', 'art-get', 'art-put', 'art-delete'):
+            return self._art(op, rel)
         if op == 'ping':
             return self._json(200, {'ok': True, 'name': State.name, 'version': app_version(), 'hosted': True, **s.counts()})
         if op == 'status':

@@ -7,6 +7,13 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.74.0', date: '2026-12-19', title: 'DM Forge now has its own address: /dmforge',
+    changes: [
+      ['new', 'DM Forge opens at /dmforge on your server (for example https://water.tail029b78.ts.net/dmforge), the same way vdm opens at /vdm. The plain address still works too.'],
+      ['fixed', 'Signing in at /vdm used to drop you on DM Forge. Signing in now takes you back to the page you asked for, and the sign-in page says which app it is for.'],
+    ],
+  },
+  {
     version: '2.73.1', date: '2026-12-18', title: 'vdm: smooth scrolling',
     changes: [
       ['fixed', 'vdm: scrolling was clunky (about 20 to 30 frames a second on a long note, and in the Planner). The see-through panels were re-blurring everything behind them on every frame of a scroll. Panels that scroll are now plain glass and the soft background is drawn once, so every scrolling area holds a steady 60 frames a second. It looks the same.'],

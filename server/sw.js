@@ -29,7 +29,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   if (url.pathname === '/prefs.js') { e.respondWith(prefsScript(req)); return; }
-  if (req.mode !== 'navigate' || url.pathname !== '/') return;
+  if (req.mode !== 'navigate' || (url.pathname !== '/' && url.pathname !== '/dmforge' && url.pathname !== '/dmforge/')) return;   // /dmforge is the same page as /
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const network = (async () => {

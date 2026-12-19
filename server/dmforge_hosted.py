@@ -78,7 +78,7 @@ def session_value(token):
 
 LOGIN = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>DM Forge</title>
+<title>%TITLE%</title>
 <style>
 :root{--bg:#f2ecdf;--surface:#fbf8f0;--border:#d5cab4;--fg:#122039;--muted:#566379;--accent:#a64d1f;--accent-fg:#fff7ee;--danger:#b3372f}
 @media (prefers-color-scheme:dark){:root{--bg:#0b1528;--surface:#101d35;--border:#293d60;--fg:#ebe4d4;--muted:#9bacc5;--accent:#e8946a;--accent-fg:#1d1008;--danger:#ef8a8a}}
@@ -91,9 +91,24 @@ button{width:100%;padding:10px;border:0;border-radius:8px;background:var(--accen
 .err{color:var(--danger);font-size:14px;margin:0 0 10px}
 </style>
 <form method="post" action="/login">
-<h1>DM Forge</h1><p>Enter your access token to open the campaign.</p>
+<input type="hidden" name="next" value="%NEXT%">
+<h1>%TITLE%</h1><p>Enter your access token to open the campaign.</p>
 %ERR%<input type="password" name="token" autocomplete="current-password" autofocus aria-label="Access token">
 <button type="submit">Open</button></form></html>"""
+
+
+# the addresses the apps answer at (DM Forge at / and at /dmforge, vdm at /vdm); after signing in you go back to the one you asked for
+APP_PAGES = {'/': 'DM Forge', '/dmforge': 'DM Forge', '/vdm': 'vdm'}
+
+
+def app_page_path(p):
+    p = (p or '/').rstrip('/') or '/'
+    return p if p in APP_PAGES else '/'
+
+
+def login_page(err='', nxt='/'):
+    nxt = app_page_path(nxt)
+    return LOGIN.replace('%ERR%', err).replace('%NEXT%', nxt).replace('%TITLE%', APP_PAGES[nxt])
 
 
 VDM_PUBLIC = {
@@ -246,6 +261,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._serve_app()
             if parsed.path in ('/vdm', '/vdm/') and self.command in ('GET', 'HEAD'):
                 return self._serve_app(vdm=True)
+            if parsed.path in ('/dmforge', '/dmforge/') and self.command in ('GET', 'HEAD'):
+                return self._serve_app()
             if parsed.path == '/sw.js' and self.command in ('GET', 'HEAD'):
                 return self._serve_worker()
             if parsed.path in VDM_PUBLIC and self.command in ('GET', 'HEAD'):
@@ -320,7 +337,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _serve_app(self, vdm=False):
         if not self._authed():
-            return self._send(200, LOGIN.replace('%ERR%', ''), 'text/html; charset=utf-8')
+            return self._send(200, login_page('', urlparse(self.path).path), 'text/html; charset=utf-8')
         try:
             page = self._app_page(vdm)
         except OSError:
@@ -391,14 +408,15 @@ class Handler(BaseHTTPRequestHandler):
     def _login(self):
         form = parse_qs(self._body.decode('utf-8', errors='replace'))
         got = (form.get('token') or [''])[0].strip()
+        nxt = app_page_path((form.get('next') or ['/'])[0])
         if not got or not secrets.compare_digest(got, State.token):
             if self._locked_out():
-                return self._send(429, LOGIN.replace('%ERR%', '<p class="err">Too many tries. Wait a minute.</p>'), 'text/html; charset=utf-8')
+                return self._send(429, login_page('<p class="err">Too many tries. Wait a minute.</p>', nxt), 'text/html; charset=utf-8')
             self._note_fail()
-            return self._send(401, LOGIN.replace('%ERR%', '<p class="err">That token is not right.</p>'), 'text/html; charset=utf-8')
+            return self._send(401, login_page('<p class="err">That token is not right.</p>', nxt), 'text/html; charset=utf-8')
         self._clear_fails()
         cookie = '%s=%s; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict%s' % (COOKIE, State.session, '; Secure' if self._secure() else '')
-        return self._send(303, b'', 'text/plain', {'Location': '/', 'Set-Cookie': cookie})
+        return self._send(303, b'', 'text/plain', {'Location': nxt, 'Set-Cookie': cookie})
 
     # ---- DMAtlas ----
     def _atlas_off(self):

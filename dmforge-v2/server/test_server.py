@@ -492,6 +492,35 @@ class HttpTests(unittest.TestCase):
         self.assertIn(b'rel="manifest" href="/vdm.webmanifest"', data)
         self.assertNotIn(b'vdm.webmanifest', self.req('GET', '/')[1])
 
+    def test_dmforge_is_also_served_at_slash_dmforge(self):
+        # the same app and the same sign-in as /, at a name that says what it is (like /vdm)
+        st, data, hd = self.req('GET', '/dmforge', token=False)
+        self.assertEqual(st, 200)
+        self.assertIn(b'name="token"', data)
+        self.assertIn(b'name="next" value="/dmforge"', data)
+        self.assertNotIn(b'__DMF_SERVER__', data)
+        a = self.req('GET', '/')
+        for path in ('/dmforge', '/dmforge/'):
+            st, data, hd = self.req('GET', path)
+            self.assertEqual(st, 200, path)
+            self.assertEqual(data, a[1], path)
+            self.assertIn('no-cache', hd.get('cache-control', ''))
+        self.assertEqual(hd.get('etag'), a[2].get('etag'))
+        self.assertEqual(self.req('GET', '/dmforge/x')[0], 404)
+
+    def test_signing_in_returns_you_to_the_page_you_asked_for(self):
+        form = {'Content-Type': 'application/x-www-form-urlencoded'}
+        for nxt, want in (('/vdm', '/vdm'), ('/dmforge', '/dmforge'), ('/dmforge/', '/dmforge'), ('/', '/'), ('', '/'),
+                          ('//evil.example', '/'), ('https://evil.example/', '/'), ('/api/read', '/'), ('/vdm/../x', '/')):
+            st, body, hd = self.req('POST', '/login', body=('token=%s&next=%s' % (self.token, nxt)).encode(), headers=form, token=False)
+            self.assertEqual((st, hd.get('location')), (303, want), nxt)
+        self.assertEqual(self.req('POST', '/login', body=('token=%s' % self.token).encode(), headers=form, token=False)[2].get('location'), '/')
+        # a wrong token keeps the page you were going to, and the page is named in the sign-in
+        st, body, hd = self.req('POST', '/login', body=b'token=nope&next=/vdm', headers=form, token=False)
+        self.assertEqual(st, 401)
+        self.assertIn(b'name="next" value="/vdm"', body)
+        self.assertIn(b'<h1>vdm</h1>', body)
+
     def _put(self, path, text):
         return self.req('POST', '/api/write?path=' + path.replace(' ', '%20'), body=text.encode())
 

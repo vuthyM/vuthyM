@@ -1,4 +1,5 @@
-/* A picture behind the dots. You choose it; it is kept in this browser only (never in your notes, never on a server, never in the app's code).
+/* A picture behind the dots. You choose it; it is kept in this browser (never in your notes, never in the app's code). On your own server you can also
+   put a picture on the shared shelf: it lives in the server's data folder (not in the app, not in the code repository) and shows up on every device that signs in.
    The blur is made once, when the picture is added, and the page just paints the finished image: a live blur over a big layer is what makes scrolling stutter. */
 const DB = 'vdm-background', STORE = 'pics';
 const lsGet = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
@@ -57,4 +58,28 @@ export async function add(file) {
   const blob = await bake(file);
   const rec = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: String(file.name || 'Picture').replace(/\.[^.]+$/, '').slice(0, 60), blob, at: Date.now() };
   await put(rec); await choose(rec.id); return rec;
+}
+
+
+/* ---- the shared shelf on your own server (only when vdm is opened from it) ---- */
+const srv = () => { const i = typeof window !== 'undefined' && window.__DMF_SERVER__; return i && i.hosted ? i : null; };            // the sign-in cookie does the asking
+const call = (op, name, init = {}) => fetch('/api/' + op + '?path=' + encodeURIComponent(name || ''), Object.assign({}, init, { credentials: 'same-origin', headers: srv().token ? { 'X-DMF-Token': srv().token } : {} }));
+export const canShare = () => !!srv();
+const shelfName = rec => (rec.name.replace(/[^A-Za-z0-9 _().,+-]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[^A-Za-z0-9]+/, '').slice(0, 60) || 'Picture') + (rec.blob.type === 'image/jpeg' ? '.jpg' : '.webp');
+export const prettyName = file => file.replace(/\.(webp|jpg|png)$/, '');
+export async function sharedList() {
+  if (!srv()) return [];
+  try { const r = await call('art-list'); return r.ok ? await r.json() : []; } catch (e) { return []; }
+}
+export async function sharedBlob(file) { const r = await call('art-get', file); if (!r.ok) throw new Error('Could not get that picture from the server.'); return r.blob(); }
+export async function share(rec) {
+  const r = await call('art-put', shelfName(rec), { method: 'POST', body: rec.blob });
+  if (!r.ok) { let m = ''; try { m = (await r.json()).error; } catch (e) { /* not JSON */ } throw new Error(m || 'The server would not take that picture.'); }
+}
+export async function unshare(file) { const r = await call('art-delete', file, { method: 'POST' }); if (!r.ok) throw new Error('The server would not remove that picture.'); await remove('srv:' + file); }
+/* use a shared picture: fetched once, then kept in this browser like any other, so it also works offline */
+export async function useShared(file) {
+  const id = 'srv:' + file;
+  if (!(await list()).some(x => x.id === id)) await put({ id, name: prettyName(file), blob: await sharedBlob(file), at: Date.now(), shared: true });
+  await choose(id);
 }

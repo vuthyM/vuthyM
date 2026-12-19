@@ -7,12 +7,19 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.76.1', date: '2026-12-19', title: 'vdm: arrow keys, shared background pictures',
+    changes: [
+      ['improved', 'vdm: the left and right arrow keys now move between the bottom tabs, instead of A and D (they still do nothing while you are typing, and the arrows keep moving the cursor in a text box).'],
+      ['new', 'vdm: a shared shelf for Background pictures. Tick "Share with every device on this server" when you add pictures and they are kept on your server (in its data folder, not in the app or the code repository). Every device that signs in sees them in the picture list straight away. Take one off the shelf with its x.'],
+    ],
+  },
+  {
     version: '2.76.0', date: '2026-12-19', title: 'vdm: page-style editing, Wiki, background picture, icon dock',
     changes: [
       ['new', 'vdm: editing now looks like the finished page. Callouts, headings, lists, tick boxes, quotes, bold, italic and links show their formatting while you type, with no symbols (no "> [!quote]", no "**"). The note is still saved as ordinary Markdown. Tables and code blocks still show their plain text while you edit them.'],
       ['new', 'vdm: a Wiki tab. Every note becomes a read-only page with its details in a side card, links and backlinks, contents, search, and a browse-by-kind list. DM-only secrets are hidden behind a spoiler warning: click once for the warning, click the warning to reveal. That counts for the whole page, then each secret opens with one click.'],
       ['new', 'vdm: Background picture (Home). Choose any picture you like and it sits blurred behind the dot grid. It is kept in your own browser only and is never uploaded or shared.'],
-      ['new', 'vdm: A and D move left and right between the bottom tabs (not while typing). The bottom bar now rests as small icons with its own icon set and springs open when you hover, tap it, or press A or D. Reduced-motion is respected.'],
+      ['new', 'vdm: The left and right arrow keys move between the bottom tabs (not while typing). The bottom bar now rests as small icons with its own icon set and springs open when you hover, tap it, or press A or D. Reduced-motion is respected.'],
       ['fixed', 'vdm: a link inside text you were editing could take the app to another page when clicked. It no longer does.'],
     ],
   },

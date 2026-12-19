@@ -5,12 +5,12 @@ A smaller, calmer campaign notebook for game masters. Grows out of DM Forge; a s
 - `src/lib/blocks.js` the editor's model: notes as blocks, filing under headings (pure functions, unit tested)
 - `src/lib/combatx.js` combat store with undo/redo, on top of DM Forge's combat rules
 - `src/lib/rich.js`, `richdom.js`, `src/ui/rich.jsx` the page-style editor (formatting shown, symbols hidden; saved as plain Markdown; tables and code blocks fall back to the text box)
-- `src/lib/background.js` Background picture (kept in the browser only), `src/ui/wiki.jsx` + `lib/spoilers.js` read-only Wiki, `ui/dock.jsx` + `icons.jsx` the icon dock and A/D keys
+- `src/lib/background.js` Background picture (kept in the browser; the server's shared shelf lives in its data folder, `vdm-art/`), `src/ui/wiki.jsx` + `lib/spoilers.js` read-only Wiki, `ui/dock.jsx` + `icons.jsx` the icon dock and arrow keys
 - `src/ui/` the interface (Preact), `styles.css` the glass look (proportions measured from the VVD study, own colours and art)
 - `build.mjs` one HTML file: `node build.mjs` writes `dist/vdm.html`
 - tests: `node --test test/*.test.mjs` (logic), `node test/editor-e2e.mjs` and `node test/combat-e2e.mjs` (browser, need `dist/vdm.html`; also `polish-e2e`, `rich-e2e`, `monkey-e2e`)
 
-Done: page-style editor, Wiki, background picture, icon dock with A/D keys, opening a real vault (a folder, or a DM Forge server), editor, Planner, Combat, Workshop, Library, Secrets, Maps (pictures), players' side view, quick finder.
+Done: page-style editor, Wiki, background picture, icon dock with arrow keys, opening a real vault (a folder, or a DM Forge server), editor, Planner, Combat, Workshop, Library, Secrets, Maps (pictures), players' side view, quick finder.
 Not yet: DMAtlas maps with pins, the character builder, installers that are signed, accounts for hosting outside Tailscale (see docs/).
 Until vdm has its own copy, it imports DM Forge's note-reading and combat code from `../dmforge-v2/src/core`.
 

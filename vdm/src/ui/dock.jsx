@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
 
 /* The bar along the bottom. At rest it shrinks to the icons (the page you are on keeps its name); it springs open when the mouse is over it, when a key moves you
-   between pages (A and D), or when you tap it on a touch screen. Reduced motion: it opens and closes with no movement. */
-const typing = t => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+   between pages (the left and right arrow keys), or when you tap it on a touch screen. Reduced motion: it opens and closes with no movement. */
+const typing = t => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || !!(t.closest && t.closest('[role=slider],[role=tab],[role=listbox],[role=menu],[role=radiogroup],[role=tree]')));   // places where the arrows already mean something
 const REST_MS = 2200;
 
 export function Dock({ modes, mode, go }) {
@@ -16,14 +16,14 @@ export function Dock({ modes, mode, go }) {
   const root = useRef();
   useEffect(() => {
     const k = e => {
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-      const key = e.key.length === 1 ? e.key.toLowerCase() : '';
-      if (key !== 'a' && key !== 'd') return;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.repeat) return;
+      const key = e.key;
+      if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
       if (typing(e.target) || document.querySelector('.modal-bg, .ps, .qf')) return;
       const { mode: m, go: g, modes: ms } = last.current;
-      const i = ms.findIndex(x => x[0] === m), j = Math.max(0, Math.min(ms.length - 1, i + (key === 'a' ? -1 : 1)));
+      const i = ms.findIndex(x => x[0] === m), j = Math.max(0, Math.min(ms.length - 1, i + (key === 'ArrowLeft' ? -1 : 1)));
       e.preventDefault(); wake();
-      if (j === i) { setBump(key === 'a' ? 'l' : 'r'); setTimeout(() => setBump(''), 260); return; }
+      if (j === i) { setBump(key === 'ArrowLeft' ? 'l' : 'r'); setTimeout(() => setBump(''), 260); return; }
       g(ms[j][0]);
     };
     window.addEventListener('keydown', k);

@@ -428,6 +428,26 @@ class HttpTests(unittest.TestCase):
         H.State.vdm_cache = None
         return f
 
+    def test_shared_background_pictures(self):
+        webp = b'RIFF\x10\x00\x00\x00WEBPVP8 ' + b'\x00' * 16
+        st, out, _ = self.js('GET', '/api/art-list', token=False)
+        self.assertEqual(st, 401)                                  # signed out: nothing, not even the list
+        self.assertEqual(self.js('GET', '/api/art-list')[1], [])
+        self.assertEqual(self.js('POST', '/api/art-put?path=Dragon%20and%20Castle.webp', webp)[0], 200)
+        self.assertEqual(self.js('POST', '/api/art-put?path=x.webp', b'<html>not a picture</html>')[0], 400)
+        self.assertEqual(self.js('POST', '/api/art-put?path=x.jpg', webp)[0], 400)            # the name must match what the file is
+        self.assertEqual(self.js('POST', '/api/art-put?path=..%2F..%2Fescape.webp', webp)[0], 200)   # only the file name is used
+        self.assertFalse(os.path.exists(os.path.join(self.tmp.name, 'escape.webp')))
+        self.assertEqual(self.js('POST', '/api/art-put?path=.hidden.webp', webp)[0], 400)
+        names = [x['name'] for x in self.js('GET', '/api/art-list')[1]]
+        self.assertIn('Dragon and Castle.webp', names)
+        st, data, hd = self.req('GET', '/api/art-get?path=Dragon%20and%20Castle.webp')
+        self.assertEqual((st, data, hd['content-type']), (200, webp, 'image/webp'))
+        self.assertEqual(self.js('POST', '/api/art-put?path=big.webp', b'RIFF\x00\x00\x00\x00WEBP' + b'0' * (4 * 1024 * 1024))[0], 413)
+        for n in names:
+            self.assertEqual(self.js('POST', '/api/art-delete?path=' + n.replace(' ', '%20'))[0], 200)
+        self.assertEqual(self.js('GET', '/api/art-list')[1], [])
+
     def test_vdm_is_served_at_slash_vdm_only_when_signed_in(self):
         self._vdm_file('<!doctype html><html><head><!--DMF_SERVER--></head><body>vdm app</body></html>')
         # signed out: the sign-in page, and nothing of the app

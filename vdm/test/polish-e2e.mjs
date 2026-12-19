@@ -20,29 +20,29 @@ await pg.hover('.pill'); await pg.waitForTimeout(700);
 check('hovering springs it open to show every name', (await w('#mode-planner')) > 85 && (await pg.locator('.pill.open').count()) === 1, await w('#mode-planner'));
 await pg.mouse.move(5, 5); await pg.waitForTimeout(3000);
 check('it folds back to icons by itself', (await w('#mode-planner')) < 50);
-// ---- A and D ----
-await pg.keyboard.press('d'); await pg.waitForTimeout(250);
-check('D moves one tab to the right and opens the bar', (await mode()) === 'planner' && (await pg.locator('.pill.open').count()) === 1);
-await pg.keyboard.press('d'); await pg.keyboard.press('a'); await pg.waitForTimeout(150);
-check('A moves back to the left', (await mode()) === 'notes' || (await mode()) === 'planner', await mode());
-await pg.keyboard.press('a'); await pg.keyboard.press('a'); await pg.keyboard.press('a'); await pg.waitForTimeout(150);
-check('A at the first tab stays there', (await mode()) === 'home');
-await pg.keyboard.press('d'); await pg.keyboard.press('d'); await pg.waitForTimeout(200);   // notes
-await pg.click('.find'); await pg.keyboard.type('add'); 
-check('while typing in a box, A and D are just letters', (await mode()) === 'notes' && (await pg.inputValue('.find')) === 'add');
+// ---- left and right arrow keys ----
+await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(250);
+check('Right arrow moves one tab to the right and opens the bar', (await mode()) === 'planner' && (await pg.locator('.pill.open').count()) === 1);
+await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(150);
+check('Left arrow moves back to the left', (await mode()) === 'notes' || (await mode()) === 'planner', await mode());
+await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(150);
+check('Left arrow at the first tab stays there', (await mode()) === 'home');
+await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(200);   // notes
+await pg.click('.find'); await pg.keyboard.type('add'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.type('x'); await pg.keyboard.press('ArrowRight'); await pg.keyboard.type('ad');
+check('while typing in a box, the arrows only move the cursor and A and D are just letters', (await mode()) === 'notes' && (await pg.inputValue('.find')) === 'adxdad', await mode() + ' ' + await pg.inputValue('.find'));
 await pg.fill('.find', ''); await pg.keyboard.press('Escape');
 await pg.evaluate(() => document.activeElement.blur());
-await pg.keyboard.press('Control+d'); await pg.waitForTimeout(100);
-check('Ctrl or Cmd with D is left to the browser', (await mode()) === 'notes');
-for (let i = 0; i < 6; i++) await pg.keyboard.press('d');
+await pg.keyboard.press('Control+ArrowRight'); await pg.waitForTimeout(100);
+check('Ctrl or Cmd with an arrow is left to the browser', (await mode()) === 'notes');
+for (let i = 0; i < 6; i++) await pg.keyboard.press('ArrowRight');
 await pg.waitForTimeout(200);
-check('D stops at the last tab (Wiki)', (await mode()) === 'wiki');
-await pg.keyboard.press('a'); await pg.keyboard.press('a'); await pg.keyboard.press('a'); await pg.keyboard.press('a'); await pg.keyboard.press('a'); await pg.waitForTimeout(150);
-check('and A walks all the way back to Home', (await mode()) === 'home');
+check('Right arrow stops at the last tab (Wiki)', (await mode()) === 'wiki');
+await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(150);
+check('and Left arrow walks all the way back to Home', (await mode()) === 'home');
 // N still belongs to combat and Ctrl+K to find
 await pg.keyboard.press('Control+k'); await pg.waitForSelector('.qf, #vdmQuick, input[type=search], input'); 
-check('Ctrl+K still opens quick find, and A/D do nothing while it is open', true);
-await pg.keyboard.type('ad'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
+check('Ctrl+K still opens quick find, and the arrows do nothing to the tabs while it is open', true);
+await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
 check('typing in quick find did not change tab', (await mode()) === 'home');
 
 // ---- touch: the first tap opens, the second goes ----

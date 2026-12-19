@@ -21,24 +21,24 @@ check('the notes read as a page, not as Markdown symbols', (await pg.locator('.b
 const original = await file();
 
 // typing into a block
-await pg.click('.blk-view >> text=Ferried upriver'); await pg.waitForSelector('.blk-ta');
-check('clicking a block makes it plain text you can edit', (await pg.inputValue('.blk-ta')).startsWith('Ferried upriver'));
-await pg.keyboard.press('End'); await pg.keyboard.type(' The ferry was late.');
+await pg.click('.blk-view >> text=Ferried upriver'); await pg.waitForSelector('.rich');
+check('clicking a block lets you type in it, still as a page (no symbols)', (await pg.textContent('.rich .rt')).startsWith('Ferried upriver') && !(await pg.textContent('.rich')).includes('[['));
+await pg.keyboard.press('Control+End'); await pg.keyboard.type(' The ferry was late.');
 await pg.keyboard.press('Escape'); await settle();
 check('what you type is saved to the note', (await body()).includes('The ferry was late.'));
-check('and the page shows it again when you click away', (await pg.textContent('.doc')).includes('The ferry was late.') && (await pg.locator('.blk-ta').count()) === 0);
+check('and the page shows it again when you click away', (await pg.textContent('.doc')).includes('The ferry was late.') && (await pg.locator('.blk-ta, .rich').count()) === 0);
 check('the properties at the top of the file are untouched', (await file()).startsWith(original.slice(0, original.indexOf('# Session') > 0 ? original.indexOf('\n---', 4) + 5 : 20)));
 
 // lists: Enter continues, Enter on an empty item leaves
-await pg.click('.blk-view >> text=Old Tam\'s ferry schedule'); await pg.waitForSelector('.blk-ta');
+await pg.click(".blk-view >> text=Captain Isolde's first interrogation"); await pg.waitForSelector('.rich');
 await pg.keyboard.press('Control+End'); await pg.keyboard.press('Enter'); await pg.keyboard.type('A third thing');
-check('Enter in a list starts the next item', (await pg.inputValue('.blk-ta')).endsWith('\n- A third thing'));
+check('Enter in a list starts the next item', (await pg.locator('.rich .k-li').count()) === 3 && (await pg.locator('.rich .k-li .rt').last().textContent()) === 'A third thing');
 await pg.keyboard.press('Enter'); await pg.keyboard.press('Enter'); await pg.keyboard.type('Back to a paragraph');
-check('Enter on an empty item leaves the list for a new paragraph', await pg.evaluate(() => { const t = document.querySelector('.blk-ta'); return t.value === 'Back to a paragraph'; }));
+check('Enter on an empty item leaves the list for a new paragraph', await pg.evaluate(() => { const r = document.querySelector('.rich'); return r.querySelectorAll('.rl').length === 1 && r.textContent === 'Back to a paragraph' && !r.querySelector('.k-li'); }));
 await pg.keyboard.press('Escape'); await settle();
 
 // the / menu: file a plot point
-await pg.click('.tail'); await pg.waitForSelector('.blk-ta');
+await pg.click('.tail'); await pg.waitForSelector('.rich');
 await pg.keyboard.type('/plot');
 check('typing / opens the menu and narrows it as you type', (await pg.locator('.menu-i').count()) >= 1 && (await pg.textContent('.menu')).includes('Plot point'));
 await pg.keyboard.press('Enter'); await pg.waitForTimeout(200);
@@ -51,7 +51,7 @@ check('the stray / line is gone', !t.includes('/plot'));
 check('it tells you where it went, with Undo', (await pg.textContent('.toast')).includes('Plot points'));
 
 // @ mention files under NPCs
-await pg.click('.tail'); await pg.waitForSelector('.blk-ta');
+await pg.click('.tail'); await pg.waitForSelector('.rich');
 await pg.keyboard.type('Spoke to @cal');
 check('typing @ offers matching notes', (await pg.locator('.menu-i').count()) >= 1 && (await pg.textContent('.menu')).includes('Brother Calder'));
 await pg.keyboard.press('Enter'); await pg.keyboard.type('about the well.'); await pg.keyboard.press('Escape'); await settle();
@@ -66,7 +66,7 @@ t = await body();
 check('Undo takes the NPC listing back out', !/## NPCs/.test(t), t);
 
 // a new note from @
-await pg.click('.tail'); await pg.waitForSelector('.blk-ta');
+await pg.click('.tail'); await pg.waitForSelector('.rich');
 await pg.keyboard.type('Met @Hester Moon');
 check('a name that does not exist offers to create it', (await pg.textContent('.menu')).includes('New NPC'));
 await pg.locator('.menu-i', { hasText: 'New NPC' }).click(); await pg.waitForTimeout(300);
@@ -89,7 +89,7 @@ await pg.click('.blk-view input[type=checkbox] >> nth=-1'); await settle();
 check('a tick box in the page can be ticked without opening it', /- \[x\] The ferry crossing/.test(await body()));
 
 // undo and redo
-await pg.click('.tail'); await pg.waitForSelector('.blk-ta'); await pg.keyboard.type('Temporary words'); await pg.keyboard.press('Escape'); await settle();
+await pg.click('.tail'); await pg.waitForSelector('.rich'); await pg.keyboard.type('Temporary words'); await pg.keyboard.press('Escape'); await settle();
 await pg.click('.blk-view >> text=Temporary words'); await pg.keyboard.press(mod + '+z'); await settle();
 check('Ctrl/Cmd+Z undoes the last thing', !(await body()).includes('Temporary words'));
 await pg.keyboard.press(mod + '+Shift+z'); await settle();

@@ -314,16 +314,16 @@ input.bad{border-color:#e07a5f!important}
 .bgc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .bgc span{position:absolute;left:0;right:0;bottom:0;padding:14px 8px 6px;background:linear-gradient(transparent,rgba(0,0,0,.7));font:700 11px var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bgdel{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;line-height:1}
-.bgdim{display:flex;align-items:center;gap:12px;font:700 11px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--text-3)}.bgdim input{flex:1;height:auto;padding:0;border:0;background:none}
+.bgdim{display:flex;align-items:center;gap:12px;font:700 11px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--text-3)}.bgdim input{accent-color:var(--gold);flex:1;height:auto;padding:0;border:0;background:none}
 
 /* ---- the wiki: read-only pages ---- */
 .wiki{grid-column:1/-1;display:grid;grid-template-columns:290px minmax(0,1fr);gap:8px;min-height:0;padding-bottom:70px}
 .wrail,.wmain{min-height:0;overflow:hidden;display:flex;flex-direction:column}
 .wrail{background:var(--glass);border:1px solid var(--glass-line);border-radius:18.6px}
 .wtop{display:flex;gap:6px;padding:10px;align-items:center}.wtop .find{flex:1;min-width:0}
-.wlist{overflow-y:auto;padding:0 8px 12px;overscroll-behavior:contain}
-.wlist h4{margin:12px 6px 4px;font:700 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}.wlist h4 small{opacity:.7;font-weight:400}
-.wlist .row{display:block;width:100%;text-align:left}.wlist .row small{display:block;color:var(--text-3);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wikilist{overflow-y:auto;padding:0 8px 12px;overscroll-behavior:contain}
+.wikilist h4{margin:12px 6px 4px;font:700 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}.wikilist h4 small{opacity:.7;font-weight:400}
+.wikilist .row{display:block;width:100%;text-align:left}.wikilist .row small{display:block;color:var(--text-3);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wnone{padding:12px 8px}
 .wmain{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;align-items:center}
 .wpage{width:760px;max-width:100%;padding:34px 38px 70px;background:var(--glass);border:1px solid var(--glass-line);border-radius:18.6px;margin:0 0 20px;position:relative}
@@ -350,3 +350,22 @@ input.bad{border-color:#e07a5f!important}
 .wkinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px;margin-top:20px}.wkind h3{margin:0 0 4px;font:700 14px var(--ui)}.wkind h3 small{color:var(--text-3);font-weight:400}.wkind ul{list-style:none;margin:0;padding:0}.wkind .more{font-size:12px}
 .wiki .linkb{color:var(--gold);font-weight:700;text-decoration:none}.wiki .linkb:hover{text-decoration:underline}
 @media (max-width:900px){.wiki{grid-template-columns:minmax(0,1fr)}.wrail{max-height:36vh}.wpage{padding:24px 18px 60px}.winfo{float:none;width:auto;margin:0 0 14px}}
+
+/* ---- the page-style editor: looks like the page it will become, with a soft box so you can see where you are typing ---- */
+.rich{padding:3px 6px;border-radius:8px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);caret-color:var(--gold);font:400 14.7px/23.9px var(--ui)}
+.rich .rl{position:relative;display:block;min-height:24px;padding-left:calc(var(--ind,0)*11px)}
+.rich .rt{display:block;outline:0;min-height:24px;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 2px}
+.rich .k-li{padding-left:calc(22px + var(--ind,0)*11px)}
+.rich .rm{position:absolute;left:calc(var(--ind,0)*11px);width:22px;top:0;text-align:center;color:var(--text-2);user-select:none}
+.rich .rm.tk{top:4px;width:15px;height:15px;left:calc(3px + var(--ind,0)*11px);border:1.5px solid var(--gold);border-radius:4px;cursor:pointer}
+.rich .rl.done .rm.tk{background:var(--gold);box-shadow:inset 0 0 0 2px #2a190b}
+.rich .rl.done .rt{opacity:.6;text-decoration:line-through}
+.rich .k-h .rt{font-family:var(--ui);font-weight:700;margin:12px 0 2px;line-height:1.3}
+.rich .k-h.h1 .rt{font-size:25px}.rich .k-h.h2 .rt{font-size:21px;line-height:29.4px}.rich .k-h.h3 .rt{font-size:16.5px}
+.rich blockquote{margin:2px 0;padding:0 0 0 19px;border-left:2px solid rgba(255,255,255,.22);font-style:italic;font-weight:500;color:var(--text-2)}
+.rich blockquote.callout{font-style:normal;font-weight:400;border-left-color:var(--gold);background:rgba(211,178,119,.09);padding:8px 14px;border-radius:0 10px 10px 0;color:var(--text)}
+.rich blockquote.callout.c-warning{border-left-color:var(--oxblood);background:rgba(180,69,47,.12)}
+.rich .ctitle-row{min-height:0}.rich .rt.ctitle{font:700 11px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:2px;min-height:15px}
+.rich .rt.ctitle:empty::before{content:attr(data-ph);opacity:.5}
+.rich a.wl{cursor:pointer}
+.rich code,.rich strong,.rich em{white-space:pre-wrap}

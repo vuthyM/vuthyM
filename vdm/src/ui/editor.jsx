@@ -3,6 +3,8 @@ import { parseBlocks, serializeBlocks, headingOf, enter, toggleCheck, fileUnder,
 import { renderBlock } from '../lib/render.js';
 import { TYPE_LABEL } from '../lib/store.js';
 import { memo } from './memo.js';
+import { Rich } from './rich.jsx';
+import { parseRich } from '../lib/rich.js';
 
 /* The editor. A note is a stack of blocks; click one and it turns into plain Markdown you can type in, click away and it is a clean page.
    "/" makes a block or files a line under one of the session headings; "@" links a note (and lists it under its heading);
@@ -27,8 +29,11 @@ function Menu({ menu, onPick, onHover }) {
   );
 }
 
-const Block = memo(function Block({ ro, b, index, active, focusReq, onFocusDone, onActivate, onText, onKey, onToggle, onOpenLink, byName, dragging, onDragStart, onDragOver, onDrop, flash, only }) {
+const Block = memo(function Block({ ro, b, index, active, focusReq, onFocusDone, onActivate, onText, onKey, onToggle, onOpenLink, byName, dragging, onDragStart, onDragOver, onDrop, flash, only, rich }) {
   const ta = useRef();
+  const way = useRef('raw'), was = useRef(false);
+  if (active && !was.current) way.current = parseRich(b.text) ? 'rich' : 'raw';       // what it can show as a page it shows as a page; code, tables and the like stay as plain text
+  was.current = active;
   useLayoutEffect(() => {
     const t = ta.current; if (!t) return;
     t.style.height = '0px'; t.style.height = t.scrollHeight + 'px';
@@ -46,7 +51,9 @@ const Block = memo(function Block({ ro, b, index, active, focusReq, onFocusDone,
   return (
     <div class={cls} data-bid={b.id} onDragOver={e => onDragOver(e, index)} onDrop={e => onDrop(e, index)}>
       {!ro && <span class="grip" draggable="true" title="Drag to move" aria-label="Drag to move this block" onDragStart={e => onDragStart(e, index)}>⋮⋮</span>}
-      {active
+      {active && way.current === 'rich'
+        ? <Rich text={b.text} blockId={b.id} focusReq={focusReq} onFocusDone={onFocusDone} byName={byName} {...rich} />
+        : active
         ? <textarea ref={ta} class="blk-ta" rows={1} value={b.text} spellcheck aria-label="Edit this block" onInput={e => onText(b.id, e)} onKeyDown={e => onKey(e, b, index)} />
         : (b.text.trim()
           ? <div class="blk-view md" dangerouslySetInnerHTML={{ __html: html }}
@@ -54,14 +61,14 @@ const Block = memo(function Block({ ro, b, index, active, focusReq, onFocusDone,
                 const wl = e.target.closest && e.target.closest('.wl'); if (wl) { e.preventDefault(); onOpenLink(wl.dataset.wl); return; }
                 const cb = e.target.closest && e.target.closest('input[type=checkbox]'); if (cb) { if (ro) e.preventDefault(); else onToggle(b.id, +cb.dataset.ti); return; }
                 if (e.target.closest && e.target.closest('a[href]')) return;
-                if (!ro) onActivate(b.id, 'end');
+                if (!ro) { const at = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null; let chars; if (at && e.currentTarget.contains(at.startContainer)) { const r = document.createRange(); r.setStart(e.currentTarget, 0); r.setEnd(at.startContainer, at.startOffset); chars = r.toString().replace(/\s/g, '').length; } onActivate(b.id, chars == null ? 'end' : { chars }); }
               }} />
           : <div class="blk-view empty" tabIndex={ro ? -1 : 0} onClick={() => !ro && onActivate(b.id, 'end')} onFocus={() => !ro && onActivate(b.id, 'end')}>{only && !ro ? 'Start writing, or press / to add something' : ''}</div>)}
     </div>
   );
 }, (a, b) => {
   // a block is drawn again only when its own text, place or state changed. The functions it is given always call the editor's latest version (see `fns` in Editor).
-  for (const k of ['ro', 'b', 'index', 'active', 'flash', 'dragging', 'only', 'byName']) if (a[k] !== b[k]) return false;
+  for (const k of ['ro', 'b', 'index', 'active', 'flash', 'dragging', 'only', 'byName', 'rich']) if (a[k] !== b[k]) return false;
   return !a.active || a.focusReq === b.focusReq;
 });
 
@@ -84,6 +91,7 @@ export function Editor({ note, store, toast, onOpen }) {
   const live = useRef(blocks); live.current = blocks;
   const saveT = useRef(0), snapT = useRef(0), root = useRef();
   const byName = useMemo(() => n => store.byName(n), [store]);
+  const richApi = useRef({});                                    // the page-style editor of each block being edited (its menu choices go through it)
 
   /* ---- saving ---- */
   const flushSave = () => { clearTimeout(saveT.current); const t = serializeBlocks(live.current); return store.writeBody(note.path, t).then(() => setSaved('Saved')).catch(e => { setSaved(e.readOnly ? 'Read-only' : 'Not saved'); if (!e.readOnly) toast(e.conflict ? 'This note changed somewhere else. Reload before editing it.' : 'Could not save: ' + (e.message || e)); }); };
@@ -161,8 +169,13 @@ export function Editor({ note, store, toast, onOpen }) {
   const pickSlash = (it, m) => {
     const i = idxOf(m.id), b = live.current[i]; if (!b) return;
     const caret = m.from + 1 + m.query.length;
-    const rest = (b.text.slice(0, m.from) + b.text.slice(caret)).replace(/^\s+/, '');
+    const rich = richApi.current[m.id];
     const s = it.slash; setMenu(null);
+    if (rich && s.kind === 'turn' && rich.lineEmpty(true, '/' + m.query) && rich.lineCount() > 1) {      // an empty line in a longer block: the new thing goes in a block of its own below
+      const keep = rich.dropLine(), fresh = { id: uid(), text: s.prefix }, list = live.current.slice();
+      list.splice(i, 1, { ...b, text: keep }, fresh); apply(list, { focus: { id: fresh.id, caret: 'end' } }); return;
+    }
+    const rest = (rich ? rich.cut('/' + m.query) : b.text.slice(0, m.from) + b.text.slice(caret)).replace(/^\s+/, '');
     if (s.kind === 'turn') {
       const clean = rest.replace(/^#{1,6}\s+/, '').replace(/^(?:[-*+>]\s+(?:\[[ x]\]\s+)?|\d+[.)]\s+)/, '');
       const text = s.prefix + clean;
@@ -189,12 +202,13 @@ export function Editor({ note, store, toast, onOpen }) {
     if (it.create) { n = await store.create(it.create, it.name); if (!n) return; }
     const caret = m.from + 1 + m.query.length;
     const link = '[[' + n.name + ']] ';
-    const text = b.text.slice(0, m.from) + link + b.text.slice(caret).replace(/^ /, '');
+    const rich = richApi.current[m.id];
+    const text = rich ? rich.link(n.name, '@' + m.query) : b.text.slice(0, m.from) + link + b.text.slice(caret).replace(/^ /, '');
     let next = live.current.map(x => (x.id === b.id ? { ...x, text } : x));
     const sec = SECTION_OF_TYPE[n.type];
     let listed = false;
     if (isSession && sec && !sectionHas(next, sec, n.name)) { next = fileUnder(next, sec, '- [[' + n.name + ']]', { canon: sections }).blocks; listed = true; }
-    apply(next, { focus: { id: b.id, caret: m.from + link.length } });
+    apply(next, { focus: rich ? { id: b.id, keep: true } : { id: b.id, caret: m.from + link.length } });
     if (it.create) say('Made the note “' + n.name + '”' + (listed ? ' and listed it under “' + sec + '”' : ''), back);
     else if (listed) say('Listed “' + n.name + '” under “' + sec + '”', back);
   };
@@ -277,8 +291,45 @@ export function Editor({ note, store, toast, onOpen }) {
     hoverT.current = setTimeout(() => { const n = store.byName(wl.dataset.wl); const r = wl.getBoundingClientRect(); setHover({ x: r.left, y: r.bottom + 6, name: wl.dataset.wl, note: n }); }, 280);
   };
 
+  /* ---- the page-style editor reports here ---- */
+  const richType = (id, text, left) => { typing(live.current.map(b => (b.id === id ? { ...b, text } : b))); if (left != null) detect(id, left, left.length); else setMenu(null); };
+  const richApply = (id, text) => { setMenu(null); apply(live.current.map(b => (b.id === id ? { ...b, text } : b))); };
+  const menuKey = (e, id) => {
+    if (!(menu && menu.id === id)) return false;
+    if (e.key === 'ArrowDown') { e.preventDefault(); setMenu({ ...menu, sel: (menu.sel + 1) % menu.items.length }); return true; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); setMenu({ ...menu, sel: (menu.sel + menu.items.length - 1) % menu.items.length }); return true; }
+    if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pick(menu.items[menu.sel]); return true; }
+    if (e.key === 'Escape') { e.preventDefault(); setMenu(null); return true; }
+    return false;
+  };
+  const richOp = op => {
+    const i = idxOf(op.id), list = live.current.slice(), b = live.current[i];
+    if (op.t === 'undo') return undo();
+    if (op.t === 'redo') return redo();
+    if (op.t === 'escape') return setActive(null);
+    if (!b) return;
+    if (op.t === 'move') return move(i, op.d, op.caret);
+    if (op.t === 'split') { const fresh = { id: uid(), text: op.after }; list.splice(i, 1, { ...b, text: op.before }, fresh); return apply(list, { focus: { id: fresh.id, caret: 'start' } }); }
+    if (op.t === 'leave') {
+      if (op.keep) { const fresh = { id: uid(), text: op.rest || '' }; list.splice(i, 1, { ...b, text: op.keep }, fresh); return apply(list, { focus: { id: fresh.id, caret: 'start' } }); }
+      if (op.rest) { const fresh = { id: uid(), text: op.rest }; list.splice(i, 1, { ...b, text: '' }, fresh); return apply(list, { focus: { id: fresh.id, caret: 'start' } }); }
+      return apply(list.map(x => (x.id === b.id ? { ...x, text: '' } : x)), { focus: { id: b.id, caret: 'start' } });
+    }
+    if (op.t === 'back') {
+      if (i === 0) return;
+      const prev = live.current[i - 1];
+      if (op.empty) { list.splice(i, 1); return apply(list, { focus: { id: prev.id, caret: 'end' } }); }
+      const plain = t => !headingOf(t) && !/^\s*(```|~~~)/.test(t) && parseRich(t);
+      if (op.simple && prev.text && plain(prev.text)) { const join = prev.text + ' ' + b.text; list.splice(i - 1, 2, { ...prev, text: join }); return apply(list, { focus: { id: prev.id, back: op.chars } }); }
+      return move(i, -1, 'end');
+    }
+    if (op.t === 'paste') { const bs = parseBlocks(op.text); if (!bs.length) bs.push({ id: uid(), text: '' }); list.splice(i, 1, ...bs); return apply(list, { focus: { id: bs[bs.length - 1].id, caret: 'end' } }); }
+  };
+  const richLatest = useRef({}); richLatest.current = { richType, richApply, richOp, menuKey };
+  const rich = useMemo(() => ({ onText: (...a) => richLatest.current.richType(...a), onApply: (...a) => richLatest.current.richApply(...a), onOp: (...a) => richLatest.current.richOp(...a), menuKey: (...a) => richLatest.current.menuKey(...a), api: richApi }), []);
+
   /* The same few functions every time, each calling the newest version, so a block that did not change is not drawn again when you type in another one */
-  const latest = useRef({}); latest.current = { onFocusDone: () => setFocusReq(null), onActivate: (id, c) => { setActive(id); setFocusReq({ id, caret: c }); }, onInput, onKey, onToggle, onOpen, dragStart, dragOver, drop };
+  const latest = useRef({}); latest.current = { onFocusDone: () => setFocusReq(null), onActivate: (id, c) => { setActive(id); setFocusReq(c && typeof c === 'object' ? { id, ...c } : { id, caret: c }); }, onInput, onKey, onToggle, onOpen, dragStart, dragOver, drop };
   const fns = useMemo(() => { const o = {}; for (const k of ['onFocusDone', 'onActivate', 'onInput', 'onKey', 'onToggle', 'onOpen', 'dragStart', 'dragOver', 'drop']) o[k] = (...a) => latest.current[k](...a); return o; }, []);
 
   if (source) {
@@ -309,7 +360,7 @@ export function Editor({ note, store, toast, onOpen }) {
       <div class="doc">
         {blocks.map((b, i) => (
           <Block key={b.id} b={b} index={i} active={active === b.id} focusReq={focusReq} onFocusDone={fns.onFocusDone} onActivate={fns.onActivate}
-            onText={fns.onInput} onKey={fns.onKey} onToggle={fns.onToggle} onOpenLink={fns.onOpen} byName={byName} ro={ro} dragging={drag === i} onDragStart={fns.dragStart} onDragOver={fns.dragOver} onDrop={fns.drop} flash={flash === b.id} only={blocks.length === 1} />
+            onText={fns.onInput} onKey={fns.onKey} onToggle={fns.onToggle} onOpenLink={fns.onOpen} byName={byName} ro={ro} dragging={drag === i} onDragStart={fns.dragStart} onDragOver={fns.dragOver} onDrop={fns.drop} flash={flash === b.id} only={blocks.length === 1} rich={rich} />
         ))}
         <div class="tail" onClick={addAtEnd} aria-hidden="true" />
         <Menu menu={menu} onPick={pick} onHover={i => setMenu(m => (m ? { ...m, sel: i } : m))} />

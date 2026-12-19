@@ -26,7 +26,7 @@ await pg.selectOption('[data-prop=status]', 'developing'); await pg.fill('[data-
 const idea = await file('Ideas/The Drowned Bell.md');
 check('properties are saved at the top of the idea', idea.includes('status: developing') && idea.includes('pitch: A ferry that never docks'), idea.slice(0, 200));
 // slash files under the idea's own headings
-await pg.click('.tail'); await pg.waitForSelector('.blk-ta'); await pg.keyboard.type('/hook'); await pg.waitForSelector('.menu-i');
+await pg.click('.tail'); await pg.waitForSelector('.rich'); await pg.keyboard.type('/hook'); await pg.waitForSelector('.menu-i');
 check('in an idea, / offers the idea sections', (await pg.textContent('.menu')).includes('Goes under “Hook”'));
 await pg.keyboard.press('Enter'); await pg.keyboard.type('The ferry stops short of the dock'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(900);
 check('a line filed under Hook lands in that section, nothing else lost', /## Hook\n\n- The ferry stops short of the dock/.test(await file('Ideas/The Drowned Bell.md')) && (await file('Ideas/The Drowned Bell.md')).includes('## Endings'));

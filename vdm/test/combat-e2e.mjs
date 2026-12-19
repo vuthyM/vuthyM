@@ -18,7 +18,7 @@ check('anything waiting is one quiet line that opens only when you ask', (await 
 await pg.click('.hrow >> nth=0'); await pg.waitForSelector('.planner');
 check('the first next step opens the Planner on the session', (await pg.locator('.planner .pad .sheet > h1').textContent()).includes('Session'));
 check('the Planner has the session on the left and a bench of tools on the right', await pg.evaluate(() => { const l = document.querySelector('.pad').getBoundingClientRect(), r = document.querySelector('.bench').getBoundingClientRect(); return r.left >= l.right - 2 && ['combat', 'party', 'dice', 'compendium'].every(k => document.querySelector('[data-panel=' + k + ']')); }));
-check('you can still write in the session from the Planner (the editor works there)', await (async () => { await pg.click('.pad .blk-view >> text=Ferried upriver'); await pg.waitForSelector('.pad .blk-ta'); await pg.keyboard.press('Escape'); return (await pg.locator('.pad .blk-ta').count()) === 0; })());
+check('you can still write in the session from the Planner (the editor works there)', await (async () => { await pg.click('.pad .blk-view >> text=Ferried upriver'); await pg.waitForSelector('.pad .rich'); await pg.keyboard.press('Escape'); return (await pg.locator('.pad .blk-ta, .pad .rich').count()) === 0; })());
 
 // the fight
 check('with no fight, Combat offers to start one', (await pg.locator('#cbStart').count()) === 1);

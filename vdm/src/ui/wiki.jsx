@@ -123,7 +123,7 @@ export function Wiki({ store, target }) {
       <aside class="wrail" aria-label="Browse the wiki">
         <div class="wtop"><button class="chip" id="wikiBack" disabled={!trail.length} onClick={back} aria-label="Back" title="Back">←</button><button class="chip" id="wikiHome" onClick={() => go('')} title="Front page">Wiki</button>
           <input class="find" type="search" id="wikiSearch" placeholder="Search the wiki" aria-label="Search the wiki" value={q} onInput={e => setQ(e.currentTarget.value)} /></div>
-        <div class="wlist">
+        <div class="wikilist">
           {found ? (found.length ? found.map(({ n, snip }) => <button key={n.path} class={'row' + (n.path === cur ? ' on' : '')} data-wpage={n.path} onClick={() => go(n.path)}><span>{n.name}</span><small>{oneName(n.type)}{snip ? ' · ' + snip : ''}</small></button>) : <p class="muted wnone">Nothing matches “{q}”.</p>)
             : kinds.map(([t, l]) => <section key={t}><h4><button class="linkb" onClick={() => go('kind:' + t)}>{kindName(t)}</button> <small>{l.length}</small></h4>{(kind === t || (note && note.type === t)) && l.map(n => <button key={n.path} class={'row' + (n.path === cur ? ' on' : '')} data-wpage={n.path} onClick={() => go(n.path)}>{n.name}</button>)}</section>)}
         </div>

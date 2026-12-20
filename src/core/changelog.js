@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.78.1', date: '2026-12-20', title: 'vdm: long note names in the top bar',
+    changes: [
+      ['fixed', 'vdm: a long note name in the top bar was chopped off by the page bar. Now it shortens with "…", and on windows too narrow to fit it the chip is hidden (the page title just below says the same thing).'],
+    ],
+  },
+  {
     version: '2.78.0', date: '2026-12-20', title: 'vdm: bar at the top, arrows wrap round',
     changes: [
       ['improved', 'vdm: the page bar (Home, Planner, Notes, Workshop, Library, Wiki) moved from the bottom to the empty middle of the top bar, so it no longer covers the bottom of the page. The page gets that space back.'],

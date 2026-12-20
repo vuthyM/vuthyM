@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.77.0', date: '2026-12-20', title: 'vdm: pages slide',
+    changes: [
+      ['new', 'vdm: moving between pages now slides, like swiping through photos. The page you leave slides off to one side while the next slides in from the other, in the direction of the bottom bar (right arrow slides left). It works for the arrow keys and for the bottom bar buttons, and does nothing if you have reduced motion turned on.'],
+    ],
+  },
+  {
     version: '2.76.4', date: '2026-12-20', title: 'vdm: icon underline',
     changes: [
       ['fixed', 'vdm: the new app icon was missing the teal line under the wordmark. It is back.'],

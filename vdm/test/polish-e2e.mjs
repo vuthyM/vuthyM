@@ -113,6 +113,13 @@ check('reading the wiki changed nothing in the notes', before === after);
 await pg.click('.wiki .wrail .linkb >> nth=0'); await pg.waitForTimeout(150);
 check('a kind opens its list of pages', (await pg.locator('.wchip').count()) >= 2);
 check('the infobox shows facts as a side card on an NPC page', await (async () => { await pg.fill('#wikiSearch', 'mireille'); await pg.click('[data-wpage*="Mireille"]'); await pg.waitForSelector('.winfo'); return (await pg.locator('.winfo .wfact').count()) >= 1; })());
+// ---- the page slide ----
+await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
+const m0 = await mode(); await pg.keyboard.press(m0 === 'wiki' ? 'ArrowLeft' : 'ArrowRight'); await pg.waitForTimeout(150);
+const mid = await pg.evaluate(() => ({ g: document.querySelectorAll('.frame > .ghost').length, x: document.querySelector('.frame > .ghost')?.getBoundingClientRect().x, dup: document.querySelectorAll('.frame > .ghost [id]').length }));
+check('a key press slides the old page away as a copy that cannot be used', mid.g === 1 && mid.x !== 0 && mid.dup === 0, JSON.stringify(mid));
+await pg.waitForTimeout(700);
+check('the copy is gone when the slide ends', (await pg.locator('.frame > .ghost').count()) === 0 && (await pg.evaluate(() => !document.querySelector('.frame').dataset.slide)));
 check('no page errors', errs.length === 0, errs.join(' | '));
 await b.close();
 const bad = results.filter(r => !r).length; console.log(bad ? bad + ' FAILED' : 'ALL ' + results.length + ' PASSED'); process.exit(bad ? 1 : 0);

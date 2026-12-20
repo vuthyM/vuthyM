@@ -101,6 +101,17 @@ button{cursor:pointer}
 .toast button{background:none;border:0;color:var(--gold);font-weight:700;padding:0}
 .src-ta{width:100%;min-height:60vh;background:rgba(0,0,0,.3);border:1px solid var(--glass-line);border-radius:12px;padding:14px;font:13px/1.6 ui-monospace,Menlo,monospace;outline:0;resize:vertical}
 @media (max-width:1000px){.frame{grid-template-columns:minmax(0,1fr)}.side{display:none}.sheet{padding:40px 26px 80px}}
+/* page slide (carousel): the old page is a copy in .ghost, see carousel.js */
+.frame[data-slide]{overflow:hidden}
+.frame[data-slide]>:not(.top):not(.pill):not(.toast):not(.ghost){animation:slin .42s cubic-bezier(.45,.05,.2,1) both}
+.frame[data-slide=back]>:not(.top):not(.pill):not(.toast):not(.ghost){animation-name:slinb}
+.frame>.ghost{z-index:1;pointer-events:none;animation:slout .42s cubic-bezier(.45,.05,.2,1) both}
+.frame>.ghost::before,.frame>.ghost::after{display:none!important}
+.frame[data-slide=back]>.ghost{animation-name:sloutb}
+@keyframes slin{from{transform:translateX(100vw)}to{transform:none}}
+@keyframes slinb{from{transform:translateX(-100vw)}to{transform:none}}
+@keyframes slout{to{transform:translateX(-100vw)}}
+@keyframes sloutb{to{transform:translateX(100vw)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* ---- modes, pill, home ---- */

@@ -9,6 +9,7 @@ import { PlayersSide } from './players.jsx';
 import { Secrets, Maps, NewNote, FoldersDialog } from './special.jsx';
 import { QuickFind } from './quickfind.jsx';
 import { Dock } from './dock.jsx';
+import { slideAway } from './carousel.js';
 import { Wiki } from './wiki.jsx';
 import { createCombatStore } from '../lib/combatx.js';
 import { TYPE_LABEL } from '../lib/store.js';
@@ -28,7 +29,7 @@ export function App({ store, onSwitch }) {
   const [sessionPath, setSessionPath] = useState('');
   const [recent, setRecent] = useState(() => { try { return JSON.parse(lsGet('vdm:recent', '[]')); } catch (e) { return []; } });
   const [wikiPath, setWikiPath] = useState('');
-  const go = (m, p) => { setMode(m); lsSet('vdm:mode', m); if (p) { if (m === 'planner') setSessionPath(p); else if (m === 'wiki') setWikiPath(p); else setPath(p); } };
+  const go = (m, p) => { if (m !== mode) slideAway(MODES.findIndex(x => x[0] === m) > MODES.findIndex(x => x[0] === mode) ? 1 : -1); setMode(m); lsSet('vdm:mode', m); if (p) { if (m === 'planner') setSessionPath(p); else if (m === 'wiki') setWikiPath(p); else setPath(p); } };
   useEffect(() => store.subscribe(() => tick(x => x + 1)), [store]);
   const notes = store.all().filter(n => n.type !== 'root');
   const first = store.byType('session')[0] || notes[0] || store.all()[0];

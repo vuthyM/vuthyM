@@ -7,6 +7,13 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.78.0', date: '2026-12-20', title: 'vdm: bar at the top, arrows wrap round',
+    changes: [
+      ['improved', 'vdm: the page bar (Home, Planner, Notes, Workshop, Library, Wiki) moved from the bottom to the empty middle of the top bar, so it no longer covers the bottom of the page. The page gets that space back.'],
+      ['improved', 'vdm: the left and right arrow keys now wrap round. Right on the last tab (Wiki) goes to the first (Home), and Left on Home goes to Wiki. The page still slides the way the key points.'],
+    ],
+  },
+  {
     version: '2.77.0', date: '2026-12-20', title: 'vdm: pages slide',
     changes: [
       ['new', 'vdm: moving between pages now slides, like swiping through photos. The page you leave slides off to one side while the next slides in from the other, in the direction of the bottom bar (right arrow slides left). It works for the arrow keys and for the bottom bar buttons, and does nothing if you have reduced motion turned on.'],

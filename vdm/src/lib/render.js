@@ -14,7 +14,7 @@ export function renderBlock(text, byName) {
   let html = marked.parse(src, { gfm: true, breaks: true, async: false });
   let k = 0;
   html = html.replace(/<input ([^>]*?)type="checkbox"([^>]*)>/g, (m, a, b) => '<input ' + a.replace(/disabled(="")?/, '') + 'type="checkbox" data-ti="' + (k++) + '"' + b.replace(/disabled(="")?/, '') + '>');
-  html = html.replace(/<blockquote>\s*<p>\[!(\w+)\][ \t]*(.*?)(?:<br\s*\/?>|<\/p>)/s, (m, type, title) => '<blockquote class="callout c-' + type.toLowerCase() + '"><p class="ctitle">' + (title || type) + '</p><p>');
+  html = html.replace(/<blockquote>\s*<p>\[!(\w+)\][+-]?[ \t]*(.*?)(?:<br\s*\/?>|<\/p>)/s, (m, type, title) => '<blockquote class="callout c-' + type.toLowerCase() + '"><p class="ctitle">' + (title || type) + '</p><p>');
   html = html.replace(/<p><\/p>/g, '');
   // A note can hold text pasted from anywhere. Anything that could restyle the app, submit a form, or load something from outside is left out.
   return DOMPurify.sanitize(html, { ADD_ATTR: ['data-wl', 'data-ti'], ADD_TAGS: ['input'], FORBID_TAGS: ['style', 'form', 'svg', 'math', 'iframe', 'object', 'embed', 'link', 'meta', 'base', 'script'], FORBID_ATTR: ['style', 'srcdoc', 'formaction'] });

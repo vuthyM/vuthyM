@@ -29,6 +29,6 @@ const ok = await pg.evaluate(() => { const r = t => { const o = document.createE
   const a = r('Met [[Old Tam]] and [[Nobody|someone]].'); const l = [...a.querySelectorAll('a.wl')]; const c = r('- [ ] one\n- [x] two'); const co = r('> [!danger]- Encounter: Goblins\n> 4 goblins');
   return { links: l.map(x => x.dataset.wl + ':' + x.className + ':' + x.textContent), boxes: [...c.querySelectorAll('input[type=checkbox]')].map(x => x.checked + ':' + x.dataset.ti + ':' + x.disabled), callout: co.querySelector('blockquote.callout.c-danger .ctitle')?.textContent, ext: r('[x](https://example.com)').innerHTML }; });
 check('a web link opens in its own tab', /target="_blank"/.test(ok.ext) && /noopener/.test(ok.ext), ok.ext);
-check('wiki links, tick boxes and callouts still work', ok.links.length === 2 && ok.links[0] === 'Old Tam:wl:Old Tam' && ok.links[1] === 'Nobody:wl miss:someone' && ok.boxes.join() === 'false:0:false,true:1:false' && /Encounter: Goblins/.test(ok.callout || ''), JSON.stringify(ok));
+check('wiki links, tick boxes and callouts still work', ok.links.length === 2 && ok.links[0] === 'Old Tam:wl:Old Tam' && ok.links[1] === 'Nobody:wl miss:someone' && ok.boxes.join() === 'false:0:false,true:1:false' && ok.callout === 'Encounter: Goblins', JSON.stringify(ok));
 await b.close();
 const all = results.every(Boolean); console.log(all ? 'ALL PASS ' : 'FAILURES ', results.filter(Boolean).length + '/' + results.length); process.exit(all ? 0 : 1);

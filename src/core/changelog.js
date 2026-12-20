@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.76.2', date: '2026-12-20', title: 'vdm: foldable callouts',
+    changes: [
+      ['fixed', 'vdm: a callout written as [!danger]- Title (the foldable kind) showed a stray "-" in front of its title, in Notes and in the Wiki. It no longer does.'],
+    ],
+  },
+  {
     version: '2.76.1', date: '2026-12-19', title: 'vdm: arrow keys, shared background pictures',
     changes: [
       ['improved', 'vdm: the left and right arrow keys now move between the bottom tabs, instead of A and D (they still do nothing while you are typing, and the arrows keep moving the cursor in a text box).'],

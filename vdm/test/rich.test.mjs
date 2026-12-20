@@ -12,7 +12,7 @@ test('what it accepts goes back exactly as it was', () => {
     same(t);
 });
 test('what it cannot put back exactly is left to the plain editor', () => {
-  for (const t of ['```js\ncode\n```', '| a | b |\n| - | - |\n| 1 | 2 |', '---', '<div>html</div>', 'Title\n===', '    indented code', '- a\n  continuation', '> a\nlazy', 'a\n> b', '> > nested', 'tab\there', '[^1]: note', '[ref]: http://x', '$$x$$', 'two spaces at the end  ']) assert.equal(parseRich(t), null, JSON.stringify(t));
+  for (const t of ['```js\ncode\n```', '| a | b |\n| - | - |\n| 1 | 2 |', '---', '<div>html</div>', 'Title\n===', '    indented code', '- a\n  continuation', '> a\nlazy', 'a\n> b', '> > [!note] callout in a quote', '>> no space', 'tab\there', '[ref]: http://x', '$$x$$', 'two spaces at the end  ']) assert.equal(parseRich(t), null, JSON.stringify(t));
 });
 test('the symbols are taken apart', () => {
   const m = parseRich('> [!quote] Read aloud\n> hey son');
@@ -41,4 +41,11 @@ test('random blocks of supported lines survive', () => {
     const m = parseRich(text); if (!m) continue;
     assert.equal(serializeRich(m), text.replace(/^> $/gm, '>'), JSON.stringify(text));
   }
+});
+
+test('a quote inside a quote, and footnotes, are accepted and go back exactly', () => {
+  for (const t of ['> a\n> > inner\n> back', '> > only inner', '> [!note] Title\n> body\n> > deeper\n> > > deepest', '> a\n> >\n> b', '> > - item\n> > - item two', '[^1]: the note text', '[^note]:', '[^1]: one\n[^2]: two']) same(t);
+  const m = parseRich('> a\n> > inner'); assert.equal(m.lines[0].qd, undefined); assert.equal(m.lines[1].qd, 1);
+  const f = parseRich('[^2]: words **bold**'); assert.equal(f.lines[0].k, 'fn'); assert.equal(f.lines[0].label, '2'); assert.equal(f.lines[0].md, 'words **bold**');
+  assert.equal(parseRich('Text with a ref[^1] in it.').lines[0].md, 'Text with a ref[^1] in it.');
 });

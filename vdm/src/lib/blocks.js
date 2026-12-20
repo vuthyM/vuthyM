@@ -2,6 +2,9 @@
    The text stays Markdown all the way through, so the file is always an ordinary note Obsidian can open.
    Everything here is plain functions on arrays, so it can be tested without a browser. */
 
+import { blankTable } from './tablemd.js';
+import { blankCode } from './codemd.js';
+
 let n = 0;
 export const uid = () => 'b' + (++n).toString(36) + Math.random().toString(36).slice(2, 5);
 const mk = text => ({ id: uid(), text });
@@ -147,6 +150,8 @@ export const SLASH = [
   { id: 'must', label: 'Must happen', hint: 'A callout for what has to happen', keys: 'must happen callout', kind: 'turn', prefix: '> [!warning] MUST HAPPEN\n> - [ ] ' },
   { id: 'read', label: 'Read aloud', hint: 'Boxed text to read to the table', keys: 'read aloud boxed text', kind: 'turn', prefix: '> [!quote] Read aloud\n> ' },
   { id: 'divider', label: 'Divider', hint: '', keys: 'divider line rule hr', kind: 'insert', text: '---' },
+  { id: 'table', label: 'Table', hint: 'Rows and columns', keys: 'table grid rows columns', kind: 'insert', text: blankTable(3, 2), focus: true },
+  { id: 'code', label: 'Code box', hint: 'Fixed-width text', keys: 'code block fence monospace', kind: 'insert', text: blankCode(), focus: true },
 ];
 /* these file the new line under a heading of the note (its sections) and take you there */
 export const fileItems = sections => (sections || []).map(s => ({ id: 'sec-' + norm(s).replace(/ /g, '-'), label: s === 'NPCs' ? 'NPC' : s === 'Plot points' ? 'Plot point' : SESSION_SECTIONS.includes(s) ? s.replace(/s$/, '') : s, hint: 'Goes under “' + s + '”', keys: (s + ' ' + (ALIASES[norm(s)] || []).join(' ')).toLowerCase(), kind: 'file', section: s }));

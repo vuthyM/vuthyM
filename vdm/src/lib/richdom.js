@@ -12,12 +12,15 @@ export function inlineToHtml(md, byName) {
     const ok = byName ? !!byName(name) : true;
     return '<a class="wl' + (ok ? '' : ' miss') + '" data-wl="' + esc(name) + '" data-md="' + esc(m) + '">' + esc(a || t) + '</a>';
   });
-  const [, lead, core, tail] = /^(\s*)([\s\S]*?)(\s*)$/.exec(src);       // spaces at the ends are kept (they are the gap before the next word you type)
+  const withNotes = src.replace(/\[\^([^\]\s]+)\]/g, (m, id) => '<sup class="fnref" data-md="' + esc(m) + '">' + esc(id) + '</sup>');   // a footnote mark is a small raised number, one unit like a link
+  const [, lead, core, tail] = /^(\s*)([\s\S]*?)(\s*)$/.exec(withNotes);       // spaces at the ends are kept (they are the gap before the next word you type)
   const html = marked.parseInline(core, { gfm: true, breaks: false, async: false });
-  return lead + DOMPurify.sanitize(html, CFG).replace(/<a href=/g, '<a target="_blank" rel="noopener noreferrer" href=') + tail;
+  let out = DOMPurify.sanitize(html, CFG).replace(/<a href=/g, '<a target="_blank" rel="noopener noreferrer" href=');
+  if (/<\/sup>$|<\/a>$/.test(out.trimEnd()) && !tail) out += '\u200b';      // a mark or link at the very end of a line: an invisible stop after it so you can keep typing there
+  return lead + out + tail;
 }
 /* after the HTML is in the page: the chips cannot be typed into */
-export const lock = root => root.querySelectorAll('a.wl').forEach(a => a.setAttribute('contenteditable', 'false'));
+export const lock = root => root.querySelectorAll('a.wl, sup.fnref').forEach(a => a.setAttribute('contenteditable', 'false'));
 
 const escText = s => s
   .replace(/\\/g, '\\\\').replace(/\*/g, '\\*').replace(/`/g, '\\`').replace(/\[/g, '\\[').replace(/\]/g, '\\]')
@@ -39,6 +42,7 @@ export function domToInline(root) {
       if (k.nodeType !== 1) continue;
       const t = k.tagName;
       if (t === 'BR') continue;
+      if (t === 'SUP' && k.classList.contains('fnref')) { out += k.getAttribute('data-md') || '[^' + k.textContent + ']'; continue; }
       if (t === 'A' && k.classList.contains('wl')) { out += k.getAttribute('data-md') || '[[' + k.textContent + ']]'; continue; }
       const inner = walk(k);
       if (!inner && t !== 'IMG') continue;

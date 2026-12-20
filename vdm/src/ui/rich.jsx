@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { parseRich, serializeRich, lineText, line, nextMarker, indentMore, indentLess } from '../lib/rich.js';
+import { parseRich, serializeRich, lineText, quoted, line, nextMarker, indentMore, indentLess } from '../lib/rich.js';
 import { inlineToHtml, lock, domToInline, caretIn, placeEnd, placeStart, placeChars, charsBefore, splitAtCaret, atStart, atEnd, onEdge, inlineShortcut } from '../lib/richdom.js';
 
 /* One block of a note, edited as a page: you see the words and the formatting, never the symbols (no "> [!quote]", no "- ", no "**").
@@ -98,6 +98,7 @@ export function Rich({ text, blockId, focusReq, onFocusDone, onText, onApply, on
     let mm;
     if (l.k === 'li' && l.task == null && /^\[ ?\] $/.test(t)) { l.task = ' '; l.md = ''; fresh(l); struct({ id: l.id, at: 'start' }); return true; }
     if (l.k !== 'p') return false;
+    if (m.quote && /^> $/.test(t) && (l.qd || 0) < 3) { l.qd = (l.qd || 0) + 1; l.md = ''; fresh(l); struct({ id: l.id, at: 'start' }); return true; }          // "> " at the start of a line inside a quote: one level deeper
     if ((mm = /^(#{1,6}) $/.exec(t)) && m.lines.length === 1 && !m.quote) { Object.assign(l, { k: 'h', lvl: mm[1].length, md: '' }); fresh(l); struct({ id: l.id, at: 'start' }); return true; }
     if (/^[-*+] $/.test(t)) { Object.assign(l, { k: 'li', mk: '-', ind: '', task: null, md: '' }); fresh(l); struct({ id: l.id, at: 'start' }); return true; }
     if ((mm = /^(\d+)([.)]) $/.exec(t))) { Object.assign(l, { k: 'li', mk: mm[1] + mm[2], ind: '', task: null, md: '' }); fresh(l); struct({ id: l.id, at: 'start' }); return true; }
@@ -117,7 +118,7 @@ export function Rich({ text, blockId, focusReq, onFocusDone, onText, onApply, on
 
   /* ---- Enter, Backspace, arrows ---- */
   const insertAfter = (l, nl) => { const i = m.lines.indexOf(l); m.lines.splice(i + 1, 0, nl); };
-  const toParagraph = l => { Object.assign(l, { k: 'p', lvl: undefined, mk: undefined, ind: undefined, task: undefined }); l.synth = false; };
+  const toParagraph = l => { Object.assign(l, { k: 'p', lvl: undefined, mk: undefined, ind: undefined, task: undefined, label: undefined }); l.synth = false; };
   const enter = (rt, shift) => {
     if (rt.hasAttribute('data-title')) {
       let first = m.lines[0]; if (!first) { first = line('p', ''); fresh(first); m.lines.push(first); }
@@ -130,29 +131,32 @@ export function Rich({ text, blockId, focusReq, onFocusDone, onText, onApply, on
         const keep = m.lines.filter(x => x !== l); onOp({ t: 'leave', id: blockId, keep: keep.length ? serializeRich({ quote: null, lines: keep }) : '' }); return;
       }
       l.md = before; fresh(l);
-      const nl = line('li', after, { ind: l.ind, mk: nextMarker(l.mk), task: l.task != null ? ' ' : null }); fresh(nl); insertAfter(l, nl);
+      const nl = line('li', after, { ind: l.ind, mk: nextMarker(l.mk), task: l.task != null ? ' ' : null, qd: l.qd }); fresh(nl); insertAfter(l, nl);
       struct({ id: nl.id, at: 'start' }); return;
     }
-    if (l.k === 'h') {
+    if (l.k === 'h' || l.k === 'fn') {
       l.md = before; const keep = serializeRich({ quote: null, lines: [l] });
       onOp({ t: 'split', id: blockId, before: keep, after: serializeRich({ quote: null, lines: [line('p', after)] }) }); return;
     }
     if (q) {
+      if (!whole && !shift && l.qd) { l.qd--; struct({ id: l.id, at: 'start' }); return; }                   // an empty line inside a nested quote: back out one level
       if (!whole && !shift) {
         const keep = m.lines.slice(0, idx), rest = m.lines.slice(idx + 1);
         onOp({ t: 'leave', id: blockId, keep: keep.length || q.mark ? serializeRich({ quote: q, lines: keep.length ? keep : [line('p', '', { synth: true })] }) : '', rest: rest.length ? serializeRich({ quote: null, lines: rest }) : '' }); return;
       }
-      l.md = before; fresh(l); const nl = line('p', after); fresh(nl); insertAfter(l, nl); struct({ id: nl.id, at: 'start' }); return;
+      l.md = before; fresh(l); const nl = line('p', after, { qd: l.qd }); fresh(nl); insertAfter(l, nl); struct({ id: nl.id, at: 'start' }); return;
     }
     if (shift) { l.md = before; fresh(l); const nl = line('p', after); fresh(nl); insertAfter(l, nl); struct({ id: nl.id, at: 'start' }); return; }
+    if (l.k === 'p' && !shift && m.lines.length === 1 && /^```[\w+#.-]{0,20}$/.test(rt.textContent.replace(/\u00a0/g, ' ').trim())) { onOp({ t: 'code', id: blockId, info: rt.textContent.trim().slice(3) }); return; }      // typing ``` and Enter opens a code box
     const head = [...m.lines.slice(0, idx), { ...l, md: before }], tail = [line('p', after), ...m.lines.slice(idx + 1)];
     onOp({ t: 'split', id: blockId, before: serializeRich({ quote: null, lines: head }), after: serializeRich({ quote: null, lines: tail }) });
   };
   const backspace = rt => {
     if (rt.hasAttribute('data-title')) return;
     const l = lineOf(rt), idx = m.lines.indexOf(l);
+    if (l.qd && l.k === 'p') { l.qd--; struct({ id: l.id, at: 'keep' }); return; }
     if (l.k === 'li' && l.ind) { indentLess(l); struct({ id: l.id, at: 'keep' }); return; }
-    if (l.k === 'li' || l.k === 'h') { toParagraph(l); struct({ id: l.id, at: 'keep' }); return; }
+    if (l.k === 'li' || l.k === 'h' || l.k === 'fn') { toParagraph(l); struct({ id: l.id, at: 'keep' }); return; }
     if (idx > 0) {
       const prev = m.lines[idx - 1], n = plainChars(root.current.querySelector('.rt[data-lid="' + prev.id + '"]'));
       prev.md += l.md; fresh(prev); m.lines.splice(idx, 1); struct({ id: prev.id, chars: n }); return;
@@ -178,7 +182,7 @@ export function Rich({ text, blockId, focusReq, onFocusDone, onText, onApply, on
     if (key === 'Enter' && !mod) { e.preventDefault(); enter(rt, e.shiftKey); return; }
     if (key === 'Backspace' && collapsed && atStart(rt)) { e.preventDefault(); backspace(rt); return; }
     if (key === 'Delete' && collapsed && atEnd(rt)) { e.preventDefault(); del(rt); return; }
-    if (key === 'Tab' && !mod && !rt.hasAttribute('data-title')) { const l = lineOf(rt); if (l.k === 'li') { e.preventDefault(); if (e.shiftKey) indentLess(l); else indentMore(l); struct({ id: l.id, at: 'keep' }); } return; }
+    if (key === 'Tab' && !mod && !rt.hasAttribute('data-title')) { const l = lineOf(rt); if (l.k === 'li') { e.preventDefault(); if (e.shiftKey) indentLess(l); else indentMore(l); struct({ id: l.id, at: 'keep' }); } else if (m.quote && l.k === 'p') { e.preventDefault(); l.qd = Math.max(0, Math.min(3, (l.qd || 0) + (e.shiftKey ? -1 : 1))); struct({ id: l.id, at: 'keep' }); } return; }
     if (e.shiftKey || mod || e.altKey) return;
     if (key === 'ArrowUp' && onEdge(rt, 'top')) { e.preventDefault(); if (idx > 0) placeChars([all[idx - 1]], charsBefore(rt, sel.startContainer, sel.startOffset)); else onOp({ t: 'move', id: blockId, d: -1, caret: 'end' }); return; }
     if (key === 'ArrowDown' && onEdge(rt, 'bottom')) { e.preventDefault(); if (idx < all.length - 1) placeChars([all[idx + 1]], charsBefore(rt, sel.startContainer, sel.startOffset)); else onOp({ t: 'move', id: blockId, d: 1, caret: 'start' }); return; }
@@ -194,7 +198,7 @@ export function Rich({ text, blockId, focusReq, onFocusDone, onText, onApply, on
     const q = m.quote, wrap = pre(q);
     if (rt.hasAttribute('data-title')) { document.execCommand('insertText', false, parts.join(' ')); return; }
     const l = lineOf(rt), idx = m.lines.indexOf(l), { before, after } = splitAtCaret(rt);
-    const rows = [...m.lines.slice(0, idx).map(lineText), lineText({ ...l, md: before + parts[0] }), ...parts.slice(1, -1), parts[parts.length - 1] + after, ...m.lines.slice(idx + 1).map(lineText)];
+    const rows = [...m.lines.slice(0, idx).map(quoted), quoted({ ...l, md: before + parts[0] }), ...parts.slice(1, -1), parts[parts.length - 1] + after, ...m.lines.slice(idx + 1).map(quoted)];
     const head = q ? ['> ' + (q.mark ? q.mark + (q.title ? ' ' + q.title : '') : '')].filter(x => x.trim() !== '>') : [];
     onOp({ t: 'paste', id: blockId, text: head.concat(rows.map(wrap)).join('\n') });
   };
@@ -207,7 +211,8 @@ export function Rich({ text, blockId, focusReq, onFocusDone, onText, onApply, on
 
   const q = m.quote, type = q && q.mark ? q.mark.replace(/^\[!|\][+-]?$/g, '').toLowerCase() : '';
   const rows = m.lines.map(l => (
-    <div key={l.id} class={'rl k-' + l.k + (l.k === 'h' ? ' h' + l.lvl : '') + (l.task && l.task !== ' ' ? ' done' : '')} style={{ '--ind': (l.ind || '').length }}>
+    <div key={l.id} class={'rl k-' + l.k + (l.k === 'h' ? ' h' + l.lvl : '') + (l.task && l.task !== ' ' ? ' done' : '') + (l.qd ? ' qn' : '')} style={{ '--ind': (l.ind || '').length, '--qd': l.qd || 0 }}>
+      {l.k === 'fn' && <span class="rm fnm" contentEditable={false} onMouseDown={e => e.preventDefault()}>{l.label}</span>}
       {l.k === 'li' && <span class={'rm' + (l.task != null ? ' tk' : '')} data-lid={l.id} contentEditable={false} onMouseDown={e => e.preventDefault()}>{l.task != null ? '' : markerOf(l)}</span>}
       <div key={l.id + ':' + l.rev} class="rt" data-lid={l.id} contentEditable spellcheck dangerouslySetInnerHTML={{ __html: l.html }} />
     </div>

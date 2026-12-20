@@ -5,6 +5,12 @@ import { TYPE_LABEL } from '../lib/store.js';
 import { memo } from './memo.js';
 import { Rich } from './rich.jsx';
 import { parseRich } from '../lib/rich.js';
+import { parseTable } from '../lib/tablemd.js';
+import { parseCode, blankCode } from '../lib/codemd.js';
+import { TableEdit } from './table.jsx';
+import { CodeEdit } from './code.jsx';
+
+const kindOf = t => (parseRich(t) ? 'rich' : parseTable(t) ? 'table' : parseCode(t) ? 'code' : 'raw');
 
 /* The editor. A note is a stack of blocks; click one and it turns into plain Markdown you can type in, click away and it is a clean page.
    "/" makes a block or files a line under one of the session headings; "@" links a note (and lists it under its heading);
@@ -32,7 +38,9 @@ function Menu({ menu, onPick, onHover }) {
 const Block = memo(function Block({ ro, b, index, active, focusReq, onFocusDone, onActivate, onText, onKey, onToggle, onOpenLink, byName, dragging, onDragStart, onDragOver, onDrop, flash, only, rich }) {
   const ta = useRef();
   const way = useRef('raw'), was = useRef(false);
-  if (active && !was.current) way.current = parseRich(b.text) ? 'rich' : 'raw';       // what it can show as a page it shows as a page; code, tables and the like stay as plain text
+  if (active && !was.current) way.current = kindOf(b.text);       // what it can show as a page it shows as a page, a table as a grid, code as a code box; the rest stays plain text
+  if (active && focusReq && focusReq.id === b.id && focusReq.rekind) way.current = kindOf(b.text);       // the block was just turned into something else (a new table, a code box)
+  if (active && (way.current === 'table' || way.current === 'code') && way.current !== kindOf(b.text)) way.current = kindOf(b.text);
   was.current = active;
   useLayoutEffect(() => {
     const t = ta.current; if (!t) return;
@@ -53,6 +61,10 @@ const Block = memo(function Block({ ro, b, index, active, focusReq, onFocusDone,
       {!ro && <span class="grip" draggable="true" title="Drag to move" aria-label="Drag to move this block" onDragStart={e => onDragStart(e, index)}>⋮⋮</span>}
       {active && way.current === 'rich'
         ? <Rich text={b.text} blockId={b.id} focusReq={focusReq} onFocusDone={onFocusDone} byName={byName} {...rich} />
+        : active && way.current === 'table'
+        ? <TableEdit text={b.text} blockId={b.id} focusReq={focusReq} onFocusDone={onFocusDone} byName={byName} {...rich} />
+        : active && way.current === 'code'
+        ? <CodeEdit text={b.text} blockId={b.id} focusReq={focusReq} onFocusDone={onFocusDone} {...rich} />
         : active
         ? <textarea ref={ta} class="blk-ta" rows={1} value={b.text} spellcheck aria-label="Edit this block" onInput={e => onText(b.id, e)} onKeyDown={e => onKey(e, b, index)} />
         : (b.text.trim()
@@ -61,6 +73,8 @@ const Block = memo(function Block({ ro, b, index, active, focusReq, onFocusDone,
                 const wl = e.target.closest && e.target.closest('.wl'); if (wl) { e.preventDefault(); onOpenLink(wl.dataset.wl); return; }
                 const cb = e.target.closest && e.target.closest('input[type=checkbox]'); if (cb) { if (ro) e.preventDefault(); else onToggle(b.id, +cb.dataset.ti); return; }
                 if (e.target.closest && e.target.closest('a[href]')) return;
+                const tc = e.target.closest && e.target.closest('td, th');
+                if (tc && !ro) { const tr = tc.parentElement, sec = tr.parentElement; onActivate(b.id, { cell: [sec.tagName === 'THEAD' ? -1 : [...sec.children].indexOf(tr), [...tr.children].indexOf(tc)] }); return; }
                 if (!ro) { const at = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null; let chars; if (at && e.currentTarget.contains(at.startContainer)) { const r = document.createRange(); r.setStart(e.currentTarget, 0); r.setEnd(at.startContainer, at.startOffset); chars = r.toString().replace(/\s/g, '').length; } onActivate(b.id, chars == null ? 'end' : { chars }); }
               }} />
           : <div class="blk-view empty" tabIndex={ro ? -1 : 0} onClick={() => !ro && onActivate(b.id, 'end')} onFocus={() => !ro && onActivate(b.id, 'end')}>{only && !ro ? 'Start writing, or press / to add something' : ''}</div>)}
@@ -143,7 +157,7 @@ export function Editor({ note, store, toast, onOpen }) {
   const placeMenu = id => { const e = root.current && root.current.querySelector('[data-bid="' + id + '"]'); return e ? e.offsetTop + e.offsetHeight + 4 : 0; };
   const openMenu = (kind, id, from, query) => {
     let items = [];
-    if (kind === 'slash') items = filterSlash(query, sections).slice(0, 9).map(i => ({ key: i.id, label: i.label, hint: i.hint, ico: i.kind === 'file' ? '↳' : i.kind === 'turn' ? '¶' : '—', slash: i }));
+    if (kind === 'slash') items = filterSlash(query, sections).slice(0, 12).map(i => ({ key: i.id, label: i.label, hint: i.hint, ico: i.id === 'table' ? '▦' : i.id === 'code' ? '‹›' : i.kind === 'file' ? '↳' : i.kind === 'turn' ? '¶' : '—', slash: i }));
     else {
       const q = query.trim().toLowerCase();
       const all = store.all().filter(n => n.type !== 'home');
@@ -183,6 +197,11 @@ export function Editor({ note, store, toast, onOpen }) {
       apply(next, { focus: { id: b.id, caret: s.prefix.length + clean.length } });
     } else if (s.kind === 'insert') {
       const next = live.current.slice(); const div = { id: uid(), text: s.text }, fresh = { id: uid(), text: '' };
+      if (s.focus) {          // a table or a code box: you go straight into it
+        if (rest.trim()) next.splice(i, 1, { ...b, text: rest }, div); else next.splice(i, 1, div);
+        if (!next[next.indexOf(div) + 1]) next.push(fresh);
+        apply(next, { focus: { id: div.id, caret: 'start', rekind: true } }); return;
+      }
       if (rest.trim()) next.splice(i, 1, { ...b, text: rest }, div, fresh); else next.splice(i, 1, div, fresh);
       apply(next, { focus: { id: fresh.id, caret: 'end' } });
     } else if (s.kind === 'file') {
@@ -309,6 +328,9 @@ export function Editor({ note, store, toast, onOpen }) {
     if (op.t === 'escape') return setActive(null);
     if (!b) return;
     if (op.t === 'move') return move(i, op.d, op.caret);
+    if (op.t === 'set') return apply(list.map(x => (x.id === b.id ? { ...x, text: op.text } : x)), { focus: { id: b.id, caret: 'start', rekind: true } });
+    if (op.t === 'code') return apply(list.map(x => (x.id === b.id ? { ...x, text: blankCode(op.info || '') } : x)), { focus: { id: b.id, caret: 'start', rekind: true } });
+    if (op.t === 'after') { const fresh = { id: uid(), text: '' }; list.splice(i + 1, 0, fresh); return apply(list, { focus: { id: fresh.id, caret: 'start' } }); }
     if (op.t === 'split') { const fresh = { id: uid(), text: op.after }; list.splice(i, 1, { ...b, text: op.before }, fresh); return apply(list, { focus: { id: fresh.id, caret: 'start' } }); }
     if (op.t === 'leave') {
       if (op.keep) { const fresh = { id: uid(), text: op.rest || '' }; list.splice(i, 1, { ...b, text: op.keep }, fresh); return apply(list, { focus: { id: fresh.id, caret: 'start' } }); }
@@ -319,7 +341,7 @@ export function Editor({ note, store, toast, onOpen }) {
       if (i === 0) return;
       const prev = live.current[i - 1];
       if (op.empty) { list.splice(i, 1); return apply(list, { focus: { id: prev.id, caret: 'end' } }); }
-      const plain = t => !headingOf(t) && !/^\s*(```|~~~)/.test(t) && parseRich(t);
+      const plain = t => !headingOf(t) && !/^\s*(```|~~~)/.test(t) && parseRich(t) && !/^\[\^[^\]\s]+\]:/.test(t);
       if (op.simple && prev.text && plain(prev.text)) { const join = prev.text + ' ' + b.text; list.splice(i - 1, 2, { ...prev, text: join }); return apply(list, { focus: { id: prev.id, back: op.chars } }); }
       return move(i, -1, 'end');
     }

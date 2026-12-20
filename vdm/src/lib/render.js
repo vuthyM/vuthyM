@@ -11,6 +11,8 @@ export function renderBlock(text, byName) {
     const ok = byName ? !!byName(name) : true;
     return '<a class="wl' + (ok ? '' : ' miss') + '" data-wl="' + esc(name) + '">' + esc(a || t) + '</a>';
   });
+  // footnotes: a mark [^1] is a small raised number, and a line "[^1]: words" is the note itself (shown small, with its number in front)
+  src = src.replace(/^\[\^([^\]\s]+)\]:[ \t]?(.*)$/gm, (m, id, t) => '<sup class="fnref">' + esc(id) + '</sup> ' + t).replace(/\[\^([^\]\s]+)\]/g, (m, id) => '<sup class="fnref">' + esc(id) + '</sup>');
   let html = marked.parse(src, { gfm: true, breaks: true, async: false });
   let k = 0;
   html = html.replace(/<input ([^>]*?)type="checkbox"([^>]*)>/g, (m, a, b) => '<input ' + a.replace(/disabled(="")?/, '') + 'type="checkbox" data-ti="' + (k++) + '"' + b.replace(/disabled(="")?/, '') + '>');

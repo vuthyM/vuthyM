@@ -96,13 +96,16 @@ for (let i = 0; i < 7; i++) await pg.keyboard.press('ArrowLeft'); await pg.keybo
 check('one Backspace removes the whole link', !(await file()).includes('[['), JSON.stringify(await file()));
 await pg.keyboard.press('Escape');
 
-// ---- what the editor cannot show as a page stays plain text ----
-await showing('```\ncode here\n```\n\n| a | b |\n| - | - |\n| 1 | 2 |');
-await pg.click('.blk-view pre'); await pg.waitForSelector('.blk-ta');
-check('a code block is edited as plain text (nothing is lost)', (await pg.inputValue('.blk-ta')).startsWith('```'));
-await pg.keyboard.press('Escape'); await pg.click('.blk-view table'); await pg.waitForSelector('.blk-ta');
-check('so is a table', (await pg.inputValue('.blk-ta')).includes('| a | b |'));
+// ---- code and tables have their own editors; what is left (raw HTML and the like) stays plain text ----
+await showing('```\ncode here\n```\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n<div class="x">raw html</div>');
+await pg.click('.blk-view pre'); await pg.waitForSelector('.code-edit');
+check('a code block is edited in a code box (nothing is lost)', (await pg.inputValue('.code-ta')) === 'code here');
+await pg.keyboard.press('Escape'); await pg.click('.blk-view table'); await pg.waitForSelector('.tbl-edit');
+check('a table is edited as a grid', (await pg.locator('.tbl-edit .tc').count()) === 4);
+await pg.keyboard.press('Escape'); await pg.click('.blk-view >> text=raw html'); await pg.waitForSelector('.blk-ta');
+check('raw HTML is still edited as plain text', (await pg.inputValue('.blk-ta')).includes('<div class="x">'));
 await pg.keyboard.press('Escape');
+check('opening a code box and a table and leaving them changes nothing in the file', (await file()).includes('```\ncode here\n```') && (await file()).includes('| a | b |\n| - | - |'), JSON.stringify(await file()));
 
 // ---- an untouched block is saved exactly as it was ----
 const original = '# Title\n\n- **Secret:** the key is under the mat\n  - [ ] nested [[Old Tam]]\n\n> [!warning] MUST HAPPEN\n> - [ ] the bell rings\n\nTrailing paragraph with a [link](https://example.com).';

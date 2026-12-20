@@ -21,10 +21,10 @@ export function Dock({ modes, mode, go }) {
       if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
       if (typing(e.target) || document.querySelector('.modal-bg, .ps, .qf')) return;
       const { mode: m, go: g, modes: ms } = last.current;
-      const i = ms.findIndex(x => x[0] === m), j = Math.max(0, Math.min(ms.length - 1, i + (key === 'ArrowLeft' ? -1 : 1)));
+      const i = ms.findIndex(x => x[0] === m), step = key === 'ArrowLeft' ? -1 : 1, j = (i + step + ms.length) % ms.length;   // past either end it wraps round to the other
       e.preventDefault(); wake();
       if (j === i) { setBump(key === 'ArrowLeft' ? 'l' : 'r'); setTimeout(() => setBump(''), 260); return; }
-      g(ms[j][0]);
+      g(ms[j][0], undefined, step);
     };
     window.addEventListener('keydown', k);
     return () => { window.removeEventListener('keydown', k); clearTimeout(t.current); };

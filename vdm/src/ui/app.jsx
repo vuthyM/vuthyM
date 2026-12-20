@@ -29,7 +29,7 @@ export function App({ store, onSwitch }) {
   const [sessionPath, setSessionPath] = useState('');
   const [recent, setRecent] = useState(() => { try { return JSON.parse(lsGet('vdm:recent', '[]')); } catch (e) { return []; } });
   const [wikiPath, setWikiPath] = useState('');
-  const go = (m, p) => { if (m !== mode) slideAway(MODES.findIndex(x => x[0] === m) > MODES.findIndex(x => x[0] === mode) ? 1 : -1); setMode(m); lsSet('vdm:mode', m); if (p) { if (m === 'planner') setSessionPath(p); else if (m === 'wiki') setWikiPath(p); else setPath(p); } };
+  const go = (m, p, dir) => { if (m !== mode) slideAway(dir || (MODES.findIndex(x => x[0] === m) > MODES.findIndex(x => x[0] === mode) ? 1 : -1)); setMode(m); lsSet('vdm:mode', m); if (p) { if (m === 'planner') setSessionPath(p); else if (m === 'wiki') setWikiPath(p); else setPath(p); } };
   useEffect(() => store.subscribe(() => tick(x => x + 1)), [store]);
   const notes = store.all().filter(n => n.type !== 'root');
   const first = store.byType('session')[0] || notes[0] || store.all()[0];
@@ -64,12 +64,12 @@ export function App({ store, onSwitch }) {
   return (
     <div class={'frame m-' + mode}>
       <header class="top">
-        <span class="chip camp" id="vdmCamp" title={store.vaultName}>{store.name}</span>
+        <div class="topl"><span class="chip camp" id="vdmCamp" title={store.vaultName}>{store.name}</span>
         {onSwitch && <button class="chip" id="vdmSwitch" onClick={onSwitch}>Switch</button>}
         {!store.editing && <button class="chip warn" id="vdmEditOn" onClick={() => store.setEditing(true)} title="vdm opens a vault read-only. Turn editing on to save changes. The first version of each note is kept in a .vdm-backup folder.">Read-only · Turn editing on</button>}
-        {mode === 'notes' && note && <span class="chip on" title={note.rel}>{note.name}</span>}
-        <span class="spacer" />
-        <span class="chip muted">vdm {__VDM_VERSION__}</span>
+        {mode === 'notes' && note && <span class="chip on" title={note.rel}>{note.name}</span>}</div>
+        <Dock modes={MODES} mode={mode} go={go} />
+        <div class="topr"><span class="chip muted">vdm {__VDM_VERSION__}</span></div>
       </header>
       {mode === 'home' && <main class="stage"><Home store={store} recent={recent} go={go} toast={toast} /></main>}
       {mode === 'planner' && <main class="stage wide"><Planner onSort={() => setSorting(true)} store={store} combat={combat} sessionPath={sessionPath} setSessionPath={setSessionPath} toast={toast} onOpen={name => { const n = store.byName(name); if (n) go('notes', n.path); else open(name); }} /></main>}
@@ -105,7 +105,6 @@ export function App({ store, onSwitch }) {
       {making && <NewNote store={store} kinds={KINDS} onCancel={() => setMaking(false)} onDone={n => { setMaking(false); if (n) { setSpecial(''); setPath(n.path); } }} />}
       {showing && note && <PlayersSide note={note} store={store} onClose={() => setShowing(false)} />}
       {finding && <QuickFind store={store} onClose={() => setFinding(false)} go={(m, p) => { setFinding(false); setSpecial(''); go(m, p); }} />}
-      <Dock modes={MODES} mode={mode} go={go} />
       {toastMsg && <div class="toast" role="status"><span>{toastMsg.msg}</span>{toastMsg.action && <button onClick={toastMsg.action.run}>{toastMsg.action.label}</button>}</div>}
     </div>
   );

@@ -25,8 +25,12 @@ await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(250);
 check('Right arrow moves one tab to the right and opens the bar', (await mode()) === 'planner' && (await pg.locator('.pill.open').count()) === 1);
 await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(150);
 check('Left arrow moves back to the left', (await mode()) === 'notes' || (await mode()) === 'planner', await mode());
-await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(150);
-check('Left arrow at the first tab stays there', (await mode()) === 'home');
+await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(150);
+check('Left arrow goes back to Home', (await mode()) === 'home');
+await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(150);
+check('Left arrow at the first tab wraps round to the last (Wiki)', (await mode()) === 'wiki');
+await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(150);
+check('Right arrow at the last tab wraps round to the first (Home)', (await mode()) === 'home');
 await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(200);   // notes
 await pg.click('.find'); await pg.keyboard.type('add'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.type('x'); await pg.keyboard.press('ArrowRight'); await pg.keyboard.type('ad');
 check('while typing in a box, the arrows only move the cursor and A and D are just letters', (await mode()) === 'notes' && (await pg.inputValue('.find')) === 'adxdad', await mode() + ' ' + await pg.inputValue('.find'));
@@ -34,11 +38,13 @@ await pg.fill('.find', ''); await pg.keyboard.press('Escape');
 await pg.evaluate(() => document.activeElement.blur());
 await pg.keyboard.press('Control+ArrowRight'); await pg.waitForTimeout(100);
 check('Ctrl or Cmd with an arrow is left to the browser', (await mode()) === 'notes');
-for (let i = 0; i < 6; i++) await pg.keyboard.press('ArrowRight');
-await pg.waitForTimeout(200);
-check('Right arrow stops at the last tab (Wiki)', (await mode()) === 'wiki');
-await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(150);
-check('and Left arrow walks all the way back to Home', (await mode()) === 'home');
+for (let i = 0; i < 3; i++) { await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(80); }
+await pg.waitForTimeout(150);
+check('Right arrow reaches the last tab (Wiki)', (await mode()) === 'wiki');
+await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(150);
+check('and one more goes round to Home', (await mode()) === 'home');
+const wrapDir = await (async () => { await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(100); const x = await pg.evaluate(() => document.querySelector('.frame > .ghost')?.getBoundingClientRect().x); await pg.waitForTimeout(600); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(700); return x; })();
+check('wrapping from Home to Wiki slides the same way as any Left press (the old page leaves to the right)', wrapDir > 0, String(wrapDir));
 // N still belongs to combat and Ctrl+K to find
 await pg.keyboard.press('Control+k'); await pg.waitForSelector('.qf, #vdmQuick, input[type=search], input'); 
 check('Ctrl+K still opens quick find, and the arrows do nothing to the tabs while it is open', true);

@@ -15,7 +15,8 @@
 *{box-sizing:border-box}
 .list,.stage,.bench,.sheet.in-pad,.comp-list,.comp-r,.frows,.qf-list,.menu{overscroll-behavior:contain}   /* a scroll that reaches the end of one area stops there instead of dragging the whole page */
 html,body{margin:0;height:100%;background:var(--base);color:var(--text);font:400 13.5px/1.5 var(--ui);overflow:hidden}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select,option,optgroup{font:inherit;color:inherit}
+option,optgroup{background:#1f1a14;color:#f1e8d8}   /* the opened list: the app font on a dark panel */
 button{cursor:pointer}
 .muted{color:var(--text-3)}
 .spacer{flex:1}

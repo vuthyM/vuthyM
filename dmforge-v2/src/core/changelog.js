@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.78.2', date: '2026-12-20', title: 'vdm: drop-down fonts',
+    changes: [
+      ['fixed', 'vdm: drop-down boxes (for example Ancestry in the Generate panel) showed their text in the browser\'s plain font. They now use the same font as the rest of vdm, and so does the list when it opens.'],
+    ],
+  },
+  {
     version: '2.78.1', date: '2026-12-20', title: 'vdm: long note names in the top bar',
     changes: [
       ['fixed', 'vdm: a long note name in the top bar was chopped off by the page bar. Now it shortens with "…", and on windows too narrow to fit it the chip is hidden (the page title just below says the same thing).'],

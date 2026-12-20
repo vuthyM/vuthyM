@@ -15,6 +15,6 @@ The app is one HTML file (`node build.mjs` writes `dist/vdm.html`). The desktop 
     (`CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`) and turn on notarisation in `desktop/package.json`.
   - Windows: a code-signing certificate (an EV certificate avoids the SmartScreen warning at once). Add `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD`.
 - **Auto-update.** Not set up. The usual route is `electron-updater` with the signed releases on GitHub; it needs the signing above first.
-- **An icon.** The apps use the default icon until artwork is added to `desktop/build/icon.icns` and `icon.ico`.
+- **Icon.** Done: `desktop/build/icon.icns`, `icon.ico` and `icon.png` are drawn from `pwa/icon.svg` (electron-builder picks them up by name). If the artwork changes, redraw them from the SVG.
 - **Opening a folder in Electron** uses the Chromium folder picker. It is tested in a normal browser here; the first real run on a Mac and a PC
   should check that the folder is remembered after quitting and reopening.

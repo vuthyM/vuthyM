@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.76.3', date: '2026-12-20', title: 'vdm: new app icon',
+    changes: [
+      ['new', 'vdm: a new app icon, a gold "vdm" wordmark on deep indigo, for the home screen, the browser tab and the installed app.'],
+    ],
+  },
+  {
     version: '2.76.2', date: '2026-12-20', title: 'vdm: foldable callouts',
     changes: [
       ['fixed', 'vdm: a callout written as [!danger]- Title (the foldable kind) showed a stray "-" in front of its title, in Notes and in the Wiki. It no longer does.'],

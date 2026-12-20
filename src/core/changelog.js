@@ -7,6 +7,16 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.79.0', date: '2026-12-20', title: 'vdm: tables, code boxes, footnotes, nested quotes',
+    changes: [
+      ['new', 'vdm: a table now edits as a grid. Click a cell and type; Tab and Enter move along (and make a new row at the end), the arrows move between cells, and the buttons under the table add or remove rows and columns, line a column up left, centre or right, or delete the table. The note stays a normal Markdown table, and a table you only look at is never rewritten.'],
+      ['new', 'vdm: a code block edits as a code box, without the ``` lines. The language sits in a small field above it, Tab types two spaces, and code that itself contains ``` gets a longer fence automatically. Typing ``` and Enter in a paragraph opens one.'],
+      ['new', 'vdm: type / and choose Table or Code box to add one; you land straight inside it.'],
+      ['improved', 'vdm: footnotes. A mark like [^1] shows as a small raised number and a note line like "[^1]: words" shows as small text with its number, in the editor, the Wiki and the Players\' side. Editing around them no longer turns the brackets into plain text.'],
+      ['improved', 'vdm: a quote inside a quote edits as page lines, set in one step per level. Tab on a line inside a quote goes one level deeper, Shift+Tab back, and typing > at the start of a line does the same.'],
+    ],
+  },
+  {
     version: '2.78.2', date: '2026-12-20', title: 'vdm: drop-down fonts',
     changes: [
       ['fixed', 'vdm: drop-down boxes (for example Ancestry in the Generate panel) showed their text in the browser\'s plain font. They now use the same font as the rest of vdm, and so does the list when it opens.'],

@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.76.4', date: '2026-12-20', title: 'vdm: icon underline',
+    changes: [
+      ['fixed', 'vdm: the new app icon was missing the teal line under the wordmark. It is back.'],
+    ],
+  },
+  {
     version: '2.76.3', date: '2026-12-20', title: 'vdm: new app icon',
     changes: [
       ['new', 'vdm: a new app icon, a gold "vdm" wordmark on deep indigo, for the home screen, the browser tab and the installed app.'],

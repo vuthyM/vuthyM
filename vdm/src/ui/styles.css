@@ -537,3 +537,6 @@ html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,
 .top>.pill{position:absolute;left:50%;top:6px;translate:-50% 0;contain:layout style;transition:none}
 .pill.open{box-shadow:0 10px 28px rgba(0,0,0,.5)}
 .row{content-visibility:auto;contain-intrinsic-size:auto 34px}
+
+/* the open bar sits over the middle of the top row, so what is on the left stops short of it (the open note's name shrinks instead of hiding behind the bar) */
+@media (min-width:1000px){.topl{max-width:calc(50vw - 306px)}}

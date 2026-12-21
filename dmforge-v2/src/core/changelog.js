@@ -7,6 +7,13 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.80.2', date: '2026-12-21', title: 'vdm: the bar no longer hides the open note\'s name',
+    changes: [
+      ['fixed', 'vdm: the open bar covered the open note\'s name chip on wide windows. What sits on the left of the top row now stops short of the bar, and the note\'s name shrinks with an ellipsis instead.'],
+      ['fixed', 'vdm: while the bar opened or folded, its highlight could drift off the page you were on and then swing back. It now stays on its button while the bar opens and folds, and only glides (with no wobble) when you change page.'],
+    ],
+  },
+  {
     version: '2.80.1', date: '2026-12-21', title: 'vdm: faster and smoother',
     changes: [
       ['improved', 'vdm: moving between pages is lighter. Long notes and long note lists draw the first screenful at once and the rest a moment later, so the slide starts sooner, and a note you have drawn before comes back without being worked out again.'],

@@ -1,6 +1,7 @@
 /* Page-to-page slide, like swiping through photos: the page you are leaving is copied, and the copy slides off one side while the new page slides in from the other.
    Call slideAway(dir) just before the page changes (dir 1 = the new page is further right, so the old one leaves to the left). The copy is only a picture:
-   it cannot be clicked or focused and is thrown away when the slide ends. Reduced motion: nothing moves. */
+   it cannot be clicked or focused and is thrown away when the slide ends. Effects Off (or reduced motion, the first-time default): nothing moves. */
+import { fxOn } from './fx.js';
 const MS = 420;
 let timer = 0;
 
@@ -13,12 +14,12 @@ function end() {
 export function slideAway(dir) {
   try {
     end();
-    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!fxOn()) return;
     const frame = document.querySelector('.frame'); if (!frame) return;
     const ghost = document.createElement('div');
     ghost.className = frame.className + ' ghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
     for (const c of [...frame.children]) {
-      if (c.matches('.pill, .toast, .ghost, .modal-bg, .ps, .qf-bg')) continue;
+      if (c.matches('.pill, .toast, .ghost, .modal-bg, .ps, .qf-bg, .fx')) continue;
       const k = c.cloneNode(true);
       const a = [c, ...c.querySelectorAll('*')], b = [k, ...k.querySelectorAll('*')];
       for (let i = 0; i < a.length && i < b.length; i++) {

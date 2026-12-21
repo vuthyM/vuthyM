@@ -79,7 +79,7 @@ check('a picture you add is used as the background at once', await pg.evaluate((
 check('it is listed by its file name', (await pg.textContent('#vdmBackground')).includes('Red Dragon'));
 const baked = await pg.evaluate(async () => { const r = await (await fetch(getComputedStyle(document.documentElement).getPropertyValue('--bg-img').slice(5, -2))).blob(); return { type: r.type, size: r.size }; });
 check('what is kept is a small, already-softened image (not the original)', /webp|jpeg/.test(baked.type) && baked.size < 200000, JSON.stringify(baked));
-check('the layer behind the dots shows that picture', await pg.evaluate(() => /blob:/.test(getComputedStyle(document.querySelector('.frame'), '::before').backgroundImage)));
+check('the layer behind the dots shows that picture', await pg.evaluate(() => /blob:/.test(getComputedStyle(document.querySelector('.bgfx')).backgroundImage)));
 await pg.reload(); await pg.waitForSelector('#vdmPractice'); 
 check('and it is still there after a reload (kept in this browser)', await pg.evaluate(() => document.documentElement.classList.contains('bg-on')));
 await pg.click('#vdmPractice'); await pg.waitForSelector('.home'); await pg.click('#homeBackground'); await pg.waitForSelector('#vdmBackground');

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'preact/hooks';
 import { canInstall, onInstallChange, install } from '../lib/install.js';
 import { carrySummary } from '../lib/carry.js';
 import { BackgroundDialog } from './background.jsx';
+import { EffectsDialog, FX_NAMES, useFx } from './effects.jsx';
 import { secretsFrom } from '../../../dmforge-v2/src/core/secrets.js';
 import { parseEncounters } from '../../../dmforge-v2/src/core/encounters.js';
 
@@ -10,6 +11,8 @@ const nice = d => { const s = Math.round((Date.now() - d) / 60000); return s < 1
 export function Home({ store, recent, go, toast }) {
   const [more, setMore] = useState(false);
   const [bg, setBg] = useState(false);
+  const [fxOpen, setFxOpen] = useState(false);
+  const fx = useFx();
   const [canApp, setCanApp] = useState(canInstall());
   useEffect(() => onInstallChange(setCanApp), []);
   const sessions = store.byType('session');
@@ -33,7 +36,9 @@ export function Home({ store, recent, go, toast }) {
       {waiting.length > 0 && <div class="waiting"><button id="homeWaiting" aria-expanded={more} onClick={() => setMore(!more)}>{waiting.length} {waiting.length === 1 ? 'thing' : 'things'} waiting {more ? '▾' : '▸'}</button>{more && <ul>{waiting.map(w => <li key={w[0]}><button onClick={() => go(w[1], w[1] === 'planner' && next ? next.path : undefined)}>{w[0]}</button></li>)}</ul>}</div>}
       {canApp && <div class="waiting"><button id="homeInstall" onClick={async () => { const r = await install(); if (r === 'installed') toast('vdm is installed. Open it from your apps.'); }}>Install vdm as an app ▸</button></div>}
       <div class="waiting"><button id="homeBackground" onClick={() => setBg(true)}>Background picture ▸</button></div>
+      <div class="waiting"><button id="homeEffects" onClick={() => setFxOpen(true)}>Effects: {FX_NAMES[fx]} ▸</button></div>
       {bg && <BackgroundDialog onClose={() => setBg(false)} />}
+      {fxOpen && <EffectsDialog onClose={() => setFxOpen(false)} />}
       <h2>Recent</h2>
       <ul class="recent">
         {rec.length ? rec.map(r => <li key={r.path}><button onClick={() => go('notes', r.path)}>{r.n.name}</button><small>{nice(r.at)}</small></li>) : <li class="muted">Nothing yet. Open a note and it shows up here.</li>}

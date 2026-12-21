@@ -213,7 +213,7 @@ export function Rich({ text, blockId, focusReq, onFocusDone, onText, onApply, on
   const rows = m.lines.map(l => (
     <div key={l.id} class={'rl k-' + l.k + (l.k === 'h' ? ' h' + l.lvl : '') + (l.task && l.task !== ' ' ? ' done' : '') + (l.qd ? ' qn' : '')} style={{ '--ind': (l.ind || '').length, '--qd': l.qd || 0 }}>
       {l.k === 'fn' && <span class="rm fnm" contentEditable={false} onMouseDown={e => e.preventDefault()}>{l.label}</span>}
-      {l.k === 'li' && <span class={'rm' + (l.task != null ? ' tk' : '')} data-lid={l.id} contentEditable={false} onMouseDown={e => e.preventDefault()}>{l.task != null ? '' : markerOf(l)}</span>}
+      {l.k === 'li' && <span class={'rm' + (l.task != null ? ' tk' : '')} data-lid={l.id} contentEditable={false} onMouseDown={e => e.preventDefault()}>{l.task != null ? <svg class="tkc" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.6" /></svg> : markerOf(l)}</span>}
       <div key={l.id + ':' + l.rev} class="rt" data-lid={l.id} contentEditable spellcheck dangerouslySetInnerHTML={{ __html: l.html }} />
     </div>
   ));

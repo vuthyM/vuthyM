@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { fxOn, hpFx } from './fx.js';
 import { memo, shallowSame } from './memo.js';
 import { CONDITIONS, isDown, deathState, groupsOf, moveInit, parseHpEntry, applyHp, hpTone, initials, hue, E } from '../lib/combatx.js';
 import { loadSrd, searchMonsters, combatSpec, crLabel } from '../../../dmforge-v2/src/core/monsters.js';
@@ -13,8 +14,11 @@ import { parseEncounters, resolveItems } from '../../../dmforge-v2/src/core/enco
 
 function Bar({ c, onFocus }) {
   const pct = c.maxHp ? Math.max(0, Math.min(100, (c.hp / c.maxHp) * 100)) : 0;
+  const host = useRef(), prev = useRef(c.hp);
+  useEffect(() => { const d = c.hp - prev.current; prev.current = c.hp; if (d && host.current) hpFx(host.current, d, c.maxHp); }, [c.hp]);
   return (
-    <div class={'hpbar ' + hpTone(c)} onClick={onFocus} role="img" aria-label={c.name + ' has ' + c.hp + ' of ' + c.maxHp + ' hit points'}>
+    <div ref={host} class={'hpbar ' + hpTone(c)} onClick={onFocus} role="img" aria-label={c.name + ' has ' + c.hp + ' of ' + c.maxHp + ' hit points'}>
+      <b class="ghost" style={{ width: pct + '%' }} />
       <i style={{ width: pct + '%' }} />
       <span>{c.hp}{c.temp ? <em> +{c.temp}</em> : null}<small> / {c.maxHp}</small></span>
     </div>
@@ -114,8 +118,22 @@ function Ribbon({ state, act }) {
   const [edit, setEdit] = useState('');
   const cur = state.combatants[state.turn];
   const next = state.combatants.find((c, i) => i > state.turn && !isDown(c)) || state.combatants.find(c => !isDown(c) && c !== cur);
+  const rib = useRef(), mark = useRef(), seen = useRef({ id: '', placed: false });
+  /* the gold marker slides from one creature to the next (and the row scrolls to keep it in view) */
+  useLayoutEffect(() => {
+    const r = rib.current, m = mark.current; if (!r || !m) return;
+    const el = cur && r.querySelector('[data-rid="' + cur.id + '"]');
+    if (!el) { m.style.opacity = '0'; seen.current.placed = false; return; }
+    const s = seen.current, first = !s.placed;
+    if (first) m.style.transition = 'none';
+    m.style.width = el.offsetWidth + 'px'; m.style.height = el.offsetHeight + 'px'; m.style.transform = 'translate(' + el.offsetLeft + 'px,' + (el.offsetTop - 3) + 'px)'; m.style.opacity = '1';
+    if (first) { void m.offsetWidth; m.style.transition = ''; s.placed = true; }
+    if (s.id && s.id !== cur.id) { const left = el.offsetLeft - (r.clientWidth - el.offsetWidth) / 2; if (el.offsetLeft < r.scrollLeft || el.offsetLeft + el.offsetWidth > r.scrollLeft + r.clientWidth) r.scrollTo({ left: Math.max(0, left), behavior: fxOn() ? 'smooth' : 'auto' }); }
+    s.id = cur.id;
+  });
   return (
-    <div class="ribbon" role="list" aria-label="Turn order">
+    <div class="ribbon" ref={rib} role="list" aria-label="Turn order">
+      <span class="rmark" ref={mark} aria-hidden="true" />
       {state.combatants.map((c, i) => (
         <div key={c.id} role="listitem" draggable="true" data-rid={c.id} class={'rc' + (cur && c.id === cur.id ? ' now' : '') + (next && c.id === next.id ? ' next' : '') + (isDown(c) ? ' down' : '') + (drag === c.id ? ' dragging' : '') + (c.pc ? ' pc' : '')}
           onDragStart={e => { setDrag(c.id); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', c.id); } catch (x) { /* some browsers */ } }}
@@ -208,8 +226,8 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
   return (
     <div class="cb" onClick={e => { if (!e.target.closest('.conds')) setCondFor(''); }}>
       <div class="cb-top">
-        <div class="round"><small>Round</small><b id="cbRound">{state.round}</b></div>
-        <div class="up"><small>Up now</small><b>{cur ? cur.name : '—'}</b></div>
+        <div class="round"><small>Round</small><b id="cbRound" key={state.round}>{state.round}</b></div>
+        <div class="up"><small>Up now</small><b key={cur ? cur.id : ''}>{cur ? cur.name : '—'}</b></div>
         <button class="big next" id="cbNext" disabled={!state.combatants.length} onClick={() => act(E.nextTurn)} title="Next turn (N)">Next turn ▶</button>
         <div class="tools">
           <button id="cbUndo" disabled={!can.undo} onClick={() => combat.undo()} title="Undo the last change">↶ Undo</button>

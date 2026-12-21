@@ -22,7 +22,7 @@ button{cursor:pointer}
 .spacer{flex:1}
 
 .frame{position:fixed;inset:0;display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:44px minmax(0,1fr);gap:0 8px;padding:0 6px 6px;isolation:isolate}
-.frame::before{content:"";position:fixed;inset:-60px;z-index:-3;
+.bgfx{position:fixed;inset:-60px;z-index:-3;pointer-events:none;will-change:transform,translate;
   background:
    radial-gradient(170px 360px at 70% 30%,rgba(240,217,160,.62),transparent 100%),radial-gradient(160px 340px at 44% 34%,rgba(185,149,86,.45),transparent 100%),
    radial-gradient(150px 320px at 22% 38%,rgba(110,82,48,.5),transparent 100%),radial-gradient(360px 340px at 10% 80%,rgba(255,189,90,.3),transparent 70%),
@@ -107,8 +107,8 @@ button{cursor:pointer}
 @media (max-width:1000px){.frame{grid-template-columns:minmax(0,1fr)}.side{display:none}.sheet{padding:40px 26px 80px}}
 /* page slide (carousel): the old page is a copy in .ghost, see carousel.js */
 .frame[data-slide]{overflow:hidden}
-.frame[data-slide]>:not(.top):not(.pill):not(.toast):not(.ghost){animation:slin .42s cubic-bezier(.45,.05,.2,1) both}
-.frame[data-slide=back]>:not(.top):not(.pill):not(.toast):not(.ghost){animation-name:slinb}
+.frame[data-slide]>:not(.top):not(.pill):not(.toast):not(.ghost):not(.fx){animation:slin .42s cubic-bezier(.45,.05,.2,1) both}
+.frame[data-slide=back]>:not(.top):not(.pill):not(.toast):not(.ghost):not(.fx){animation-name:slinb}
 .frame>.ghost{z-index:1;pointer-events:none;animation:slout .42s cubic-bezier(.45,.05,.2,1) both}
 .frame>.ghost::before,.frame>.ghost::after{display:none!important}
 .frame[data-slide=back]>.ghost{animation-name:sloutb}
@@ -116,7 +116,8 @@ button{cursor:pointer}
 @keyframes slinb{from{transform:translateX(-100vw)}to{transform:none}}
 @keyframes slout{to{transform:translateX(-100vw)}}
 @keyframes sloutb{to{transform:translateX(100vw)}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Effects Off (the first-time default when the system asks for less motion): nothing moves anywhere */
+html[data-fx=off] *,html[data-fx=off] *::before,html[data-fx=off] *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 
 /* ---- modes, pill, home ---- */
 .frame.m-home,.frame.m-planner,.frame.m-wiki{grid-template-columns:minmax(0,1fr)}
@@ -320,7 +321,7 @@ input.bad{border-color:#e07a5f!important}
 .pad-bar{display:flex;align-items:center;gap:10px}.pick-l{font:700 10px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}
 
 /* ---- background picture (already softened when it was added: the page only paints it) ---- */
-.bg-on .frame::before{background:linear-gradient(rgba(12,7,2,var(--bg-dim,.4)),rgba(12,7,2,var(--bg-dim,.4))),var(--bg-img) center/cover no-repeat}
+.bg-on .bgfx{background:linear-gradient(rgba(12,7,2,var(--bg-dim,.4)),rgba(12,7,2,var(--bg-dim,.4))),var(--bg-img) center/cover no-repeat}
 .bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:12px 0;max-height:46vh;overflow-y:auto;overscroll-behavior:contain}
 .bgc{position:relative;border-radius:12px;border:1px solid var(--glass-line);overflow:hidden;background:rgba(0,0,0,.3);aspect-ratio:16/10}
 .bgc.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
@@ -410,3 +411,107 @@ sup.fnref{font:700 10px var(--ui);color:var(--gold);vertical-align:super;line-he
 .code-lang::placeholder{color:var(--text-3);font-weight:400}
 .code-ta{display:block;width:100%;background:none;border:0;outline:0;resize:none;overflow:hidden;color:var(--text);font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;tab-size:2;white-space:pre;overflow-x:auto;caret-color:var(--gold);padding:0}
 .tbl-edit .tc:empty::before{content:attr(data-ph);color:var(--text-3);font-weight:400}
+
+/* ================= motion (see fx.js; Effects: Full, Subtle or Off, set from Home) ================= */
+:root{--gold-hi:#f4dca0;--tick-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.6' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+
+/* 1. the picture drifts, very slowly */
+.bgfx{animation:drift 80s ease-in-out infinite alternate}
+html[data-fx=subtle] .bgfx{animation-duration:200s}
+@keyframes drift{0%{transform:scale(1.03) translate3d(-1.2%,-.8%,0)}100%{transform:scale(1.12) translate3d(1.6%,1.2%,0)}}
+/* 7. embers */
+.embers{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+html[data-fx=off] .embers{display:none}
+/* 2. cursor light */
+.clight{position:fixed;left:0;top:0;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;pointer-events:none;z-index:6;opacity:0;transition:opacity .45s;background:radial-gradient(circle,rgba(246,214,150,.17),rgba(246,214,150,.06) 38%,transparent 66%);mix-blend-mode:screen;will-change:transform}
+.clight[data-on]{opacity:1}
+html[data-fx=subtle] .clight[data-on]{opacity:.5}
+html[data-fx=off] .clight{display:none}
+
+/* 3. the page bar's highlight glides and springs (dock.jsx moves it) */
+.pill .ind{position:absolute;left:0;top:3px;height:30px;width:36px;border-radius:11px;background:rgba(255,255,255,.15);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);pointer-events:none;opacity:0;z-index:0;will-change:transform,width}
+.pill[data-ready] .ind{opacity:1}
+.pill[data-ready] button.on{background:none;box-shadow:none}
+.pill button{position:relative;z-index:1}
+.pill .ind::after,.chip.go::after,.rmark::after,.cc.now::after,.mem.now::after{content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;box-shadow:0 0 16px 1px rgba(246,190,100,.55),inset 0 0 10px rgba(246,200,120,.25);opacity:.72;animation:flick1 3.1s infinite,flick2 4.7s infinite}
+html[data-fx=subtle] :is(.pill .ind,.chip.go,.rmark,.cc.now,.mem.now)::after{animation-name:flick1s,flick2;opacity:.36}
+.chip.go,.cc.now,.mem.now{position:relative}
+/* 10. candle flicker: two layers on different speeds, so it never repeats exactly */
+@keyframes flick1{0%,100%{opacity:.75}7%{opacity:.5}12%{opacity:.9}31%{opacity:.6}38%{opacity:.95}57%{opacity:.7}66%{opacity:.45}74%{opacity:.9}90%{opacity:.62}}
+@keyframes flick1s{0%,100%{opacity:.38}7%{opacity:.25}12%{opacity:.45}31%{opacity:.3}38%{opacity:.48}57%{opacity:.35}66%{opacity:.22}74%{opacity:.45}90%{opacity:.31}}
+@keyframes flick2{0%,100%{transform:scale(1)}23%{transform:scale(1.025)}41%{transform:scale(.985)}63%{transform:scale(1.02)}82%{transform:scale(.99)}}
+
+/* 4. a page settles in, part by part */
+.frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,.sheet > .back,.home > *,.wpage > *,.wbody > *,.pad-bar,.bench > .panel){animation:settle .7s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*55ms + 90ms)}
+.frame[data-settle] :is(.sheet > .titlerow,.sheet > h1,.wpage > h1){animation:settleh .9s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*55ms + 60ms)}
+@keyframes settle{from{opacity:0;transform:translateY(14px)}}
+@keyframes settleh{from{opacity:0;transform:translateY(10px);filter:blur(7px)}}
+html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,.sheet > .back,.home > *,.wpage > *,.wbody > *,.pad-bar,.bench > .panel,.sheet > .titlerow,.sheet > h1){animation-name:settles;animation-duration:.35s;animation-delay:calc(var(--i,0)*25ms)}
+@keyframes settles{from{opacity:0}}
+
+/* 5. tick boxes draw themselves */
+.md input[type=checkbox],.secret input[type=checkbox]{--tick:var(--gold);-webkit-appearance:none;appearance:none;position:relative;display:inline-block;flex:none;width:15px;height:15px;border:1.5px solid var(--tick);border-radius:4px;background:transparent;margin:0 8px 0 0;vertical-align:-2px;cursor:pointer;transition:background .25s,box-shadow .25s}
+.secret input[type=checkbox]{margin-top:4px}
+.ps-body input[type=checkbox]{--tick:#7a2418}
+.md input[type=checkbox]:checked,.secret input[type=checkbox]:checked{background:var(--tick);box-shadow:0 0 0 4px rgba(211,178,119,.16)}
+.md input[type=checkbox]::after,.secret input[type=checkbox]::after{content:"";position:absolute;inset:0;background:#2a190b;-webkit-mask:var(--tick-mask) center/11px 11px no-repeat;mask:var(--tick-mask) center/11px 11px no-repeat;clip-path:inset(0 100% 0 0);transition:clip-path .38s cubic-bezier(.5,0,.2,1) .05s}
+.ps-body input[type=checkbox]::after{background:#f1e8d8}
+.md input[type=checkbox]:checked::after,.secret input[type=checkbox]:checked::after{clip-path:inset(0)}
+.md input[type=checkbox]:focus-visible,.secret input[type=checkbox]:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+.rich .rm.tk{position:absolute;transition:background .25s,box-shadow .25s}
+.rich .rl.done .rm.tk{background:var(--gold);box-shadow:0 0 0 4px rgba(211,178,119,.16)}
+.rich .rm.tk .tkc{position:absolute;left:0;top:0;width:12px;height:12px;pointer-events:none}
+.rich .rm.tk .tkc path{fill:none;stroke:#2a190b;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .38s cubic-bezier(.5,0,.2,1) .05s}
+.rich .rl.done .rm.tk .tkc path{stroke-dashoffset:0}
+.rich .rl:has(.rm.tk) .rt{text-decoration:line-through;text-decoration-color:transparent;transition:text-decoration-color .4s,opacity .4s}
+.rich .rl.done:has(.rm.tk) .rt{text-decoration-color:currentColor}
+
+/* 6. secrets stay under a shimmer, then clear */
+.spoil.shut{position:relative;overflow:hidden}
+.spoil.shut::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,rgba(246,220,154,.2) 50%,transparent 70%) 150% 0/250% 100% no-repeat;animation:shimmer 2.8s linear infinite}
+@keyframes shimmer{to{background-position:-100% 0}}
+.spoil.open{animation:unveil .9s ease-out}
+.spoil.open .md{animation:clearup .8s cubic-bezier(.2,.8,.2,1)}
+@keyframes clearup{from{filter:blur(9px);opacity:.25}}
+@keyframes unveil{0%{box-shadow:0 0 0 0 rgba(246,220,154,.5)}100%{box-shadow:0 0 0 18px rgba(246,220,154,0)}}
+
+/* Effects dialog */
+.fxopts{display:grid;gap:8px;margin:12px 0}
+.fxopt{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;text-align:left;padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--glass-line);align-items:center}
+.fxopt b{font:700 14px var(--ui)}.fxopt small{grid-column:2;color:var(--text-3);font:400 12px/1.45 var(--ui)}
+.fxopt i{grid-row:1/3;width:14px;height:14px;border-radius:50%;border:1.5px solid var(--text-3)}
+.fxopt.on{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28)}.fxopt.on i{border-color:var(--gold);background:radial-gradient(var(--gold) 45%,transparent 50%)}
+
+/* 8. dice that tumble */
+.dfaces{display:flex;gap:10px;justify-content:center;align-items:flex-end;min-height:104px;flex-wrap:wrap;padding-top:40px;margin-top:6px;pointer-events:none}
+.die{position:relative;width:60px;height:64px;display:grid;place-items:center;will-change:transform}
+.die.sm{width:44px;height:48px}
+.die svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.die .face{fill:#2a1a0d;stroke:var(--gold);stroke-width:3.4;stroke-linejoin:round;transition:fill .3s,stroke .3s}
+.die .edge{fill:none;stroke:var(--gold);stroke-opacity:.5;stroke-width:1.8;stroke-linejoin:round}
+.die b{position:relative;font:700 19px var(--ui);color:var(--gold-hi);text-shadow:0 2px 6px #000;font-variant-numeric:tabular-nums}
+.die.sm b{font-size:14.5px}
+.die[data-sides="100"] b{font-size:15px}
+.die.crit .face{fill:#4a3210;stroke:#fff0c2}.die.crit b{color:#fff6d8;text-shadow:0 0 14px #ffd66b}
+.die.fumble .face{fill:#2a0f0b;stroke:var(--oxblood)}.die.fumble b{color:#e98a77}
+.die.lost{opacity:.35;filter:grayscale(.6)}
+.spark{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--gold-hi);box-shadow:0 0 8px 2px rgba(255,214,107,.8);pointer-events:none}
+.ring{position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px 0 0 -45px;border-radius:50%;border:2px solid var(--gold-hi);pointer-events:none;opacity:0}
+.dice-res.rolling b,.dice-res.rolling small{visibility:hidden}
+.dice-res.crit b{color:#ffe7a6;text-shadow:0 0 18px rgba(255,214,107,.55)}
+
+/* 9. combat feel */
+.cc,.mem{position:relative}
+.cc{transition:border-color .4s,box-shadow .4s}
+.hpbar .ghost{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ffb36b,#e8742f);transition:width .9s cubic-bezier(.5,0,.2,1) .35s}
+.hpbar.down .ghost{display:none}
+.hpbar i{transition:width .28s cubic-bezier(.2,.9,.3,1),background .3s}
+.mini i{transition:width .35s cubic-bezier(.2,.9,.3,1)}
+.hpfloat{position:absolute;right:16px;top:8px;font:700 18px var(--ui);pointer-events:none;text-shadow:0 2px 8px #000;z-index:3}
+.hpfloat.dmg{color:#f4a08c}.hpfloat.heal{color:#8fdcb8}
+.ribbon{position:relative}
+.rc{position:relative;z-index:1}
+.rc.now{background:rgba(255,255,255,.06);border-color:var(--glass-line);box-shadow:none}
+.rmark{--spring:cubic-bezier(.3,1.45,.5,1);position:absolute;left:0;top:4px;width:104px;height:80px;border-radius:14px;border:1.5px solid var(--gold);background:rgba(211,178,119,.18);box-shadow:0 0 22px rgba(211,178,119,.4);pointer-events:none;z-index:0;opacity:0;transition:transform .55s var(--spring),width .3s,height .3s,opacity .2s;will-change:transform}
+.round b,.up b{display:inline-block;animation:popin .45s cubic-bezier(.3,1.5,.5,1)}
+@keyframes popin{from{transform:translateY(6px) scale(.7);opacity:0}}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Editor } from './editor.jsx';
 import { Planner } from './planner.jsx';
 import { Home } from './home.jsx';
@@ -10,6 +10,7 @@ import { Secrets, Maps, NewNote, FoldersDialog } from './special.jsx';
 import { QuickFind } from './quickfind.jsx';
 import { Dock } from './dock.jsx';
 import { slideAway } from './carousel.js';
+import { startEmbers, startLight, settle } from './fx.js';
 import { Wiki } from './wiki.jsx';
 import { createCombatStore } from '../lib/combatx.js';
 import { TYPE_LABEL } from '../lib/store.js';
@@ -43,6 +44,9 @@ export function App({ store, onSwitch }) {
   const [shelves, setShelves] = useState({});
   useEffect(() => { if ((mode === 'workshop' || mode === 'library') && !shelves[mode]) openShelf(store.vault, mode, store).then(sh => setShelves(x => ({ ...x, [mode]: sh }))).catch(() => {}); }, [mode, store]);
   useEffect(() => { const k = e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFinding(f => !f); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+  const embers = useRef(), light = useRef(), bgfx = useRef();
+  useEffect(() => { const a = startEmbers(embers.current), b = startLight(light.current, bgfx.current); return () => { a(); b(); }; }, []);
+  useLayoutEffect(() => { settle(); }, [mode, sessionPath, wikiPath, mode === 'notes' ? path : '', mode === 'notes' ? special : '']);
   const [toastMsg, setToast] = useState(null);
   const note = store.note(path);
   useEffect(() => { if (!path) return; const r = [{ path, at: Date.now() }, ...recent.filter(x => x.path !== path)].slice(0, 8); setRecent(r); lsSet('vdm:recent', JSON.stringify(r)); }, [path]);
@@ -63,6 +67,9 @@ export function App({ store, onSwitch }) {
   }, [notes.length, q, store.index]);
   return (
     <div class={'frame m-' + mode}>
+      <div class="fx bgfx" ref={bgfx} aria-hidden="true" />
+      <canvas class="fx embers" ref={embers} aria-hidden="true" />
+      <div class="fx clight" ref={light} aria-hidden="true" />
       <header class="top">
         <div class="topl"><span class="chip camp" id="vdmCamp" title={store.vaultName}>{store.name}</span>
         {onSwitch && <button class="chip" id="vdmSwitch" onClick={onSwitch}>Switch</button>}

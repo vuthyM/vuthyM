@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
+import { fxOn } from './fx.js';
 
 /* The bar along the bottom. At rest it shrinks to the icons (the page you are on keeps its name); it springs open when the mouse is over it, when a key moves you
    between pages (the left and right arrow keys), or when you tap it on a touch screen. Reduced motion: it opens and closes with no movement. */
@@ -13,7 +14,22 @@ export function Dock({ modes, mode, go }) {
   last.current = { mode, go, modes };
   const rest = (ms = REST_MS) => { clearTimeout(t.current); t.current = setTimeout(() => { if (!over.current && !(root.current && root.current.contains(document.activeElement) && document.activeElement.matches(':focus-visible'))) setOpen(false); }, ms); };
   const wake = ms => { setOpen(true); rest(ms); };
-  const root = useRef();
+  const root = useRef(), ind = useRef(), sp = useRef({ x: 0, w: 0, vx: 0, vw: 0, raf: 0, until: 0, last: 0, init: false });
+  /* the highlight is a spring that chases the page you are on, also while the bar opens and closes under it */
+  const tick = now => {
+    const s = sp.current, nav = root.current, el = ind.current; s.raf = 0;
+    const on = nav && nav.querySelector('button.on'); if (!on || !el) return;
+    const dt = Math.min(.034, Math.max(.001, (now - (s.last || now)) / 1000)); s.last = now;
+    const tx = on.offsetLeft, tw = on.offsetWidth;
+    if (!fxOn() || !s.init) { s.x = tx; s.w = tw; s.vx = s.vw = 0; s.init = true; }
+    else { s.vx += (380 * (tx - s.x) - 26 * s.vx) * dt; s.x += s.vx * dt; s.vw += (520 * (tw - s.w) - 32 * s.vw) * dt; s.w += s.vw * dt; }
+    el.style.width = Math.max(0, s.w).toFixed(1) + 'px'; el.style.transform = 'translateX(' + s.x.toFixed(1) + 'px)';
+    nav.setAttribute('data-ready', '1');
+    if (now < s.until || Math.abs(tx - s.x) > .3 || Math.abs(tw - s.w) > .3 || Math.abs(s.vx) > 2 || Math.abs(s.vw) > 2) s.raf = requestAnimationFrame(tick);
+  };
+  const follow = (ms = 800) => { const s = sp.current; s.until = performance.now() + ms; s.last = 0; if (!s.raf) s.raf = requestAnimationFrame(tick); };
+  useEffect(() => { follow(900); }, [mode, open]);
+  useEffect(() => { const r = () => follow(300); window.addEventListener('resize', r); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => follow(300)); return () => { window.removeEventListener('resize', r); cancelAnimationFrame(sp.current.raf); sp.current.raf = 0; }; }, []);
   useEffect(() => {
     const k = e => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.repeat) return;
@@ -37,6 +53,7 @@ export function Dock({ modes, mode, go }) {
       onPointerLeave={e => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') { over.current = false; rest(450); } }}
       onFocusIn={e => { if (e.target.matches && e.target.matches(':focus-visible')) setOpen(true); }}
       onFocusOut={() => rest(900)}>
+      <span class="ind" ref={ind} aria-hidden="true" />
       {modes.map(([m, l, ico]) => (
         <button key={m} id={'mode-' + m} class={mode === m ? 'on' : ''} aria-current={mode === m ? 'page' : undefined} aria-label={l} title={l} onClick={() => { go(m); if (kind.current === 'touch') wake(1400); }}>
           <Icon name={ico} /><span class="lw"><span class="lt">{l}</span></span>

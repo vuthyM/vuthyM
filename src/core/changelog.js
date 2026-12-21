@@ -7,6 +7,20 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.80.0', date: '2026-12-21', title: 'vdm: it moves now (Effects)',
+    changes: [
+      ['new', 'vdm: a new Effects setting on Home (Full, Subtle or Off). It starts on Off if your computer asks for less motion, otherwise Full, and is kept in this browser only. Everything below follows it.'],
+      ['new', 'vdm: the background picture drifts very slowly and leans a few pixels away from your mouse; faint embers rise behind the page; a soft gold glow follows the mouse across the panels.'],
+      ['new', 'vdm: the highlight in the page bar is now one piece that glides and springs to the page you are on, also while the bar opens and folds.'],
+      ['new', 'vdm: when a page opens its parts rise into place one after another, the heading first.'],
+      ['new', 'vdm: tick boxes draw their check mark and strike the line through, in notes, in the editor, in the wiki and in Secrets. Secrets in the wiki shimmer while closed and clear with a soft pulse when you open them.'],
+      ['new', 'vdm: dice tumble. The roll is made first, then the dice hop, spin and land on their numbers (two dice for advantage, the unused one dimmed). A natural 20 turns gold and throws sparks; a 1 turns red and shakes.'],
+      ['new', 'vdm: combat feels alive. Health bars drain with an orange trail that catches up slowly, a hit flashes the card and floats the number up (a big hit also shakes it), a heal floats a green number, and the gold turn marker slides to the next creature.'],
+      ['new', 'vdm: the gold accents (the bar highlight, the turn marker, whoever is up, the main buttons) flicker like a candle, using only opacity and size so it costs almost nothing.'],
+      ['improved', 'vdm: the page-slide now follows the Effects setting instead of only the system setting.'],
+    ],
+  },
+  {
     version: '2.79.0', date: '2026-12-20', title: 'vdm: tables, code boxes, footnotes, nested quotes',
     changes: [
       ['new', 'vdm: a table now edits as a grid. Click a cell and type; Tab and Enter move along (and make a new row at the end), the arrows move between cells, and the buttons under the table add or remove rows and columns, line a column up left, centre or right, or delete the table. The note stays a normal Markdown table, and a table you only look at is never rewritten.'],

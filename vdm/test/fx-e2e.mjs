@@ -25,7 +25,7 @@ check('Home says what Effects is set to', (await pg.textContent('#homeEffects'))
 
 // ---- 7 embers, 2 cursor light, 1 drifting background ----
 await pg.mouse.move(300, 300); await pg.waitForTimeout(1800);
-check('embers are drawn on the canvas behind the page', await pg.evaluate(() => { const c = document.querySelector('.embers'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) return true; return false; }));
+check('embers rise behind the page, each one moved by the browser itself', (await pg.locator('.embers .ember').count()) === 30 && (await pg.evaluate(() => document.querySelector('.ember').getAnimations().length)) >= 1);
 check('the embers sit behind the notes and never catch a click', (await css('.embers', 'pointerEvents')) === 'none' && (await css('.embers', 'zIndex')) === '-1');
 check('a soft glow follows the mouse', await pg.evaluate(() => { const l = document.querySelector('.clight'); return l.dataset.on === '1' && /matrix\(1, 0, 0, 1, (\d+)/.test(getComputedStyle(l).transform) && +getComputedStyle(l).transform.match(/matrix\(1, 0, 0, 1, ([\d.]+)/)[1] > 200; }));
 check('the glow never catches a click', (await css('.clight', 'pointerEvents')) === 'none');
@@ -49,7 +49,7 @@ check('it still lines up after the bar folds back to icons', await indOk());
 
 // ---- 4 a page settles in ----
 await pg.click('#mode-notes'); await pg.waitForSelector('.sheet'); await pg.waitForTimeout(150);
-check('the parts of a note rise into place one after another', await pg.evaluate(() => { const f = document.querySelector('.frame'); const b = [...document.querySelectorAll('.sheet .doc > .blk')]; return f.dataset.settle === '1' && b.length > 1 && getComputedStyle(b[0]).animationName === 'settle' && getComputedStyle(b[b.length - 1]).animationDelay !== getComputedStyle(b[0]).animationDelay; }));
+check('the parts of a note rise into place one after another', await pg.evaluate(() => { const f = document.querySelector('.frame'); const b = [...document.querySelectorAll('.sheet .doc > .blk')]; return !!f.dataset.settle && b.length > 1 && /^settle2?$/.test(getComputedStyle(b[0]).animationName) && getComputedStyle(b[b.length - 1]).animationDelay !== getComputedStyle(b[0]).animationDelay; }));
 await pg.waitForTimeout(2000);
 check('and it is all finished and out of the way after a moment', (await pg.evaluate(() => document.querySelector('.frame').dataset.settle)) === undefined && (await css('.sheet .doc > .blk', 'animationName')) === 'none');
 

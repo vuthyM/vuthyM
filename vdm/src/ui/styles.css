@@ -33,7 +33,7 @@ button{cursor:pointer}
 .topl{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}.topl .chip{flex:none;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .topl .chip.on{flex:0 1 auto;min-width:56px;display:block;line-height:29px}   /* the open note's name shrinks with an ellipsis instead of being cut off by the bar */
 @media (max-width:1400px){.topl .chip.on{display:none}}   /* too little room beside the bar: the page title just below says the same thing */.topr{display:flex;justify-content:flex-end;min-width:0}.topr .chip{flex:none}
-.chip{display:inline-flex;align-items:center;gap:6px;height:31px;padding:0 13px;border-radius:12.6px;background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);font:700 12.6px var(--ui);color:var(--text);box-shadow:0 4px 12px -8px rgba(0,0,0,.6)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:31px;padding:0 13px;border-radius:12.6px;background:var(--glass);border:1px solid var(--glass-line);font:700 12.6px var(--ui);color:var(--text);box-shadow:0 4px 12px -8px rgba(0,0,0,.6)}
 .chip.on{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2)}
 .chip.muted{color:var(--text-3);font-weight:400}
 .chip:hover{background:rgba(255,255,255,.12)}
@@ -121,7 +121,7 @@ html[data-fx=off] *,html[data-fx=off] *::before,html[data-fx=off] *::after{trans
 
 /* ---- modes, pill, home ---- */
 .frame.m-home,.frame.m-planner,.frame.m-wiki{grid-template-columns:minmax(0,1fr)}
-.pill{position:relative;display:flex;gap:2px;padding:3px;height:38px;border-radius:14px;background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);z-index:40;box-shadow:0 6px 18px -6px rgba(0,0,0,.5);max-width:calc(100vw - 16px);--spring:cubic-bezier(.3,1.5,.5,1);transition:box-shadow .3s}
+.pill{position:relative;display:flex;gap:2px;padding:3px;height:38px;border-radius:14px;background:var(--glass);border:1px solid var(--glass-line);z-index:40;box-shadow:0 6px 18px -6px rgba(0,0,0,.5);max-width:calc(100vw - 16px);--spring:cubic-bezier(.3,1.5,.5,1);transition:box-shadow .3s}
 .pill button{display:flex;align-items:center;justify-content:center;height:30px;min-width:36px;padding:0 10px;background:none;border:0;border-radius:11px;color:var(--text-3);font:700 13px var(--ui);white-space:nowrap;transition:background .18s,color .18s}
 .pill button:hover{color:var(--text)}
 .pill button.on{background:rgba(255,255,255,.15);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);color:var(--text)}
@@ -137,7 +137,7 @@ html[data-fx=off] *,html[data-fx=off] *::before,html[data-fx=off] *::after{trans
 .stage.wide{display:block;overflow:hidden;padding-bottom:8px}
 .home{width:520px;max-width:100%;margin:6vh auto 0;padding:0 8px}
 .home h1{font:700 40px/1.1 var(--ui);letter-spacing:-.8px;margin:0 0 22px}
-.hcard{background:var(--glass);border:1px solid var(--glass-line);border-radius:18.6px;backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);padding:6px}
+.hcard{background:var(--glass);border:1px solid var(--glass-line);border-radius:18.6px;padding:6px}
 .hrow{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:14px 16px}
 .hrow:hover{background:rgba(255,255,255,.08)}
 .hrow b{display:block;font:700 15px var(--ui)}.hrow small{display:block;color:var(--text-3);font-size:12px;margin-top:2px}.hrow i{font-style:normal;color:var(--text-3)}
@@ -150,7 +150,7 @@ html[data-fx=off] *,html[data-fx=off] *::before,html[data-fx=off] *::after{trans
 .pad{display:flex;flex-direction:column;min-height:0;background:var(--glass);border:1px solid var(--glass-line);border-radius:18.6px;overflow:hidden}
 .pad-bar{padding:12px 16px 0}
 .sess-pick{background:rgba(0,0,0,.25);border:1px solid var(--glass-line);border-radius:10px;padding:6px 10px;font:700 12.5px var(--ui);max-width:100%}
-.sheet.in-pad{background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;padding:12px 26px 70px;min-height:0;overflow-y:auto;flex:1;width:auto;align-self:stretch}
+.sheet.in-pad{background:none;border:0;box-shadow:none;padding:12px 26px 70px;min-height:0;overflow-y:auto;flex:1;width:auto;align-self:stretch}
 .sheet.in-pad h1{font-size:26px;line-height:32px}
 .bench{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;overflow-y:auto;min-height:0;padding-bottom:14px;scrollbar-width:thin}
 .panel{background:var(--glass);border:1px solid var(--glass-line);border-radius:18.6px;min-width:0;display:flex;flex-direction:column}
@@ -418,12 +418,19 @@ sup.fnref{font:700 10px var(--ui);color:var(--gold);vertical-align:super;line-he
 /* 1. the picture drifts, very slowly */
 .bgfx{animation:drift 80s ease-in-out infinite alternate}
 html[data-fx=subtle] .bgfx{animation-duration:200s}
-@keyframes drift{0%{transform:scale(1.03) translate3d(-1.2%,-.8%,0)}100%{transform:scale(1.12) translate3d(1.6%,1.2%,0)}}
+@keyframes drift{0%{transform:translate3d(-26px,-16px,0)}100%{transform:translate3d(30px,22px,0)}}
 /* 7. embers */
-.embers{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.embers{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.ember{position:absolute;left:var(--x);top:100%;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border-radius:50%;background:radial-gradient(circle,hsla(var(--h),100%,78%,.95) 0 11%,hsla(var(--h),100%,56%,.42) 30%,transparent 70%);will-change:transform,opacity;animation-duration:var(--d);animation-delay:var(--dl);animation-iteration-count:infinite;animation-timing-function:linear}
+.ember.sw0{animation-name:emrise0}.ember.sw1{animation-name:emrise1}.ember.sw2{animation-name:emrise2}
+@keyframes emrise0{0%{transform:translate3d(0.0px,-0.0vh,0);opacity:0}12%{transform:translate3d(8.3px,-14.0vh,0);opacity:.6}25%{transform:translate3d(6.4px,-28.0vh,0);opacity:.5}38%{transform:translate3d(-3.4px,-42.0vh,0);opacity:.5}50%{transform:translate3d(-9.0px,-56.0vh,0);opacity:.5}62%{transform:translate3d(-3.4px,-70.0vh,0);opacity:.5}75%{transform:translate3d(6.4px,-84.0vh,0);opacity:.4}88%{transform:translate3d(8.3px,-98.0vh,0);opacity:.4}100%{transform:translate3d(0.0px,-112.0vh,0);opacity:0}}
+@keyframes emrise1{0%{transform:translate3d(0.0px,-0.0vh,0);opacity:0}12%{transform:translate3d(11.3px,-14.0vh,0);opacity:.6}25%{transform:translate3d(16.0px,-28.0vh,0);opacity:.5}38%{transform:translate3d(11.3px,-42.0vh,0);opacity:.5}50%{transform:translate3d(0.0px,-56.0vh,0);opacity:.5}62%{transform:translate3d(-11.3px,-70.0vh,0);opacity:.5}75%{transform:translate3d(-16.0px,-84.0vh,0);opacity:.4}88%{transform:translate3d(-11.3px,-98.0vh,0);opacity:.4}100%{transform:translate3d(-0.0px,-112.0vh,0);opacity:0}}
+@keyframes emrise2{0%{transform:translate3d(0.0px,-0.0vh,0);opacity:0}12%{transform:translate3d(24.0px,-14.0vh,0);opacity:.6}25%{transform:translate3d(0.0px,-28.0vh,0);opacity:.5}38%{transform:translate3d(-24.0px,-42.0vh,0);opacity:.5}50%{transform:translate3d(-0.0px,-56.0vh,0);opacity:.5}62%{transform:translate3d(24.0px,-70.0vh,0);opacity:.5}75%{transform:translate3d(0.0px,-84.0vh,0);opacity:.4}88%{transform:translate3d(-24.0px,-98.0vh,0);opacity:.4}100%{transform:translate3d(-0.0px,-112.0vh,0);opacity:0}}
+html[data-fx=subtle] .ember:nth-child(n+14){display:none}
+.frame[data-slide] .ember{animation-play-state:paused}
 html[data-fx=off] .embers{display:none}
 /* 2. cursor light */
-.clight{position:fixed;left:0;top:0;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;pointer-events:none;z-index:6;opacity:0;transition:opacity .45s;background:radial-gradient(circle,rgba(246,214,150,.17),rgba(246,214,150,.06) 38%,transparent 66%);mix-blend-mode:screen;will-change:transform}
+.clight{position:fixed;left:0;top:0;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;pointer-events:none;z-index:6;opacity:0;transition:opacity .45s;background:radial-gradient(circle,rgba(246,214,150,.15),rgba(246,214,150,.05) 38%,transparent 66%);will-change:transform}
 .clight[data-on]{opacity:1}
 html[data-fx=subtle] .clight[data-on]{opacity:.5}
 html[data-fx=off] .clight{display:none}
@@ -442,12 +449,19 @@ html[data-fx=subtle] :is(.pill .ind,.chip.go,.rmark,.cc.now,.mem.now)::after{ani
 @keyframes flick2{0%,100%{transform:scale(1)}23%{transform:scale(1.025)}41%{transform:scale(.985)}63%{transform:scale(1.02)}82%{transform:scale(.99)}}
 
 /* 4. a page settles in, part by part */
-.frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,.sheet > .back,.home > *,.wpage > *,.wbody > *,.pad-bar,.bench > .panel){animation:settle .7s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*55ms + 90ms)}
-.frame[data-settle] :is(.sheet > .titlerow,.sheet > h1,.wpage > h1){animation:settleh .9s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*55ms + 60ms)}
+.frame[data-settle]{--sn:settle;--snh:settleh}
+.frame[data-settle="2"]{--sn:settle2;--snh:settleh2}
+html[data-fx=subtle] .frame[data-settle]{--sn:settles;--snh:settles}
+html[data-fx=subtle] .frame[data-settle="2"]{--sn:settles2;--snh:settles2}
+.frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,.sheet > .back,.home > *,.wpage > *,.wbody > *,.pad-bar,.bench > .panel){animation:var(--sn) .7s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*55ms + 90ms)}
+.frame[data-settle] :is(.sheet > .titlerow,.sheet > h1,.wpage > h1){animation:var(--snh) .9s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*55ms + 60ms)}
 @keyframes settle{from{opacity:0;transform:translateY(14px)}}
+@keyframes settle2{from{opacity:0;transform:translateY(14px)}}
 @keyframes settleh{from{opacity:0;transform:translateY(10px);filter:blur(7px)}}
-html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,.sheet > .back,.home > *,.wpage > *,.wbody > *,.pad-bar,.bench > .panel,.sheet > .titlerow,.sheet > h1){animation-name:settles;animation-duration:.35s;animation-delay:calc(var(--i,0)*25ms)}
+@keyframes settleh2{from{opacity:0;transform:translateY(10px);filter:blur(7px)}}
+html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,.sheet > .back,.home > *,.wpage > *,.wbody > *,.pad-bar,.bench > .panel,.sheet > .titlerow,.sheet > h1){animation-duration:.35s;animation-delay:calc(var(--i,0)*25ms)}
 @keyframes settles{from{opacity:0}}
+@keyframes settles2{from{opacity:0}}
 
 /* 5. tick boxes draw themselves */
 .md input[type=checkbox],.secret input[type=checkbox]{--tick:var(--gold);-webkit-appearance:none;appearance:none;position:relative;display:inline-block;flex:none;width:15px;height:15px;border:1.5px solid var(--tick);border-radius:4px;background:transparent;margin:0 8px 0 0;vertical-align:-2px;cursor:pointer;transition:background .25s,box-shadow .25s}
@@ -515,3 +529,11 @@ html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,
 .rmark{--spring:cubic-bezier(.3,1.45,.5,1);position:absolute;left:0;top:4px;width:104px;height:80px;border-radius:14px;border:1.5px solid var(--gold);background:rgba(211,178,119,.18);box-shadow:0 0 22px rgba(211,178,119,.4);pointer-events:none;z-index:0;opacity:0;transition:transform .55s var(--spring),width .3s,height .3s,opacity .2s;will-change:transform}
 .round b,.up b{display:inline-block;animation:popin .45s cubic-bezier(.3,1.5,.5,1)}
 @keyframes popin{from{transform:translateY(6px) scale(.7);opacity:0}}
+
+/* ---- speed: what is kept quiet while pages slide, and what the bar does not drag with it ---- */
+.frame[data-slide] .bgfx,.frame[data-slide] :is(.pill .ind,.chip.go,.rmark,.cc.now,.mem.now)::after{animation-play-state:paused}
+.top{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.topr{grid-column:2}
+.top>.pill{position:absolute;left:50%;top:6px;translate:-50% 0;contain:layout style;transition:none}
+.pill.open{box-shadow:0 10px 28px rgba(0,0,0,.5)}
+.row{content-visibility:auto;contain-intrinsic-size:auto 34px}

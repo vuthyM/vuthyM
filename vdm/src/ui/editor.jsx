@@ -92,6 +92,7 @@ export function Editor({ note, store, toast, onOpen }) {
   const isSession = note.type === 'session';
   const [blocks, setBlocks] = useState(() => parseBlocks(note.body));
   const [active, setActive] = useState(null);
+  const [limit, setLimit] = useState(14);   // the first screenful is drawn at once; the rest a moment later, so opening a long note does not hold up the page slide
   const [focusReq, setFocusReq] = useState(null);
   const [menu, setMenu] = useState(null);
   const [saved, setSaved] = useState('Saved');
@@ -103,6 +104,7 @@ export function Editor({ note, store, toast, onOpen }) {
   const [source, setSource] = useState(false);
   const hist = useRef({ s: [serializeBlocks(parseBlocks(note.body))], i: 0 });
   const live = useRef(blocks); live.current = blocks;
+  useEffect(() => { if (limit >= blocks.length) return undefined; const t = setTimeout(() => setLimit(1e9), 450); return () => clearTimeout(t); }, [limit, blocks.length]);
   const saveT = useRef(0), snapT = useRef(0), root = useRef();
   const byName = useMemo(() => n => store.byName(n), [store]);
   const richApi = useRef({});                                    // the page-style editor of each block being edited (its menu choices go through it)
@@ -380,7 +382,7 @@ export function Editor({ note, store, toast, onOpen }) {
         <button class="chip" id="vdmSourceBtn" title="See this note as plain Markdown" onClick={() => { flushSave(); setSource(true); }}>Source</button>
       </div>
       <div class="doc">
-        {blocks.map((b, i) => (
+        {(limit >= blocks.length || active || flash || focusReq ? blocks : blocks.slice(0, limit)).map((b, i) => (
           <Block key={b.id} b={b} index={i} active={active === b.id} focusReq={focusReq} onFocusDone={fns.onFocusDone} onActivate={fns.onActivate}
             onText={fns.onInput} onKey={fns.onKey} onToggle={fns.onToggle} onOpenLink={fns.onOpen} byName={byName} ro={ro} dragging={drag === i} onDragStart={fns.dragStart} onDragOver={fns.dragOver} onDrop={fns.drop} flash={flash === b.id} only={blocks.length === 1} rich={rich} />
         ))}

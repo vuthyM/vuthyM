@@ -28,7 +28,7 @@ export function Dock({ modes, mode, go }) {
     if (now < s.until || Math.abs(tx - s.x) > .3 || Math.abs(tw - s.w) > .3 || Math.abs(s.vx) > 2 || Math.abs(s.vw) > 2) s.raf = requestAnimationFrame(tick);
   };
   const follow = (ms = 800) => { const s = sp.current; s.until = performance.now() + ms; s.last = 0; if (!s.raf) s.raf = requestAnimationFrame(tick); };
-  useEffect(() => { follow(900); }, [mode, open]);
+  useEffect(() => { follow(650); }, [mode, open]);
   useEffect(() => { const r = () => follow(300); window.addEventListener('resize', r); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => follow(300)); return () => { window.removeEventListener('resize', r); cancelAnimationFrame(sp.current.raf); sp.current.raf = 0; }; }, []);
   useEffect(() => {
     const k = e => {

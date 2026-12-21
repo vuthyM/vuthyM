@@ -7,6 +7,15 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.80.1', date: '2026-12-21', title: 'vdm: faster and smoother',
+    changes: [
+      ['improved', 'vdm: moving between pages is lighter. Long notes and long note lists draw the first screenful at once and the rest a moment later, so the slide starts sooner, and a note you have drawn before comes back without being worked out again.'],
+      ['improved', 'vdm: the embers are now small glows that the browser moves by itself (no script runs for them), the background drifts by sliding instead of zooming, and the mouse glow no longer blends with the page. All of it holds still while a page slides.'],
+      ['improved', 'vdm: the page bar no longer pushes the top row around when it opens and folds, and the bar, chips and Home card lose their live blur (the picture behind is already soft), which was costing a redraw on every frame.'],
+      ['improved', 'vdm: the long list of notes skips drawing rows that are off screen.'],
+    ],
+  },
+  {
     version: '2.80.0', date: '2026-12-21', title: 'vdm: it moves now (Effects)',
     changes: [
       ['new', 'vdm: a new Effects setting on Home (Full, Subtle or Off). It starts on Off if your computer asks for less motion, otherwise Full, and is kept in this browser only. Everything below follows it.'],

@@ -5,7 +5,18 @@ import DOMPurify from 'dompurify';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // a link to a web page opens in its own tab, so clicking one never takes you out of the app (and the page cannot reach back into it)
 DOMPurify.addHook('afterSanitizeAttributes', node => { if (node.tagName === 'A' && node.hasAttribute('href')) { node.setAttribute('target', '_blank'); node.setAttribute('rel', 'noopener noreferrer'); } });
+/* a block's HTML only depends on its text and on which [[links]] exist, so it is kept (the last 600): coming back to a note, or typing elsewhere, does not redo the work */
+const memo = new Map();
 export function renderBlock(text, byName) {
+  const t = String(text); let sig = '';
+  t.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, n) => { sig += byName ? (byName(n.split('#')[0].trim()) ? '1' : '0') : '1'; return m; });
+  const key = sig + '|' + t, hit = memo.get(key);
+  if (hit !== undefined) return hit;
+  const out = renderBlockNow(t, byName);
+  if (memo.size >= 600) memo.delete(memo.keys().next().value);
+  memo.set(key, out); return out;
+}
+function renderBlockNow(text, byName) {
   let src = String(text).replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, t, a) => {
     const name = t.split('#')[0].trim();
     const ok = byName ? !!byName(name) : true;

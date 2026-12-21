@@ -13,6 +13,8 @@ const lsSet = v => { try { localStorage.setItem(KEY, v); } catch (e) { /* storag
 
 let level = LEVELS.includes(lsGet()) ? lsGet() : (reduced() ? 'off' : 'full');
 const subs = new Set();
+/* the page is moving: ambient motion (see the slide rules in styles.css) holds still, so the move gets every frame */
+export const busy = () => {};
 const apply = () => { if (typeof document !== 'undefined') document.documentElement.setAttribute('data-fx', level); };
 apply();
 
@@ -23,51 +25,20 @@ export const fxChosen = () => LEVELS.includes(lsGet());
 export function setFx(v) { if (!LEVELS.includes(v)) return; level = v; lsSet(v); apply(); subs.forEach(f => { try { f(v); } catch (e) { /* ignore */ } }); }
 export const onFx = f => { subs.add(f); return () => subs.delete(f); };
 
-/* ---------- embers ---------- */
-function sprite(hue) {
-  const c = document.createElement('canvas'); c.width = c.height = 48;
-  const g = c.getContext('2d'), r = g.createRadialGradient(24, 24, 0, 24, 24, 24);
-  r.addColorStop(0, 'hsla(' + hue + ',100%,78%,1)'); r.addColorStop(.22, 'hsla(' + hue + ',100%,62%,.55)'); r.addColorStop(.6, 'hsla(' + (hue - 8) + ',100%,50%,.12)'); r.addColorStop(1, 'hsla(20,100%,45%,0)');
-  g.fillStyle = r; g.fillRect(0, 0, 48, 48);
-  return c;
-}
-
-export function startEmbers(canvas) {
-  if (!canvas || !canvas.getContext) return () => {};
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return () => {};
-  const sprites = [26, 34, 44].map(sprite);
-  let W = 0, H = 0, dpr = 1, ps = [], raf = 0, last = 0, alive = true;
-  /* the sparks are soft glows, so the canvas is drawn at half size and stretched by the page: a quarter of the pixels to fill */
-  const size = () => { dpr = .5; W = canvas.width = Math.max(1, Math.round(innerWidth * dpr)); H = canvas.height = Math.max(1, Math.round(innerHeight * dpr)); };
-  const want = () => { if (level === 'off') return 0; const n = Math.max(14, Math.min(40, Math.round(innerWidth * innerHeight / 60000))); return level === 'subtle' ? Math.round(n * .45) : n; };
-  const spawn = first => ({ x: Math.random() * W, y: first ? Math.random() * H : H + 12 * dpr, s: (3 + Math.random() * 7) * dpr, vy: (10 + Math.random() * 24) * dpr, sw: Math.random() * 6.28, sp: .35 + Math.random() * 1, amp: (5 + Math.random() * 14) * dpr, life: first ? Math.random() * 6 : 0, max: 6 + Math.random() * 8, k: (Math.random() * 3) | 0, ph: Math.random() * 6.28 });
-  const frame = t => {
-    raf = 0; if (!alive) return;
-    const dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
-    ctx.clearRect(0, 0, W, H);
-    const n = want();
-    while (ps.length < n) ps.push(spawn(ps.length < n * .8));
-    ctx.globalCompositeOperation = 'lighter';
-    for (let i = ps.length - 1; i >= 0; i--) {
-      const p = ps[i]; p.life += dt; p.y -= p.vy * dt; p.sw += p.sp * dt; p.x += Math.sin(p.sw) * p.amp * dt;
-      const a = Math.sin(Math.PI * Math.min(1, p.life / p.max));
-      if (p.life > p.max || p.y < -20 * dpr) { if (ps.length > n) { ps.splice(i, 1); continue; } ps[i] = spawn(false); continue; }
-      if (ps.length > n && a < .03) { ps.splice(i, 1); continue; }
-      ctx.globalAlpha = Math.min(.9, a * (.7 + .3 * Math.sin(p.life * 9 + p.ph)));
-      ctx.drawImage(sprites[p.k], p.x - p.s, p.y - p.s, p.s * 2, p.s * 2);
-    }
-    ctx.globalAlpha = 1;
-    if (level !== 'off' || ps.length) go();
-  };
-  function go() { if (!raf && alive && !document.hidden) raf = requestAnimationFrame(frame); }
-  const stopFrame = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
-  const vis = () => { if (document.hidden) stopFrame(); else { last = performance.now(); go(); } };
-  const lvl = () => { if (level === 'off') { ps = []; ctx.clearRect(0, 0, W, H); stopFrame(); } else go(); };
-  size(); window.addEventListener('resize', size); document.addEventListener('visibilitychange', vis);
-  const un = onFx(lvl);
-  if (level !== 'off') go();
-  return () => { alive = false; stopFrame(); window.removeEventListener('resize', size); document.removeEventListener('visibilitychange', vis); un(); };
+/* ---------- embers ----------
+   About thirty tiny glows, each one a plain element with one CSS animation (rise, sway and fade). The browser's compositor runs them on its own:
+   no script runs per frame, nothing is redrawn, and they hold still while a page slides. Subtle shows fewer; Off hides them (see styles.css). */
+export function startEmbers(box) {
+  if (!box || box.childNodes.length) return () => {};
+  const frag = document.createDocumentFragment(), N = 30;
+  for (let i = 0; i < N; i++) {
+    const e = document.createElement('i'), s = 8 + Math.random() * 14;
+    e.className = 'ember sw' + (i % 3);
+    e.style.cssText = '--x:' + (Math.random() * 100).toFixed(1) + '%;--s:' + s.toFixed(0) + 'px;--d:' + (10 + Math.random() * 10).toFixed(1) + 's;--dl:-' + (Math.random() * 20).toFixed(1) + 's;--h:' + (26 + Math.random() * 20).toFixed(0);
+    frag.appendChild(e);
+  }
+  box.appendChild(frag);
+  return () => { box.textContent = ''; };
 }
 
 /* ---------- cursor light and background lean ---------- */
@@ -101,12 +72,10 @@ export function settle() {
   try {
     const frame = document.querySelector('.frame'); if (!frame) return;
     clearTimeout(settleTimer);
-    delete frame.dataset.settle;
-    if (level === 'off') return;
+    if (level === 'off') { delete frame.dataset.settle; return; }
     let i = 0;
     for (const el of frame.querySelectorAll(PARTS)) { if (el.closest('.ghost')) continue; el.style.setProperty('--i', String(Math.min(i++, 12))); }
-    void frame.offsetWidth;
-    frame.dataset.settle = '1';
+    frame.dataset.settle = frame.dataset.settle === '1' ? '2' : '1';   // two names for the same motion: switching names restarts it with no forced layout
     settleTimer = setTimeout(() => { delete frame.dataset.settle; }, 1700);
   } catch (e) { /* ignore */ }
 }

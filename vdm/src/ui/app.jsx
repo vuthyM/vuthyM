@@ -36,6 +36,8 @@ export function App({ store, onSwitch }) {
   const first = store.byType('session')[0] || notes[0] || store.all()[0];
   const [path, setPath] = useState(first && first.path);
   const [q, setQ] = useState('');
+  const [rowLim, setRowLim] = useState(70);   // the first rows of the notes list are drawn at once, the rest a moment later (a big vault otherwise delays the page slide)
+  useEffect(() => { if (mode !== 'notes') { setRowLim(70); return undefined; } if (rowLim >= 1e9) return undefined; const t = setTimeout(() => setRowLim(1e9), 500); return () => clearTimeout(t); }, [mode, rowLim]);
   const [special, setSpecial] = useState('');
   const [making, setMaking] = useState(false);
   const [showing, setShowing] = useState(false);
@@ -68,7 +70,7 @@ export function App({ store, onSwitch }) {
   return (
     <div class={'frame m-' + mode}>
       <div class="fx bgfx" ref={bgfx} aria-hidden="true" />
-      <canvas class="fx embers" ref={embers} aria-hidden="true" />
+      <div class="fx embers" ref={embers} aria-hidden="true" />
       <div class="fx clight" ref={light} aria-hidden="true" />
       <header class="top">
         <div class="topl"><span class="chip camp" id="vdmCamp" title={store.vaultName}>{store.name}</span>
@@ -87,7 +89,7 @@ export function App({ store, onSwitch }) {
           <div class="findrow"><input class="find" type="search" placeholder="Search notes" aria-label="Search notes" value={q} onInput={e => setQ(e.currentTarget.value)} />{store.editing && <button class="chip plus" id="vdmNew" aria-label="New note" title="New note" onClick={() => setMaking(true)}>＋</button>}</div>
           <div class="spec"><button class="row" id="vdmSort" onClick={() => setSorting(true)} title="Tell vdm what each folder holds">Sort folders…</button><button class={'row' + (special === 'secrets' ? ' on' : '')} id="vdmSpecSecrets" onClick={() => setSpecial('secrets')}>Secrets</button><button class={'row' + (special === 'maps' ? ' on' : '')} id="vdmSpecMaps" onClick={() => setSpecial('maps')}>Maps</button></div>
           <div class="list">
-            {groups.map(([t, list]) => (
+            {(() => { let left = q.trim() ? 1e9 : rowLim; return groups.map(([t, list]) => { const part = left > 0 ? list.slice(0, left) : []; left -= list.length; return [t, part]; }).filter(g => g[1].length); })().map(([t, list]) => (
               <section key={t}>
                 <h4>{TYPE_LABEL[t].plural}</h4>
                 {list.map(n => <button key={n.path} class={'row' + (n.path === path ? ' on' : '')} data-note={n.path} onClick={() => { setSpecial(''); setPath(n.path); }}>{n.name}</button>)}

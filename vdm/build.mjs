@@ -9,7 +9,7 @@ const out = path.join(here, 'dist'); fs.mkdirSync(out, { recursive: true });
 const version = fs.readFileSync(path.join(here, 'VERSION'), 'utf8').trim();
 const result = await build({
   entryPoints: [path.join(here, 'src/ui/main.jsx')], bundle: true, write: false, outdir: out, format: 'iife',
-  jsx: 'automatic', jsxImportSource: 'preact', minify: true, target: ['chrome110', 'safari16'],
+  jsx: 'automatic', jsxImportSource: 'preact', minify: !process.env.NOMIN, target: ['chrome110', 'safari16'],
   nodePaths: [path.join(here, '../dmforge-v2/node_modules')],
   loader: { '.css': 'css', '.woff2': 'dataurl' }, legalComments: 'none', define: { __VDM_VERSION__: JSON.stringify(version) }, logLevel: 'warning',
 });

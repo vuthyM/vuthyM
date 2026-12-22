@@ -4,8 +4,6 @@ import { saveCombat, saveToBestiary, saveMonsterForm, deleteNote, goto } from '.
 import * as C from '../core/combat.js';
 import { loadSrd, srdLoaded, searchMonsters, monsterTypes, bestiaryNotes, noteMonster, combatSpec, statBlockMarkdown, crLabel, crXp, CR_STEPS, SRD_CREDIT } from '../core/monsters.js';
 import { Modal, Markdown } from './common.jsx';
-import * as Art from '../core/monart.js';
-import { silhouetteSvg } from '../core/silhouettes.js';
 import { blankMonster, monsterToForm, checkForm, readForm, parseStatBlock, abMod, SIZES, ABILITIES } from '../core/custommonster.js';
 
 const close = () => set({ dialog: null });
@@ -26,53 +24,6 @@ export function useMonsters() {
   return { all, mine, loading: s.settings.srdOn !== false && !srd && !err, err };
 }
 
-
-/* a monster's picture: your own if you attached one, otherwise a drawn silhouette for its type. */
-function useMonPic(m) {
-  const s = useApp();
-  const [url, setUrl] = useState('');
-  const [tick, setTick] = useState(0);
-  useEffect(() => Art.onPics(() => setTick(n => n + 1)), []);
-  useEffect(() => {
-    let live = true;
-    setUrl('');
-    if (m) Art.urlFor(s.vault, m.key).then(u => { if (live) setUrl(u); });
-    return () => { live = false; };
-  }, [m && m.key, s.vault, tick]);
-  return url;
-}
-
-/* the picture on the paper. With `edit`, buttons to add, change or remove your own. */
-function MonPortrait({ m, edit }) {
-  const s = useApp();
-  const url = useMonPic(m);
-  const [busy, setBusy] = useState(false);
-  const pick = async e => {
-    const f = e.currentTarget.files && e.currentTarget.files[0];
-    e.currentTarget.value = '';
-    if (!f) return;
-    setBusy(true);
-    try { await Art.put(s.vault, m.key, f); toast('Picture saved on ' + Art.where(s.vault) + '.'); }
-    catch (err) { toast(err && err.message ? err.message : 'Could not save that picture.', true); }
-    setBusy(false);
-  };
-  const drop = async () => {
-    setBusy(true);
-    try { await Art.remove(s.vault, m.key); toast('Picture removed.'); } catch (err) { toast(err && err.message ? err.message : 'Could not remove that picture.', true); }
-    setBusy(false);
-  };
-  return (
-    <figure class={'mon-art' + (url ? ' has' : '')} id="monArt" data-has={url ? '1' : '0'}>
-      {url ? <img src={url} alt={'Picture of ' + m.n} /> : <div class="mon-sil" aria-hidden="true" dangerouslySetInnerHTML={{ __html: silhouetteSvg(m.t, 'ms') }} />}
-      {edit && (
-        <figcaption class="mon-art-btns">
-          <label class="btn btn-sm" id="monArtAdd" aria-disabled={busy}>{url ? 'Change picture' : 'Add picture'}<input type="file" accept="image/*" hidden disabled={busy} onChange={pick} /></label>
-          {url && <button class="btn btn-sm btn-ghost" id="monArtDel" disabled={busy} onClick={drop}>Remove</button>}
-        </figcaption>
-      )}
-    </figure>
-  );
-}
 
 /* the form for a custom monster. `start` is the form to begin with; onSave gets the finished form, onCancel throws it away. */
 function MonsterEditor({ start, editing, onSave, onCancel }) {
@@ -218,7 +169,7 @@ export function MonsterLibrary() {
               </div>
               {!S.combat && <div class="small" style="color:var(--accent-text,var(--accent))">Start a combat first, then add monsters to it.</div>}
               {m.src === 'note' && own && own.edited && <div class="small muted" id="mlEditedNote">This note was changed outside the form, so open it to edit. “Copy and edit” still works.</div>}
-              <div class="ml-block" id="mlBlock"><MonPortrait m={m} edit /><Markdown body={md} index={idx} rev={0} /></div>
+              <div class="ml-block" id="mlBlock"><Markdown body={md} index={idx} rev={0} /></div>
             </>
           ) : <p class="muted" id="mlHint">Pick a monster on the left to see its stat block.</p>}
           {all.some(x => x.src === 'srd') && <p class="small muted" id="mlCredit" style="margin-top:12px">{SRD_CREDIT}</p>}
@@ -242,7 +193,7 @@ export function StatBlockDialog({ k, name }) {
   }, [k]);
   return (
     <Modal title={name || (m && m.n) || 'Stat block'} onClose={close} wide focusFirst={false}>
-      {m ? <div class="ml-block" id="sbBlock"><MonPortrait m={m} /><Markdown body={statBlockMarkdown(m)} index={idx} rev={0} /></div> : missing ? <p class="muted">That stat block is not available any more.</p> : <p class="muted">Loading…</p>}
+      {m ? <div class="ml-block" id="sbBlock"><Markdown body={statBlockMarkdown(m)} index={idx} rev={0} /></div> : missing ? <p class="muted">That stat block is not available any more.</p> : <p class="muted">Loading…</p>}
       {m && m.src === 'srd' && <p class="small muted">{SRD_CREDIT}</p>}
       <div class="modal-actions"><button class="btn btn-primary" onClick={close}>Close</button></div>
     </Modal>

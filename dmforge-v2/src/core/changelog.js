@@ -7,11 +7,15 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
-    version: '2.81.0', date: '2026-12-22', title: 'Pictures for monsters',
+    version: '2.81.1', date: '2026-12-22', title: 'Monster pictures taken out',
     changes: [
-      ['new', 'Monster library: every monster has a picture on its stat-block paper. Until you add your own, it shows a drawn silhouette for its creature type (dragon, undead, fey and so on).'],
-      ['new', 'Add picture, Change picture and Remove sit under it. Your picture is shrunk to 640 px and kept on your server (or in this browser when you are not signed in to one), never in the public code. It shows in the fight tracker\'s stat block too.'],
-      ['improved', 'The server has a separate shelf for monster pictures (mon-list, mon-get, mon-put and mon-delete). Older apps ignore it.'],
+      ['improved', 'The monster pictures from 2.81.0 are taken out again, so the Monster library is as it was in 2.80.3. Nothing of yours is touched: no pictures were saved anywhere.'],
+    ],
+  },
+  {
+    version: '2.81.0', date: '2026-12-22', title: 'Pictures for monsters', status: 'rolled-back',
+    changes: [
+      ['new', 'Monster library: every monster had a picture on its stat-block paper, a drawn silhouette by creature type until you added your own. Taken out in 2.81.1.'],
     ],
   },
   {

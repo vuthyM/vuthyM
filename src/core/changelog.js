@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.81.3', date: '2026-12-22', title: 'vdm: a simpler tab icon',
+    changes: [
+      ['improved', 'vdm: the tab icon is now a plain gold hexagon with a v in it, with nothing behind it, so it sits cleanly on a light or dark tab bar. (The installed-app icon is unchanged.)'],
+    ],
+  },
+  {
     version: '2.81.2', date: '2026-12-22', title: 'vdm: the tab icon stays',
     changes: [
       ['fixed', 'vdm: the page named no icon of its own, so the browser showed the vdm icon for a moment and then fell back to a plain one. The page now carries its icon (and the server names the PNG one too), so it stays.'],

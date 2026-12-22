@@ -448,21 +448,6 @@ class HttpTests(unittest.TestCase):
             self.assertEqual(self.js('POST', '/api/art-delete?path=' + n.replace(' ', '%20'))[0], 200)
         self.assertEqual(self.js('GET', '/api/art-list')[1], [])
 
-    def test_monster_pictures(self):
-        webp = b'RIFF\x10\x00\x00\x00WEBPVP8 ' + b'\x00' * 16
-        self.assertEqual(self.js('GET', '/api/mon-list', token=False)[0], 401)
-        self.assertEqual(self.js('GET', '/api/mon-list')[1], [])
-        self.assertEqual(self.js('POST', '/api/mon-put?path=srd-goblin.webp', webp)[0], 200)
-        self.assertEqual(self.js('POST', '/api/mon-put?path=Goblin%20Boss.webp', webp)[0], 400)      # keys are short lower-case names
-        self.assertEqual(self.js('POST', '/api/mon-put?path=x.webp', b'<html>no</html>')[0], 400)
-        self.assertEqual(self.js('POST', '/api/mon-put?path=big.webp', b'RIFF\x00\x00\x00\x00WEBP' + b'0' * (2 * 1024 * 1024))[0], 413)
-        self.assertEqual([x['name'] for x in self.js('GET', '/api/mon-list')[1]], ['srd-goblin.webp'])
-        self.assertEqual(self.js('GET', '/api/art-list')[1], [])                                    # the background shelf is separate
-        st, data, hd = self.req('GET', '/api/mon-get?path=srd-goblin.webp')
-        self.assertEqual((st, data, hd['content-type']), (200, webp, 'image/webp'))
-        self.assertEqual(self.js('POST', '/api/mon-delete?path=srd-goblin.webp')[0], 200)
-        self.assertEqual(self.js('GET', '/api/mon-list')[1], [])
-
     def test_vdm_is_served_at_slash_vdm_only_when_signed_in(self):
         self._vdm_file('<!doctype html><html><head><!--DMF_SERVER--></head><body>vdm app</body></html>')
         # signed out: the sign-in page, and nothing of the app

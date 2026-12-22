@@ -21,7 +21,7 @@ button{cursor:pointer}
 .muted{color:var(--text-3)}
 .spacer{flex:1}
 
-.frame{position:fixed;inset:0;display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:44px minmax(0,1fr);gap:0 8px;padding:0 6px 6px;isolation:isolate}
+.frame{position:fixed;inset:0;display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:52px minmax(0,1fr);gap:0 8px;padding:0 6px 6px;isolation:isolate}
 .bgfx{position:fixed;inset:-60px;z-index:-3;pointer-events:none;will-change:transform,translate;
   background:
    radial-gradient(170px 360px at 70% 30%,rgba(240,217,160,.62),transparent 100%),radial-gradient(160px 340px at 44% 34%,rgba(185,149,86,.45),transparent 100%),
@@ -49,7 +49,7 @@ button{cursor:pointer}
 .row.on{background:rgba(255,255,255,.13);color:var(--text)}
 
 .stage{overflow-y:auto;min-height:0;display:flex;justify-content:center;padding:0 0 14px;scrollbar-width:thin}
-.sheet{width:820px;max-width:100%;align-self:flex-start;background:var(--glass);border:1px solid rgba(255,255,255,.14);border-radius:18.6px;padding:64px 82px 96px;box-shadow:0 4px 12px -8px rgba(0,0,0,.6);text-shadow:0 1px 2px rgba(0,0,0,.6);min-height:calc(100vh - 70px)}
+.sheet{width:820px;max-width:100%;align-self:flex-start;background:var(--glass);border:1px solid rgba(255,255,255,.14);border-radius:18.6px;padding:64px 82px 96px;box-shadow:0 4px 12px -8px rgba(0,0,0,.6);text-shadow:0 1px 2px rgba(0,0,0,.6);min-height:calc(100vh - 78px)}
 .sheet h1{margin:0 0 10px;font:700 31.5px/37.8px var(--ui);letter-spacing:-.79px}
 .props{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 22px}
 .prop{font:400 11.5px var(--ui);color:var(--text-2);padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--glass-line)}
@@ -540,3 +540,7 @@ html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,
 
 /* the open bar sits over the middle of the top row, so what is on the left stops short of it (the open note's name shrinks instead of hiding behind the bar) */
 @media (min-width:1000px){.topl{max-width:calc(50vw - 306px)}}
+
+/* the top row is 52px: the bar (38px, 6px down) leaves the same 8px gap to the panels as the panels have between themselves */
+.top{align-items:start}
+.topl,.topr{margin-top:3.5px}

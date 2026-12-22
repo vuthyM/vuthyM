@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.80.3', date: '2026-12-22', title: 'vdm: more room under the bar',
+    changes: [
+      ['improved', 'vdm: the bar had almost no gap to the panels below it. The top row is taller now, so the bar sits 8px clear of the panels, the same spacing the panels have between themselves.'],
+    ],
+  },
+  {
     version: '2.80.2', date: '2026-12-21', title: 'vdm: the bar no longer hides the open note\'s name',
     changes: [
       ['fixed', 'vdm: the open bar covered the open note\'s name chip on wide windows. What sits on the left of the top row now stops short of the bar, and the note\'s name shrinks with an ellipsis instead.'],

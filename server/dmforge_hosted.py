@@ -330,7 +330,7 @@ class Handler(BaseHTTPRequestHandler):
         info = json.dumps({'name': State.name, 'token': '', 'hosted': True})
         inject = '<script src="/prefs.js"></script><script>window.__DMF_SERVER__=%s;</script>' % info.replace('<', '\\u003c')
         if vdm:
-            inject = ('<link rel="manifest" href="/vdm.webmanifest"><link rel="apple-touch-icon" href="/vdm-icons/apple-touch-icon.png">'
+            inject = ('<link rel="icon" type="image/png" sizes="192x192" href="/vdm-icons/icon-192.png"><link rel="manifest" href="/vdm.webmanifest"><link rel="apple-touch-icon" href="/vdm-icons/apple-touch-icon.png">'
                       '<meta name="theme-color" content="#11121f"><meta name="apple-mobile-web-app-capable" content="yes">') + inject
         raw = html.replace('<!--DMF_SERVER-->', inject, 1).encode('utf-8')
         tag = hashlib.sha1(raw).hexdigest()[:20]

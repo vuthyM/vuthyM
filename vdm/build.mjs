@@ -15,8 +15,11 @@ const result = await build({
 });
 let js = '', css = '';
 for (const f of result.outputFiles) { if (f.path.endsWith('.js')) js = f.text; else if (f.path.endsWith('.css')) css = f.text; }
+/* the app's icon (pwa/icon.svg) as the tab icon, inlined so the single file stays single and works signed out, offline and from a file */
+const icon = 'data:image/svg+xml,' + encodeURIComponent(fs.readFileSync(path.join(here, 'pwa/icon.svg'), 'utf8').replace(/\s*\n\s*/g, ''));
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>vdm</title>
+<link rel="icon" type="image/svg+xml" href="${icon}">
 <!--DMF_SERVER-->
 <style>${css}</style></head><body><div id="root"></div><script>${js.replace(/<\/script/gi, '<\\/script')}</script></body></html>
 `;

@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.81.2', date: '2026-12-22', title: 'vdm: the tab icon stays',
+    changes: [
+      ['fixed', 'vdm: the page named no icon of its own, so the browser showed the vdm icon for a moment and then fell back to a plain one. The page now carries its icon (and the server names the PNG one too), so it stays.'],
+    ],
+  },
+  {
     version: '2.81.1', date: '2026-12-22', title: 'Monster pictures taken out',
     changes: [
       ['improved', 'The monster pictures from 2.81.0 are taken out again, so the Monster library is as it was in 2.80.3. Nothing of yours is touched: no pictures were saved anywhere.'],

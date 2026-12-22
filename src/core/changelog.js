@@ -7,6 +7,14 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.81.0', date: '2026-12-22', title: 'Pictures for monsters',
+    changes: [
+      ['new', 'Monster library: every monster has a picture on its stat-block paper. Until you add your own, it shows a drawn silhouette for its creature type (dragon, undead, fey and so on).'],
+      ['new', 'Add picture, Change picture and Remove sit under it. Your picture is shrunk to 640 px and kept on your server (or in this browser when you are not signed in to one), never in the public code. It shows in the fight tracker\'s stat block too.'],
+      ['improved', 'The server has a separate shelf for monster pictures (mon-list, mon-get, mon-put and mon-delete). Older apps ignore it.'],
+    ],
+  },
+  {
     version: '2.80.3', date: '2026-12-22', title: 'vdm: more room under the bar',
     changes: [
       ['improved', 'vdm: the bar had almost no gap to the panels below it. The top row is taller now, so the bar sits 8px clear of the panels, the same spacing the panels have between themselves.'],

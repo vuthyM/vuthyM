@@ -790,6 +790,15 @@ textarea.ct-text{display:block;resize:none;overflow:hidden;min-height:2.3em;line
 .ml-item:hover{background:var(--surface-2)}
 .ml-item.on{background:color-mix(in srgb,var(--accent) 9%,var(--surface-2));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,var(--border))}
 .ml-main{min-width:0}
+.mon-art{float:right;width:148px;margin:2px 0 10px 16px;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.mon-art img,.mon-sil{display:block;width:100%;aspect-ratio:1;border-radius:6px}
+.mon-art img{object-fit:cover;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 4px 12px rgba(0,0,0,.28)}
+.mon-sil{box-sizing:border-box;padding:16px;color:color-mix(in srgb,var(--accent) 34%,transparent);border:1px dashed color-mix(in srgb,var(--accent) 38%,transparent)}
+.mon-sil svg{display:block;width:100%;height:100%}
+.mon-art-btns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.mon-art-btns .btn{font-size:12px;padding:3px 8px;min-height:0;cursor:pointer}
+.mon-art-btns label[aria-disabled=true]{opacity:.55;pointer-events:none}
+@media (max-width:520px){.mon-art{width:104px;margin-left:10px}}
 .ml-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .ml-block{max-height:52vh;overflow:auto;padding-right:6px}
 @media (max-width:760px){.ml{grid-template-columns:minmax(0,1fr)}.ml-list,.ml-block{max-height:36vh}}

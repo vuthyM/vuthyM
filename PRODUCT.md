@@ -47,7 +47,7 @@ A DM's own campaign, its own notes and the table's rhythm are the product, not a
 
 - A fully loaded practice campaign, **Ashfall** (16 NPCs, 4 players, 9 places, 5 factions, 7 plot threads, 6 sessions, a Bestiary, handouts, clocks), built into the app (`src/core/showcase.js`, `demo.js`); the DM's real campaign data lives on their server and is not in the repository.
 - The existing app, in two layouts, and screenshots of the three rejected concept mock-ups and the Cockpit (kept as anti-reference, not as the look to refine).
-- A written history of owner decisions and open work: the knowledge snapshot `DM-Forge-knowledge-snapshot.md` and `dmforge-v2/UI-OVERHAUL-PLAN.md`.
+- A written history of owner decisions and open work: the knowledge snapshot `DM-Forge-knowledge-snapshot.md` (kept in the private DMAtlas repository, folder `docs/`) and `dmforge-v2/UI-OVERHAUL-PLAN.md`.
 - No photographs, brand artwork, logo or player-facing material exist; none should be invented as fact.
 
 ## Product Principles

@@ -7,6 +7,14 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.82.0', date: '2026-12-28', title: 'The fight and the tokens on the map are one',
+    changes: [
+      ['new', 'Combat and DMAtlas 0.16: everyone in the fight can be placed on a DMAtlas map as a token. Hit points, temporary hit points and conditions are the same in both places, whichever you change, and the token whose turn it is glows. Changes made on the map are in the combat log and Undo too.'],
+      ['new', 'Add to fight, on a token in DMAtlas, puts that creature in the fight here. A monster the library knows brings its hit points, armour class and initiative bonus, and initiative is rolled; a party member who is in the fight already is simply linked.'],
+      ['improved', 'Damage dealt on the map while DM Forge is closed is taken in when you open it again. (Needs the DM Forge server; nothing changes when DM Forge is opened as a file.)'],
+    ],
+  },
+  {
     version: '2.81.3', date: '2026-12-22', title: 'vdm: a simpler tab icon',
     changes: [
       ['improved', 'vdm: the tab icon is now a plain gold hexagon with a v in it, with nothing behind it, so it sits cleanly on a light or dark tab bar. (The installed-app icon is unchanged.)'],

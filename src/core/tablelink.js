@@ -1,0 +1,81 @@
+/* The fight and the tokens on a DMAtlas map are the same creatures. This says what DMAtlas is told about the fight, and what a change made on
+   a token means for it. No page code in here, so it can be tested; ui/tablelink.js does the talking. */
+import { addCombatant, damage, heal, logEvent, toggleCondition } from './combat.js';
+
+const SQUARES = { tiny: 0.5, small: 1, medium: 1, large: 2, huge: 3, gargantuan: 4 };
+/* a size in words ("Large", "Medium or Small") as squares on the map */
+export const squaresOf = sz => SQUARES[(/tiny|small|medium|large|huge|gargantuan/i.exec(String(sz || '')) || [''])[0].toLowerCase()] || 1;
+
+const cut = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
+const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
+
+/* the whole fight as DMAtlas is told it (it asks for no more: no notes, no log, no armour class). seen: the last change from there that is in it. */
+export function tableView(state, seen = 0, sizeOf = () => 1) {
+  if (!state) return { id: '', round: 0, turn: '', seen, list: [] };
+  const cur = state.combatants[state.turn];
+  return {
+    id: state.id, round: int(state.round, 0, 1e6), turn: cur && state.opened ? cur.id : '', seen,
+    list: state.combatants.slice(0, 200).map(c => ({
+      id: c.id, name: cut(c.name, 80), pc: !!c.pc, hp: int(c.hp, 0, 99999), max: int(c.maxHp, 0, 99999), temp: int(c.temp, 0, 9999),
+      conds: [...new Set((c.conds || []).map(x => cut(x, 40)).filter(Boolean))].slice(0, 20), size: sizeOf(c), token: c.token || '',
+    })),
+  };
+}
+
+/* one creature's hit points, temporary hit points and conditions become what they are on its token; the log says it as if it was done here */
+function match(state, c, e) {
+  const was = { hp: c.hp, temp: c.temp || 0 };
+  const hp = int(e.hp, 0, 99999), temp = int(e.temp, 0, 9999), max = int(e.max, 0, 99999);
+  let changed = false;
+  if (max && max !== c.maxHp) { c.maxHp = max; changed = true; }
+  const lost = Math.max(0, was.hp - hp) + Math.max(0, was.temp - temp);
+  if (lost && (hp === was.hp || temp === 0 || temp >= was.temp)) { if (temp >= was.temp) c.temp = 0; damage(state, c.id, lost); changed = true; }
+  else if (hp > was.hp) { heal(state, c.id, hp - was.hp); changed = true; }
+  if (c.hp !== hp) { c.hp = hp; changed = true; }
+  if ((c.temp || 0) !== temp) { if (temp > was.temp) logEvent(state, c.name + ' has ' + temp + ' temporary hit points'); c.temp = temp; }
+  if (temp !== was.temp) changed = true;
+  const want = new Set((e.conds || []).map(x => cut(x, 40)).filter(Boolean));
+  for (const k of [...c.conds]) if (!want.has(cut(k, 40))) { toggleCondition(state, c.id, k); changed = true; }
+  for (const k of want) if (!c.conds.some(x => cut(x, 40) === k)) { toggleCondition(state, c.id, k); changed = true; }
+  return changed;
+}
+
+/* the changes that came from the map, oldest first, except those up to `seen`. specFor(name): the stats of a known monster, or null.
+   -> { seen, changed, joined: [names] } */
+export function applyEdits(state, edits, seen = 0, specFor = () => null) {
+  const out = { seen, changed: false, joined: [] };
+  for (const e of [...(edits || [])].filter(x => x && x.n > seen).sort((a, b) => a.n - b.n)) {
+    out.seen = e.n;
+    if (!e.join) {
+      const c = state.combatants.find(x => x.id === e.id);
+      if (c && match(state, c, e)) out.changed = true;
+      continue;
+    }
+    if (!e.token || state.combatants.some(c => c.token === e.token)) continue;
+    const name = cut(e.name, 80) || 'Creature';
+    const known = e.pc && state.combatants.find(c => c.pc && !c.token && c.name.toLowerCase() === name.toLowerCase());     // the party is often in the fight already
+    if (known) { known.token = e.token; out.changed = true; continue; }
+    const spec = e.pc ? null : specFor(name);
+    const had = new Set(state.combatants.map(c => c.id));
+    addCombatant(state, { ...(spec || {}), name, pc: !!e.pc, init: e.pc ? 0 : 'roll', hp: e.max ? e.hp : spec ? spec.hp : 1, maxHp: e.max || (spec ? spec.maxHp : 1) });
+    const c = state.combatants.find(x => !had.has(x.id));
+    c.token = e.token;
+    c.temp = int(e.temp, 0, 9999);
+    c.conds = (e.conds || []).map(x => cut(x, 40)).filter(Boolean);
+    out.joined.push(name);
+    out.changed = true;
+  }
+  return out;
+}
+
+/* "Goblin Boss 3" -> the monster of that name, else the longest name it contains ("Young Red Dragon" before "Dragon") */
+export function monsterByName(list, name) {
+  const plain = s => ' ' + String(s || '').toLowerCase().replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  const n = plain(name);
+  let best = null;
+  for (const m of list) {
+    const k = plain(m.n);
+    if (k.length > 2 && n.includes(k) && (!best || k.length > plain(best.n).length)) best = m;
+  }
+  return best;
+}

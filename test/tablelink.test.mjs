@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { newCombat, addCombatant, damage, nextTurn, toggleCondition } from '../src/core/combat.js';
+import { tableView, applyEdits, squaresOf, monsterByName } from '../src/core/tablelink.js';
+
+const fight = () => { const s = newCombat(); addCombatant(s, { name: 'Mira', pc: true, init: 15, hp: 20 }); addCombatant(s, { name: 'Goblin', init: 10, hp: 7, count: 2 }); return s; };
+const logOf = s => (s.log || []).filter(e => e.kind === 'event').map(e => e.text);
+
+test('the table hears names, hit points, conditions and whose turn it is, and nothing else', () => {
+  const s = fight();
+  s.combatants[0].note = 'secret'; s.combatants[0].ac = 17;
+  assert.equal(tableView(s).turn, '', 'no turn before the fight has begun');
+  nextTurn(s); toggleCondition(s, s.combatants[1].id, 'Prone');
+  const v = tableView(s, 4);
+  assert.equal(v.turn, s.combatants[1].id); assert.equal(v.seen, 4);
+  assert.deepEqual(v.list[1], { id: s.combatants[1].id, name: 'Goblin 1', pc: false, hp: 7, max: 7, temp: 0, conds: ['Prone'], size: 1, token: '' });
+  assert.ok(!JSON.stringify(v).includes('secret'));
+  assert.deepEqual(tableView(null), { id: '', round: 0, turn: '', seen: 0, list: [] });
+});
+
+test('damage, healing, temporary points and conditions from a token are logged as if done here, once', () => {
+  const s = fight(), g = s.combatants[1], m = s.combatants[0];
+  m.temp = 5;
+  const e = [{ n: 1, id: g.id, hp: 3, max: 7, temp: 0, conds: ['Prone'] }, { n: 2, id: m.id, hp: 18, max: 20, temp: 0, conds: [] }];
+  const r = applyEdits(s, e, 0);
+  assert.deepEqual([r.seen, r.changed, g.hp, g.conds, m.hp, m.temp], [2, true, 3, ['Prone'], 18, 0]);
+  assert.deepEqual(logOf(s), ['Goblin 1 took 4 (7 \u2192 3)', 'Goblin 1 is now Prone', 'Mira took 7 (20 \u2192 18), 5 absorbed by temporary hit points']);
+  damage(s, g.id, 1);
+  assert.equal(applyEdits(s, e, r.seen).changed, false); assert.equal(g.hp, 2, 'the same news twice changes nothing');
+  applyEdits(s, [{ n: 3, id: g.id, hp: 7, max: 7, temp: 2, conds: [] }], 2);
+  assert.deepEqual([g.hp, g.temp, g.conds], [7, 2, []]);
+  applyEdits(s, [{ n: 4, id: 'gone', hp: 1, max: 1, temp: 0, conds: [] }], 3);
+  // every mix of losing and gaining ends exactly where the token is
+  let n = 5;
+  for (const hp of [0, 3, 7, 9]) for (const temp of [0, 1, 4]) { applyEdits(s, [{ n, id: g.id, hp, max: 9, temp, conds: [] }], n - 1); n++; assert.deepEqual([g.hp, g.temp, g.maxHp], [hp, temp, 9]); }
+});
+
+test('a token joins: the party member already there is linked, a known monster brings its stats, nobody joins twice', () => {
+  const s = fight(), spec = name => (/ogre/i.test(name) ? { name: 'Ogre', hp: 59, maxHp: 59, ac: 11, bonus: -1, mon: 'ogre', legendary: 0, uses: [] } : null);
+  const j = (n, token, name, more = {}) => ({ n, join: true, token, name, pc: false, hp: 0, max: 0, temp: 0, conds: [], ...more });
+  const r = applyEdits(s, [j(1, 't1', 'mira', { pc: true, hp: 5, max: 5 }), j(2, 't2', 'Ogre 2'), j(3, 't3', 'Door', { hp: 4, max: 10, conds: ['On fire'] }), j(4, 't2', 'Ogre 2')], 0, spec);
+  assert.deepEqual(r.joined, ['Ogre 2', 'Door']); assert.equal(s.combatants.length, 5);
+  const by = t => s.combatants.find(c => c.token === t);
+  assert.deepEqual([by('t1').name, by('t1').hp], ['Mira', 20]);
+  assert.deepEqual([by('t2').name, by('t2').hp, by('t2').ac, by('t2').mon], ['Ogre 2', 59, 11, 'ogre']);
+  assert.deepEqual([by('t3').hp, by('t3').maxHp, by('t3').conds], [4, 10, ['On fire']]);
+});
+
+test('sizes and names', () => {
+  assert.deepEqual(['Tiny', 'Medium or Small', 'Large', 'Huge', 'Gargantuan', ''].map(squaresOf), [0.5, 1, 2, 3, 4, 1]);
+  const l = [{ n: 'Dragon' }, { n: 'Young Red Dragon' }, { n: 'Goblin' }];
+  assert.equal(monsterByName(l, 'Young Red Dragon 2').n, 'Young Red Dragon'); assert.equal(monsterByName(l, 'Hobgoblin'), null); assert.equal(monsterByName(l, 'goblin').n, 'Goblin');
+});

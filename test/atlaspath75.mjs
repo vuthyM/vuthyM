@@ -27,16 +27,16 @@ try {
   ok(await page.locator('input[name=token]').count() === 1, 'sign-in page shown');
   await page.fill('input[name=token]', TOKEN); await page.click('button[type=submit]');
   await page.waitForURL(/\/dmatlas\/$/); 
-  await page.waitForSelector('.title, .card, a.btn.primary', { timeout: 8000 }).catch(() => {});
+  await page.waitForSelector('a.title', { timeout: 8000 }).catch(() => {});
   ok(page.url().endsWith('/dmatlas/'), 'after sign-in: ' + page.url());
-  const link = await page.locator('a.btn.primary').first().getAttribute('href').catch(() => null);
+  const link = await page.locator('a.title').first().getAttribute('href').catch(() => null);
   ok(!!link && !link.startsWith('/'), 'map link is relative: ' + link);
   ok(await page.locator('a.title').count() >= 1, 'library lists the sample dungeon');
   // css + font actually loaded
   const fonts = await page.evaluate(async () => { await Promise.all([document.fonts.load('16px "IM Fell English"'), document.fonts.load('16px Caveat')]); return [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family); });
   ok(fonts.length >= 1, 'fonts loaded: ' + fonts.join(','));
   // open editor
-  await page.locator('a.btn.primary').first().click();
+  await page.locator('a.title').first().click();
   await page.waitForURL(/\/dmatlas\/editor\.html\?id=/);
   await page.waitForSelector('canvas', { timeout: 8000 });
   ok(true, 'editor opened at ' + page.url());

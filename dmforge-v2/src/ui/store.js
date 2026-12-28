@@ -55,6 +55,7 @@ resetTabs();
 
 const subs = new Set();
 export function emit() { subs.forEach(f => f()); }
+export function subscribe(f) { subs.add(f); return () => subs.delete(f); }
 /* Moving to another section or note can lose what is being typed in an editor, so a guard (installed by the app) gets to
    save it, or ask, first. It returns true when it is holding the move back (it applies it later with setNow). */
 let navGuard = null;

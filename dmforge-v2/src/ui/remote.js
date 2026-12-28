@@ -6,6 +6,7 @@
 import { S, emit, toast } from './store.js';
 import { topFolders } from '../core/campaign.js';
 import { prefsCheck } from './prefs.js';
+import { startTableLink } from './tablelink.js';
 
 let started = false, beat = null, syncing = false;
 const seqKey = () => 'dmforge:seq:' + (S.vault ? S.vault.name : '');
@@ -28,6 +29,7 @@ export function startRemote(vault) {
   setInterval(() => { if (!document.hidden && S.online) syncRemote(); }, 30000);
   registerWorker();
   keepStorage();
+  startTableLink();
 }
 
 /* ask the browser not to clear what this site has saved (the offline copy and unpushed changes) when the disk gets full */

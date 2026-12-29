@@ -1,3 +1,4 @@
+import { linkedNote, linkDone, inCampaign } from '../lib/link.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Editor } from './editor.jsx';
 import { Planner } from './planner.jsx';
@@ -58,6 +59,14 @@ export function App({ store, onSwitch }) {
     if (n) setPath(n.path);
     else toast('There is no note called “' + name + '” yet.', { label: 'Make it', run: async () => { const m = await store.create('npc', name); if (m) setPath(m.path); setToast(null); } });
   };
+  useEffect(() => { // a link to a note (lib/link.js), when the page opens and while it is open
+    const follow = () => {
+      const p = linkedNote(); if (!p || !inCampaign(p, store.name)) return;
+      linkDone();
+      if (store.note(p)) { setSpecial(''); go('notes', p); } else toast('The note “' + p.split('/').pop().replace(/\.md$/, '') + '” is not there any more. It may have been moved or renamed.');
+    };
+    follow(); window.addEventListener('hashchange', follow); return () => window.removeEventListener('hashchange', follow);
+  }, [store]);
   const archive = async n => {
     try { const old = await store.archive(n.path); if (old == null) return; const next = store.byType(n.type)[0] || store.all()[0]; setPath(next ? next.path : ''); toast('Archived “' + n.name + '”. It is in the vault\'s trash.', { label: 'Undo', run: async () => { await store.save(n.path, old); setPath(n.path); setToast(null); } }); }
     catch (e) { toast(e.readOnly ? 'Turn editing on first.' : 'Could not archive: ' + e.message); }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { FsaVault, ServerVault } from '../../../dmforge-v2/src/core/vault.js';
 import { idbGet, idbSet } from '../../../dmforge-v2/src/core/idb.js';
+import { linkedNote, inCampaign } from '../lib/link.js';
 import { campaignFolders, openCampaignStore, openPractice } from '../lib/store.js';
 
 /* The first screen: open a folder of notes, connect to a server, or try the practice campaign. */
@@ -23,6 +24,8 @@ export function Welcome({ onOpen }) {
     try {
       const f = await campaignFolders(v);
       if (!f.length) { setErr('No campaign folders found in “' + v.name + '”. A campaign is a folder of notes inside the vault.'); setView('home'); return; }
+      const link = linkedNote(), asked = link && f.find(x => inCampaign(link, x.name));
+      if (asked) return openCamp(v, asked.name);
       const remembered = lsGet('vdm:camp|' + v.name);
       if (f.length === 1 || (remembered && f.some(x => x.name === remembered))) return openCamp(v, f.length === 1 ? f[0].name : remembered);
       setVault(v); setFolders(f); setView('pick');

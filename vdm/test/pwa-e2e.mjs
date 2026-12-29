@@ -10,6 +10,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vdmp-')); const vault = path.
 const put = (p, t) => { const f = path.join(vault, p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); };
 put('Ashfall/Sessions/Session 1.md', '---\nnumber: 1\n---\n# Session 1\n\n## Prep\n\n- Meet [[Old Tam]]\n');
 put('Ashfall/NPCs/Old Tam.md', '# Old Tam\n\nA ferryman.\n');
+put('Second/NPCs/Bram.md', '# Bram\n\nElsewhere.\n');
 for (let i = 0; i < 60; i++) put('Ashfall/NPCs/Extra ' + i + '.md', '# Extra ' + i + '\n');
 spawnSync('python3', ['-I', path.join(root, 'server', 'dmforge_io.py'), 'import', '--data', data, vault], { encoding: 'utf8' });
 const PORT = 8796, TOKEN = 'vdm-pwa-token-0123456789';
@@ -44,6 +45,16 @@ check('the server leaves out notes the page already has', sent >= 0);
 await fetch(base + '/api/write?path=' + encodeURIComponent('Ashfall/NPCs/Old Tam.md'), { method: 'POST', headers: { 'X-DMF-Token': TOKEN }, body: '# Old Tam\n\nA ferryman. Now a spy.\n' }).then(r => r.json());
 await pg.reload(); await pg.waitForSelector('.home');
 check('a note changed elsewhere is up to date after reopening', await pg.evaluate(() => window.__vdm.store.byName('Old Tam').body.includes('Now a spy')));
+
+// a link to a note (DMAtlas's pins): opened fresh, while vdm is open, in another campaign, and to a note that is gone
+const shown = (t) => pg.waitForFunction((t) => (document.querySelector('#vdmTitle') || {}).textContent === t, t, { timeout: 8000 }).then(() => true, () => false);
+await pg.goto('about:blank'); await pg.goto(base + '/vdm#note=' + encodeURIComponent('Ashfall/NPCs/Old Tam.md'));
+check('a link opens its note', await shown('Old Tam')); check('and is gone from the address', (await pg.evaluate(() => location.hash)) === '');
+await pg.evaluate(() => { location.hash = '#note=' + encodeURIComponent('Ashfall/NPCs/Extra 7.md'); }); check('also while vdm is open', await shown('Extra 7'));
+await pg.evaluate(() => { location.hash = '#note=' + encodeURIComponent('Ashfall/NPCs/Nobody.md'); }); check('a note that is gone is said to be gone', await pg.waitForSelector('text=is not there any more', { timeout: 4000 }).then(() => true, () => false));
+await pg.evaluate(() => { location.hash = '#note=' + encodeURIComponent('Second/NPCs/Bram.md'); }); check('a note of another campaign opens that campaign', await shown('Bram') && (await pg.evaluate(() => window.__vdm.store.name)) === 'Second');
+await pg.evaluate(() => { location.hash = '#note=' + encodeURIComponent('Ashfall/NPCs/Old Tam.md'); }); await shown('Old Tam');
+await pg.evaluate(() => { localStorage.setItem('vdm:mode', 'home'); }); await pg.reload(); await pg.waitForSelector('.home');
 
 // the network is cut: vdm and the campaign still open
 await ctx.setOffline(true);

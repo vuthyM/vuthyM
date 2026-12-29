@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.83.0', date: '2026-12-29', title: 'Links straight to a note in vdm',
+    changes: [
+      ['new', 'vdm 0.9.6: an address can lead to one note, and opens the campaign it belongs to. The pins in DMAtlas 0.20 use it: a pin on a map shows its note beside the map, and Open in vdm brings you to it. (Needs the DM Forge server.)'],
+    ],
+  },
+  {
     version: '2.82.0', date: '2026-12-28', title: 'The fight and the tokens on the map are one',
     changes: [
       ['new', 'Combat and DMAtlas 0.16: everyone in the fight can be placed on a DMAtlas map as a token. Hit points, temporary hit points and conditions are the same in both places, whichever you change, and the token whose turn it is glows. Changes made on the map are in the combat log and Undo too.'],

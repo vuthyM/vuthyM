@@ -8,7 +8,7 @@ import { parseEncounters } from '../../../dmforge-v2/src/core/encounters.js';
 
 /* Home: the least it can say. Where you are, one thing to do next, and what you touched last. */
 const nice = d => { const s = Math.round((Date.now() - d) / 60000); return s < 1 ? 'just now' : s < 60 ? s + ' min ago' : s < 1440 ? Math.round(s / 60) + ' hours ago' : Math.round(s / 1440) + ' days ago'; };
-export function Home({ store, recent, go, toast, start }) {
+export function Home({ server, store, recent, go, toast, start }) {
   const [more, setMore] = useState(false);
   const [bg, setBg] = useState(false);
   const [fxOpen, setFxOpen] = useState(false);
@@ -38,6 +38,7 @@ export function Home({ store, recent, go, toast, start }) {
       {canApp && <div class="waiting"><button id="homeInstall" onClick={async () => { const r = await install(); if (r === 'installed') toast('vdm is installed. Open it from your apps.'); }}>Install vdm as an app ▸</button></div>}
       <div class="waiting"><button id="homeBackground" onClick={() => setBg(true)}>Background picture ▸</button></div>
       <div class="waiting"><button id="homeEffects" onClick={() => setFxOpen(true)}>Effects: {FX_NAMES[fx]} ▸</button></div>
+      {server && <div class={'waiting' + (server.look ? ' look' : '')}><button id="homeServer" onClick={server.open}>{server.look || 'Version, updates and backups'} ▸</button></div>}
       {bg && <BackgroundDialog onClose={() => setBg(false)} />}
       {fxOpen && <EffectsDialog onClose={() => setFxOpen(false)} />}
       <h2>Recent</h2>

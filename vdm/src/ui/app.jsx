@@ -21,6 +21,9 @@ import { setOwn } from '../lib/monsterbook.js';
 import { atlasMaps, mapOfNote } from '../lib/atlasmaps.js';
 import { OnMaps } from './mapcard.jsx';
 import { TYPE_LABEL } from '../lib/store.js';
+import { ClocksPage } from './clocks.jsx';
+import { Older, Archived } from './older.jsx';
+import { ServerDialog, useServer, needsLook, canAsk } from './server.jsx';
 
 const ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item', 'map', 'other'];
 const KINDS = [['npc', 'NPC'], ['location', 'Location'], ['plot', 'Plot thread'], ['faction', 'Faction'], ['item', 'Item'], ['player', 'Player'], ['session', 'Session']];
@@ -80,9 +83,11 @@ export function App({ store, onSwitch }) {
   const [special, setSpecial] = useState('');
   const [making, setMaking] = useState(false);
   const [showing, setShowing] = useState(false);
+  const [older, setOlder] = useState(''), [srvOpen, setSrvOpen] = useState(false), [srv, askSrv] = useServer(store), [libTab, setLibTab] = useState('library');
   const [sorting, setSorting] = useState(false);
   const [shelves, setShelves] = useState({});
-  useEffect(() => { if ((mode === 'workshop' || mode === 'library') && !shelves[mode]) openShelf(store.vault, mode, store).then(sh => setShelves(x => ({ ...x, [mode]: sh }))).catch(() => {}); }, [mode, store]);
+  const shelf = mode === 'library' ? libTab : mode;      // the Library has two: characters and items
+  useEffect(() => { if ((mode === 'workshop' || mode === 'library') && !shelves[shelf]) openShelf(store.vault, shelf, store).then(sh => setShelves(x => ({ ...x, [shelf]: sh }))).catch(() => {}); }, [shelf, store]);
   useEffect(() => { const k = e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFinding(f => !f); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const embers = useRef(), light = useRef(), bgfx = useRef();
   useEffect(() => { const a = startEmbers(embers.current), b = startLight(light.current, bgfx.current); return () => { a(); b(); }; }, []);
@@ -90,7 +95,8 @@ export function App({ store, onSwitch }) {
   const [toastMsg, setToast] = useState(null);
   const note = store.note(path);
   useEffect(() => { if (!path) return; const r = [{ path, at: Date.now() }, ...recent.filter(x => x.path !== path)].slice(0, 8); setRecent(r); lsSet('vdm:recent', JSON.stringify(r)); }, [path]);
-  const toast = (msg, action) => { setToast({ msg, action }); clearTimeout(toast.t); toast.t = setTimeout(() => setToast(null), 6000); };
+  const toastT = useRef(0);      // one timer for all of them, or an older message's timer takes a newer one away early
+  const toast = (msg, action) => { setToast({ msg, action }); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(null), action ? 8000 : 6000); };
   useEffect(() => { const info = window.__DMF_SERVER__; if (info && info.hosted) { table.player = name => playersOf(storeNow.current).find(p => p.name.toLowerCase() === name.toLowerCase()); table.start(m => { if (!document.querySelector('.beside')) toast(m); }); } return table.subscribe(() => tick(x => x + 1)); }, []);
   const open = name => {
     const n = store.byName(name);
@@ -125,17 +131,17 @@ export function App({ store, onSwitch }) {
         {!store.editing && <button class="chip warn" id="vdmEditOn" onClick={() => store.setEditing(true)} title="vdm opens a vault read-only. Turn editing on to save changes. The first version of each note is kept in a .vdm-backup folder.">Read-only<span class="wide"> · Turn editing on</span></button>}
         {mode === 'notes' && note && <span class="chip on" title={note.rel}>{note.name}</span>}</div>
         <Dock modes={modes} mode={mode} go={go} hint={mode === 'maps' && mapAt === 'map' ? 'Back to all maps' : ''} />
-        <div class="topr">{mode === 'maps' && <a class="chip" id="vdmAtlas" href={'/dmatlas/?campaign=' + encodeURIComponent(store.name)} target="dmatlas" title="The maps in a window of their own, for a second screen">Own window</a>}<span class="chip muted">vdm {__VDM_VERSION__}</span></div>
+        <div class="topr">{mode === 'maps' && <a class="chip" id="vdmAtlas" href={'/dmatlas/?campaign=' + encodeURIComponent(store.name)} target="dmatlas" title="The maps in a window of their own, for a second screen">Own window</a>}{canAsk(store) ? <button class={'chip muted' + (needsLook(srv) ? ' look' : '')} id="vdmVersion" title={needsLook(srv) || 'Version, updates and backups'} onClick={() => setSrvOpen(true)}>vdm {__VDM_VERSION__}</button> : <span class="chip muted">vdm {__VDM_VERSION__}</span>}</div>
       </header>
       {maps && <MapsPage store={store} shown={mode === 'maps'} left={from.current === 'maps'} atMap={mapAt === 'map'} handle={atlas} combat={combat} toast={toast} sessionPath={sessionPath} setSessionPath={setSessionPath} go={go} onAt={setMapAt} onKey={k => { if (k === 'find') setFinding(f => !f); else document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); }} />}
-      {mode === 'home' && <main class="stage"><Home store={store} recent={recent} go={go} toast={toast} start={maps ? start : null} /></main>}
-      {mode === 'planner' && <main class="stage wide"><Planner start={maps ? start : null} onSort={() => setSorting(true)} store={store} combat={combat} sessionPath={sessionPath} setSessionPath={setSessionPath} toast={toast} onOpen={name => { const n = store.byName(name); if (n) go('notes', n.path); else open(name); }} /></main>}
+      {mode === 'home' && <main class="stage"><Home server={canAsk(store) ? { look: needsLook(srv), open: () => setSrvOpen(true) } : null} store={store} recent={recent} go={go} toast={toast} start={maps ? start : null} /></main>}
+      {mode === 'planner' && <main class="stage wide"><Planner start={maps ? start : null} onSort={() => setSorting(true)} store={store} combat={combat} sessionPath={sessionPath} setSessionPath={setSessionPath} toast={toast} onOpen={name => { const n = store.byName(name); if (n) go('notes', n.path); else open(name); }} onClocks={() => { setSpecial('clocks'); go('notes'); }} go={go} /></main>}
       {mode === 'wiki' && <Wiki store={store} target={wikiPath} />}
-      {(mode === 'workshop' || mode === 'library') && (shelves[mode] ? <ShelfPage key={mode} shelf={shelves[mode]} toast={toast} /> : <main class="stage"><p class="muted" style="padding:20px">Opening…</p></main>)}
+      {(mode === 'workshop' || mode === 'library') && (shelves[shelf] ? <ShelfPage key={shelf} shelf={shelves[shelf]} toast={toast} camp={store} go={(m, p) => { setSpecial(''); go(m, p); }} tabs={mode === 'library' ? [['library', 'Characters', () => setLibTab('library')], ['items', 'Items', () => setLibTab('items')]] : null} /> : <main class="stage"><p class="muted" style="padding:20px">Opening…</p></main>)}
       {mode === 'notes' && <>
         <aside class="side" aria-label="Notes">
           <div class="findrow"><input class="find" type="search" placeholder="Search notes" aria-label="Search notes" value={q} onInput={e => setQ(e.currentTarget.value)} />{store.editing && <button class="chip plus" id="vdmNew" aria-label="New note" title="New note" onClick={() => setMaking(true)}>＋</button>}</div>
-          <div class="spec"><button class="row" id="vdmSort" onClick={() => setSorting(true)} title="Tell vdm what each folder holds">Sort folders…</button><button class={'row' + (special === 'secrets' ? ' on' : '')} id="vdmSpecSecrets" onClick={() => setSpecial('secrets')}>Secrets</button><button class={'row' + (special === 'maps' ? ' on' : '')} id="vdmSpecMaps" onClick={() => setSpecial('maps')}>Map pictures</button></div>
+          <div class="spec"><button class="row" id="vdmSort" onClick={() => setSorting(true)} title="Tell vdm what each folder holds">Sort folders…</button><button class={'row' + (special === 'secrets' ? ' on' : '')} id="vdmSpecSecrets" onClick={() => setSpecial('secrets')}>Secrets</button><button class={'row' + (special === 'clocks' ? ' on' : '')} id="vdmSpecClocks" onClick={() => setSpecial('clocks')}>Clocks and factions</button><button class={'row' + (special === 'maps' ? ' on' : '')} id="vdmSpecMaps" onClick={() => setSpecial('maps')}>Map pictures</button>{canAsk(store) && <button class="row" id="vdmArchivedOpen" onClick={() => setOlder('archived')}>Archived notes…</button>}</div>
           <div class="list">
             {(() => { let left = q.trim() ? 1e9 : rowLim; return groups.map(([t, list]) => { const part = left > 0 ? list.slice(0, left) : []; left -= list.length; return [t, part]; }).filter(g => g[1].length); })().map(([t, list]) => (
               <section key={t}>
@@ -148,9 +154,10 @@ export function App({ store, onSwitch }) {
         <main class="stage">
           {special === 'secrets' && <Secrets store={store} toast={toast} onOpen={name => { setSpecial(''); open(name); }} />}
           {special === 'maps' && <Maps store={store} />}
+          {special === 'clocks' && <ClocksPage store={store} toast={toast} onOpen={name => { setSpecial(''); open(name); }} />}
           {!special && note && (
             <article class="sheet" key={note.path}>
-              <div class="titlerow"><h1 id="vdmTitle">{note.name}</h1><span class="tbtns"><button class="chip" id="vdmWikiOpen" title="Read this note as a wiki page" onClick={() => go('wiki', note.path)}>Wiki</button><button class="chip" id="vdmPlayers" title="Show this note to the table, with your secrets taken out" onClick={() => setShowing(true)}>Players' side</button>{store.editing && <button class="chip" id="vdmArchive" title="Move this note to the vault's trash" onClick={() => archive(note)}>Archive</button>}</span></div>
+              <div class="titlerow"><h1 id="vdmTitle">{note.name}</h1><span class="tbtns"><button class="chip" id="vdmWikiOpen" title="Read this note as a wiki page" onClick={() => go('wiki', note.path)}>Wiki</button><button class="chip" id="vdmPlayers" title="Show this note to the table, with your secrets taken out" onClick={() => setShowing(true)}>Players' side</button>{canAsk(store) && <button class="chip" id="vdmOlderOpen" title="Every earlier version of this note, kept by the server" onClick={() => setOlder('note')}>Earlier</button>}{store.editing && <button class="chip" id="vdmArchive" title="Move this note to the vault's trash" onClick={() => archive(note)}>Archive</button>}</span></div>
               <Props note={note} store={store} />
               <Editor key={note.path} note={note} store={store} toast={toast} onOpen={open} />
               <OnMaps note={note} campaign={store.name} />
@@ -161,9 +168,12 @@ export function App({ store, onSwitch }) {
       </>}
       {sorting && <FoldersDialog store={store} onClose={() => setSorting(false)} />}
       {making && <NewNote store={store} kinds={KINDS} onCancel={() => setMaking(false)} onDone={n => { setMaking(false); if (n) { setSpecial(''); setPath(n.path); } }} />}
+      {older === 'note' && note && <Older note={note} store={store} toast={toast} onClose={() => setOlder('')} />}
+      {older === 'archived' && <Archived store={store} toast={toast} onClose={() => setOlder('')} onOpen={p => { setSpecial(''); go('notes', p); }} />}
+      {srvOpen && <ServerDialog store={store} info={srv} ask={askSrv} toast={toast} onClose={() => setSrvOpen(false)} />}
       {showing && note && <PlayersSide note={note} store={store} onClose={() => setShowing(false)} />}
-      {finding && <QuickFind store={store} maps={maps} showMap={showMap} onClose={() => setFinding(false)} go={(m, p) => { setFinding(false); setSpecial(''); go(m, p); }} />}
-      {toastMsg && <div class="toast" role="status"><span>{toastMsg.msg}</span>{toastMsg.action && <button onClick={toastMsg.action.run}>{toastMsg.action.label}</button>}</div>}
+      {finding && <QuickFind store={store} maps={maps} showMap={showMap} onClose={() => setFinding(false)} open={what => { setFinding(false); if (what === 'server') setSrvOpen(true); else if (what === 'items') { setLibTab('items'); go('library'); } else { setSpecial(what); go('notes'); } }} go={(m, p) => { setFinding(false); setSpecial(''); if (m === 'library') setLibTab('library'); go(m, p); }} />}
+      {toastMsg && <div class="toast" role="status"><span>{toastMsg.msg}</span>{toastMsg.action && <button onClick={() => { const { run } = toastMsg.action; setToast(null); run(); }}>{toastMsg.action.label}</button>}</div>}
     </div>
   );
 }

@@ -6,6 +6,10 @@ import { GeneratePanel } from './generate.jsx';
 import { markRan } from '../../../dmforge-v2/src/core/encounters.js';
 import { PartyPanel, DicePanel, CompendiumPanel, playersOf } from './panels.jsx';
 import { SessionMap } from './beside.jsx';
+import { ClocksPanel } from './clocks.jsx';
+import { ItemFinder, campaignItem } from './items.jsx';
+import { SpellFinder } from './spells.jsx';
+import { itemFileName, typeLineOf } from '../../../dmforge-v2/src/core/itemlib.js';
 
 /* The Planner: your session written on the left, a bench of tools on the right (a bento of glass panels). */
 function Panel({ id, title, wide, tall, children, tools }) {
@@ -17,7 +21,8 @@ function Panel({ id, title, wide, tall, children, tools }) {
   );
 }
 
-export function Planner({ store, combat, sessionPath, setSessionPath, toast, onOpen, onSort, start }) {
+export function Planner({ store, combat, sessionPath, setSessionPath, toast, onOpen, onSort, start, onClocks, go }) {
+  const [look, setLook] = useState('monsters');
   const sessions = store.byType('session');
   const note = store.note(sessionPath) || sessions[0];
   const players = playersOf(store);
@@ -25,6 +30,10 @@ export function Planner({ store, combat, sessionPath, setSessionPath, toast, onO
   const need = () => { if (!store.editing) { toast('Turn editing on to write into the session.'); return false; } if (!note) { toast('Make a session note first.'); return false; } return true; };
   const newSession = async () => { if (!store.editing) { toast('Turn editing on to make a session.'); return; } try { const n = await store.createSession(); if (n) { setSessionPath(n.path); const c = store.lastCarry; toast('Made “' + n.name + '”' + (c ? ' and carried over ' + carrySummary(c) + '.' : '.')); } } catch (e) { toast('Could not make it: ' + e.message); } };
   const addGen = async (text, g) => { if (!need()) return; try { await store.addTo(note.path, { heading: 'Subjects', line: '- ' + text }); toast('Added to “Subjects” in ' + note.name + '.'); } catch (e) { toast('Could not save: ' + e.message); } };
+  const haveItem = it => store.byName(itemFileName(it));
+  const itemNote = async it => { if (!store.editing) { toast('Turn editing on to make a note.'); return null; } try { return await store.create('item', itemFileName(it), campaignItem(it)); } catch (e) { toast('Could not make it: ' + e.message); return null; } };
+  const makeItem = async it => { const had = haveItem(it), n = await itemNote(it); if (n) toast('“' + n.name + (had ? '” is a note already.' : '” is a note now.'), { label: 'Open', run: () => go('notes', n.path) }); };
+  const giveItem = async it => { if (!need()) return; const n = await itemNote(it); if (!n) return; try { await store.addTo(note.path, { heading: 'Subjects', line: '- [[' + n.name + ']], ' + typeLineOf(it).toLowerCase() }); toast('“' + n.name + '” is a note, and named in ' + note.name + '.'); } catch (e) { toast('Could not save: ' + e.message); } };
   const recap = async md => { if (!need()) return; try { await store.addTo(note.path, { markdown: md }); toast('Saved the fight to ' + note.name + '.'); } catch (e) { toast('Could not save: ' + e.message); } };
   const ran = async enc => { if (!store.editing || !note) return; try { await store.writeBody(note.path, markRan(note.body, enc, new Date().toISOString().slice(0, 10))); } catch (e) { /* the fight still runs */ } };
   return (
@@ -48,11 +57,15 @@ export function Planner({ store, combat, sessionPath, setSessionPath, toast, onO
         )}
       </section>
       <div class="bench">
-        <Panel id="combat" title="Combat" wide><CombatPanel combat={combat} players={players} openStat={k => setSel(k)} session={note} onRan={ran} onRecap={recap} say={toast} /></Panel>
+        <Panel id="combat" title="Combat" wide><CombatPanel combat={combat} players={players} openStat={k => { setLook('monsters'); setSel(k); }} session={note} onRan={ran} onRecap={recap} say={toast} /></Panel>
         <Panel id="party" title="Party"><PartyPanel players={players} combat={combat} /></Panel>
         <Panel id="dice" title="Dice"><DicePanel /></Panel>
         <Panel id="generate" title="Generate" wide><GeneratePanel onAdd={addGen} /></Panel>
-        <Panel id="compendium" title="Compendium" wide><CompendiumPanel combat={combat} selected={sel} setSelected={setSel} /></Panel>
+        <Panel id="clocks" title="Clocks" wide><ClocksPanel store={store} toast={toast} all={onClocks} /></Panel>
+        <Panel id="compendium" title="Compendium" wide tools={<span class="kinds comp-t" role="tablist">{[['monsters', 'Monsters'], ['items', 'Magic items'], ['spells', 'Spells']].map(([k, l]) => <button key={k} role="tab" aria-selected={look === k} class={'cap' + (look === k ? ' on' : '')} data-look={k} onClick={() => setLook(k)}>{l}</button>)}</span>}>
+          {look === 'monsters' && <CompendiumPanel combat={combat} selected={sel} setSelected={setSel} />}
+          {look === 'items' && <ItemFinder use={[{ label: 'Add to the session', go: true, run: giveItem }, { label: 'Just make a note', run: makeItem }]} />}
+          {look === 'spells' && <SpellFinder />}</Panel>
       </div>
     </div>
   );

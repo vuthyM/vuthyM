@@ -463,9 +463,12 @@ class HttpTests(unittest.TestCase):
         self.assertNotIn(self.token.encode(), data)
         self.assertEqual(self.req('GET', '/vdm/')[0], 200)
         self.assertIn('no-cache', hd.get('cache-control', ''))
-        # DM Forge itself is still at /
-        self.assertIn(b'app', self.req('GET', '/')[1])
-        self.assertNotIn(b'vdm app', self.req('GET', '/')[1])
+        # the plain address opens vdm; DM Forge's own page is at /dmforge
+        for signed in (self.token, False):
+            st, data, hd = self.req('GET', '/?a=1', token=signed)
+            self.assertEqual((st, hd['location']), (302, '/vdm?a=1'))
+        self.assertIn(b'app', self.req('GET', '/dmforge')[1])
+        self.assertNotIn(b'vdm app', self.req('GET', '/dmforge')[1])
 
     def test_vdm_not_installed_says_so_and_does_not_break_the_server(self):
         self._vdm_file(None)
@@ -510,10 +513,10 @@ class HttpTests(unittest.TestCase):
         self._vdm_file('<!doctype html><html><head><!--DMF_SERVER--></head><body>vdm app</body></html>')
         data = self.req('GET', '/vdm')[1]
         self.assertIn(b'rel="manifest" href="/vdm.webmanifest"', data)
-        self.assertNotIn(b'vdm.webmanifest', self.req('GET', '/')[1])
+        self.assertNotIn(b'vdm.webmanifest', self.req('GET', '/dmforge')[1])
 
     def test_dmforge_is_also_served_at_slash_dmforge(self):
-        # the same app and the same sign-in as /, at a name that says what it is (like /vdm)
+        # DM Forge at a name that says what it is; without vdm on the server it is at / too
         st, data, hd = self.req('GET', '/dmforge', token=False)
         self.assertEqual(st, 200)
         self.assertIn(b'name="token"', data)
@@ -820,7 +823,7 @@ class HttpTests(unittest.TestCase):
             r = subprocess.run(['bash', script, url, dest], env=env, capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             names = sorted(os.listdir(dest))
-            self.assertTrue(any(n.endswith('.zip') for n in names) and any(n.endswith('.db.gz') for n in names), names)
+            self.assertTrue(any(n.startswith('vdm-everything-') and n.endswith('.zip') for n in names) and any(n.endswith('.db.gz') for n in names), names)
             self.assertFalse([n for n in names if n.startswith('.')])                     # no half-written leftovers
             self.assertNotIn(self.token, r.stdout + r.stderr)
             for n in names:                                                              # make them look old, so the next run's are the newest

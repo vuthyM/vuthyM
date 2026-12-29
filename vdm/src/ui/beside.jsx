@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CombatPanel } from './combat.jsx';
+import { ClocksPanel } from './clocks.jsx';
+import { clocksOf } from '../lib/clocks.js';
 import { Editor } from './editor.jsx';
 import { useSrd, playersOf } from './panels.jsx';
 import { renderBlock } from '../lib/render.js';
@@ -102,12 +104,13 @@ export function SessionMap({ store, note, toast, here = '' }) {
 }
 
 function Notes({ store, note, setSessionPath, toast, onOpen, here }) {
-  const sessions = store.byType('session');
-  if (!note) return <p class="muted">No session notes yet. Start one in the Planner.</p>;
+  const sessions = store.byType('session'), clocks = clocksOf(store).clocks.length > 0 && <details class="bs-ck" open><summary>Clocks</summary><ClocksPanel store={store} toast={toast} /></details>;
+  if (!note) return <>{clocks}<p class="muted">No session notes yet. Start one in the Planner.</p></>;
   return (
     <>
       <div class="bs-sess"><select class="sess-pick" id="bsSess" aria-label="Which session" value={note.path} onChange={e => setSessionPath(e.currentTarget.value)}>{sessions.map(s => <option key={s.path} value={s.path}>{s.name}</option>)}</select></div>
       <div class="bs-sess"><small>Starts on</small><SessionMap store={store} note={note} toast={toast} here={here} /></div>
+      {clocks}
       <article class="bs-note" key={note.path}><Editor key={note.path} note={note} store={store} toast={toast} onOpen={onOpen} /></article>
     </>
   );

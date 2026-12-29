@@ -33,7 +33,10 @@ export function serverWarning(info, now = Date.now()) {
   if (b && !b.ok) out.push('The last nightly backup failed.');
   else if (b && b.ok && now - b.at > 36 * 3600000) out.push('There has been no nightly backup for over a day and a half.');
   else if (!b && info.notes > 0 && info.up_hours > 30) out.push('There has been no nightly backup yet.');
-  const u = info.update;
+  const bm = info.backup && info.backup.maps && info.backup.maps.last;
+  if (bm && !bm.ok) out.push('The last backup of the maps failed.');
+  const u = info.update, um = info.maps && info.maps.update;
+  if (um && (um.state === 'failed' || um.state === 'rolled-back')) out.push('The last update of the maps did not install (' + (um.version || 'new version') + '): they stayed on the old version.');
   if (u && (u.state === 'failed' || u.state === 'rolled-back')) out.push('The last update did not install (' + (u.version || 'new version') + '): the server stayed on the old version.');
   if (info.checked_at && now - info.checked_at > 15 * 60000 && !(info.hold_until && info.hold_until > now)) out.push('The server has not looked for updates in ' + Math.round((now - info.checked_at) / 60000) + ' minutes.');
   return out.join(' ');

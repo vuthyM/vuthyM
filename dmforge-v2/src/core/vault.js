@@ -254,7 +254,7 @@ export class ServerVault extends HttpVault {
     // waiting its own turn. The ping that checks whether it is back is the only request that still tries.
     if (op !== 'ping' && this._deadUntil > Date.now()) { this._setOnline(false); throw offline(); }
     // A server that takes the connection but never answers (a stalled link, a restart in progress) must read as "offline", not freeze the page.
-    const ms = op === 'ping' ? 4000 : (op === 'write' || op === 'trash' || op.startsWith('atlas') || op === 'undo-push' || op === 'backup' ? 30000 : 8000);
+    const ms = op === 'ping' ? 4000 : op === 'backup-now' ? 180000 : (op === 'write' || op === 'trash' || op.startsWith('atlas') || op === 'undo-push' || op === 'backup' ? 30000 : 8000);
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = ctl ? setTimeout(() => ctl.abort(), ms) : null;
     let res;
@@ -379,6 +379,7 @@ export class ServerVault extends HttpVault {
     catch (e) { this.snap = null; }
   }
   endBulk() { this.snap = null; }
+  async backupNow() { return (await this._call('backup-now', '', { method: 'POST' })).json(); }       // notes and maps, the same as every night
   async status() { return (await this._call('status', '')).json(); }
   async hold(hours) { return (await this._call('hold', '', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hours }) })).json(); }
   /* which of these files this device holds a copy of: { texts: Set, blobs: Set } */

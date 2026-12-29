@@ -153,6 +153,11 @@ export async function openCampaignStore(vault, campaignPath, { editing = false, 
       build(); api.emit();
       return old;
     },
+    /* a note that came back from the server's trash */
+    async adopt(path) {
+      texts.set(path, await vault.readText(path)); if (!files.includes(path)) files.push(path);
+      build(); api.emit(); return index.byPath.get(path);
+    },
     async create(type, name, body) {
       const clean = String(name).trim(); if (!clean) return null;
       const ex = api.byName(clean); if (ex) return ex;

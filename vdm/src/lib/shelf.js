@@ -4,6 +4,7 @@ import { parseNote } from '../../../dmforge-v2/src/core/markdown.js';
 import { applyBody, patchFrontmatter } from '../../../dmforge-v2/src/core/frontmatter.js';
 import { sanitizeName } from '../../../dmforge-v2/src/core/util.js';
 import { serializeIdea, blankIdea, STATUSES } from '../../../dmforge-v2/src/core/ideas.js';
+import { blankItem, itemMarkdown, ITEM_FOLDER, RARITY, KINDS } from '../../../dmforge-v2/src/core/itemlib.js';
 import { CHAR_FOLDER } from '../../../dmforge-v2/src/core/chardata.js';
 
 export const IDEA_FIELDS = [
@@ -14,9 +15,13 @@ export const IDEA_FIELDS = [
 export const CHAR_FIELDS = [
   { key: 'class', label: 'Class', kind: 'text' }, { key: 'subclass', label: 'Subclass', kind: 'text' }, { key: 'level', label: 'Level', kind: 'number' }, { key: 'species', label: 'Species', kind: 'text' },
 ];
+export const ITEM_FIELDS = [
+  { key: 'rarity', label: 'Rarity', kind: 'select', options: RARITY }, { key: 'form', label: 'Kind', kind: 'select', options: KINDS.map(k => k[0]) }, { key: 'value', label: 'Value', kind: 'text' },
+];
 export const SHELVES = {
   workshop: { folder: 'Ideas', type: 'idea', title: 'Workshop', one: 'Idea', plural: 'Ideas', defs: IDEA_FIELDS, blank: name => serializeIdea(blankIdea(name)), hint: 'One-shots and campaign ideas, apart from any campaign.' },
-  library: { folder: CHAR_FOLDER, type: 'character', title: 'Library', one: 'Character', plural: 'Characters', defs: CHAR_FIELDS, blank: name => '---\ntype: character\nclass: \nlevel: 1\n---\n# ' + name + '\n\n', hint: 'Characters that belong to no campaign. Build the full sheet in DM Forge; here you can read and write about them.' },
+  library: { folder: CHAR_FOLDER, type: 'character', title: 'Library', one: 'Character', plural: 'Characters', defs: CHAR_FIELDS, blank: name => '---\ntype: character\nclass: \nlevel: 1\n---\n# ' + name + '\n\n', hint: 'Characters that belong to no campaign. Read them, write about them, level them up, or copy them into a campaign.' },
+  items: { folder: ITEM_FOLDER, type: 'item', title: 'Library', one: 'Item', plural: 'Items', defs: ITEM_FIELDS, blank: name => itemMarkdown({ ...blankItem(), name }), hint: 'Magic items that belong to no campaign. Find or make one up, keep it here, and copy it into a campaign when the party gets it.' },
 };
 
 export async function openShelf(vault, key, camp) {
@@ -52,11 +57,11 @@ export async function openShelf(vault, key, camp) {
     },
     async writeBody(path, body) { const n = api.note(path); if (!n) return; const t = applyBody(n.text, body); if (t !== n.text) await api.save(path, t); },
     async setProps(path, ch) { const n = api.note(path); if (n) await api.save(path, patchFrontmatter(n.text, ch)); },
-    async create(_type, name) {
+    async create(_type, name, body) {
       const clean = sanitizeName(name) || 'Untitled'; const ex = api.byName(clean); if (ex) return ex;
       const path = def.folder + '/' + clean + '.md';
       try { await vault.mkdir(def.folder); } catch (e) { /* it may exist */ }
-      await api.save(path, def.blank(clean)); return api.note(path);
+      await api.save(path, body != null ? body : def.blank(clean)); return api.note(path);
     },
     async archive(path) { if (!camp.editing) { const e = new Error('vdm is read-only on this vault.'); e.readOnly = true; throw e; } const old = texts.get(path); if (old === undefined) return null; await vault.moveToTrash(path); texts.delete(path); build(); api.emit(); return old; },
     images: () => [],

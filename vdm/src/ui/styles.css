@@ -234,7 +234,7 @@ input.bad{border-color:#e07a5f!important}
 .comp-r{overflow-y:auto;min-height:0;scrollbar-width:thin}
 .statcard{background:#f0e4cd;color:#2e241b;padding:14px 18px;border-radius:6px;font:400 14.5px/1.4 Georgia,serif;text-shadow:none;box-shadow:0 8px 22px rgba(0,0,0,.45)}
 .statcard h1,.statcard h2{font:400 24px/1.1 Georgia,serif;color:#7a2418;margin:0 0 4px}.statcard h3{font:400 17px Georgia,serif;color:#7a2418;border-bottom:1px solid rgba(122,36,24,.5);margin:10px 0 4px}
-.statcard strong{color:#7a2418}.statcard table{width:100%;text-align:center;border-collapse:collapse}.statcard th{color:#7a2418;font-size:12px}.statcard td,.statcard th{border:0;padding:1px 4px}
+.statcard strong,.statcard a{color:#7a2418}.statcard table{width:100%;text-align:center;border-collapse:collapse}.statcard th{color:#7a2418;font-size:12px}.statcard td,.statcard th{border:0;padding:1px 4px}
 .comp-add{display:flex;gap:8px;align-items:center;margin-top:10px}.credit{font-size:10px;color:var(--text-3);line-height:1.4}
 @media (max-width:1100px){.planner{grid-template-columns:minmax(0,1fr);overflow-y:auto}.pad{min-height:420px}.comp{grid-template-columns:minmax(0,1fr)}}
 
@@ -623,3 +623,27 @@ html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,
 .mapgo{position:absolute;inset:0;width:100%;background:none;border:0;border-radius:12px;cursor:pointer}.mapgo:hover{box-shadow:inset 0 0 0 1.5px var(--gold)}.mapgo:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 .wbody .mapfig[data-map]:not(.bare){cursor:pointer}
 .inmap .toast{bottom:112px}   /* above the card of what is picked on the map */
+
+/* ---- clocks ---- */
+.pie{flex:none;overflow:visible}.pie path{fill:rgba(0,0,0,.3);stroke:rgba(255,255,255,.22);stroke-width:1.5;transition:fill .25s}.pie path.on{fill:var(--gold)}.pie circle{fill:none;stroke:var(--gold);stroke-width:2.5}.pie.full path.on{fill:#cf5a3e}.pie.full circle{stroke:#cf5a3e}
+.ck{display:flex;gap:16px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--glass-line)}.ck-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}.ck-c{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ck-c input{flex:1;min-width:160px}
+.ck input,.ck-fac input:not([type=range]),#vdmClocks .ck-add input{border:0;border-bottom:1px solid rgba(255,255,255,.16);background:none;padding:3px 0;outline:0;color:inherit;font:inherit;min-width:0}.ck input:focus,.ck-fac input:focus{border-color:var(--gold)}.ck .ck-name{font-weight:700;font-size:17px}
+.ck-step{display:inline-flex;align-items:center;gap:8px}.ck-step b{min-width:3ch;text-align:center;font-variant-numeric:tabular-nums}.ck-step .chipb{width:30px;padding:0}.chipb:disabled,.chip:disabled{opacity:.4;cursor:default;box-shadow:none}
+.ck-row{display:flex;align-items:center;gap:10px;padding:6px 0}.ck-n{flex:1;min-width:0}.ck-n b,.ck-n small{display:block;overflow:hidden;text-overflow:ellipsis}.ck-n small{color:var(--text-3);white-space:nowrap}
+.ck-add{display:flex;gap:8px;align-items:center;margin:10px 0 0}.ck-add input{flex:1;min-width:0;height:32px;border-radius:10px;border:1px solid var(--glass-line);background:rgba(0,0,0,.28);padding:0 10px;outline:0}
+.ck-fac{display:grid;grid-template-columns:minmax(90px,1.2fr) 130px 84px minmax(80px,1.6fr) auto;gap:12px;align-items:center;padding:7px 0}.ck-fac input[type=range]{accent-color:var(--gold);width:100%}.ck-fac .linkb{text-align:left;color:inherit}.st-1{color:#f0a48f}.st1{color:var(--ok)}
+.bs-ck{margin:8px 0}.bs-ck summary{font-weight:700;font-size:12px;color:var(--gold);cursor:pointer}
+@media (max-width:700px){.ck-fac{grid-template-columns:1fr 1fr}.ck-fac input:not([type=range]){grid-column:1/-1}}
+/* ---- magic items, spells, levels, earlier versions, the server ---- */
+.it-f{display:flex;gap:6px}.it-f select{flex:1;min-width:0;width:0}.it-n{font:400 22px/1.15 Georgia,serif;margin:0 0 8px}.comp-t{margin:0}.items .comp-l>.chipb{flex:none}.items .statcard{margin-top:8px}
+.modal.finder{width:min(940px,calc(100vw - 30px))}.modal .comp{height:min(520px,60vh)}.shelf-t{margin:0 0 8px}.shelf-f{margin:10px 0 4px}
+.modal .lvl-b{max-height:60vh;overflow-y:auto;overscroll-behavior:contain;padding-right:6px}.modal h3{font:700 13px var(--ui);margin:18px 0 6px}.modal h3 small,.lvl-r small{font-weight:400;color:var(--text-3)}.lvl{width:min(680px,calc(100vw - 30px))!important}
+.lvl-to{white-space:nowrap}.lvl-to .chipb{width:30px;padding:0}.lvl-ab{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0}.lvl-f{margin:0 0 6px;color:var(--text-2)}.lvl-f b{color:var(--text)}
+.lvl-r{display:flex;align-items:center;gap:8px;margin:5px 0;flex-wrap:wrap}.lvl-r input[type=number]{width:84px;height:28px}.lvl-r input[type=search]{flex:1;height:30px;width:auto}
+.lvl-s{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.lvl-s span{display:grid;justify-items:center;gap:3px;padding:8px 2px;border-radius:10px;background:rgba(255,255,255,.05)}.lvl-s i{display:flex;gap:3px}.lvl-s .chipb{width:26px;height:24px;padding:0}.lvl-s b{white-space:nowrap;font-size:12.5px}
+.lvl-sp{max-height:210px;overflow-y:auto;margin-top:6px;overscroll-behavior:contain}.lvl-sp label{display:flex;align-items:center;gap:8px;padding:4px 2px}.lvl-sp input{width:16px!important;height:16px!important;flex:none;accent-color:var(--gold)}.lvl-sp span{flex:1}.lvl-sp small{color:var(--text-3)}.lvl-w{flex:1;font-size:12px}
+@media (max-width:560px){.lvl-s{grid-template-columns:repeat(3,1fr)}}
+.older{width:min(860px,calc(100vw - 30px))!important}.old-b{display:grid;grid-template-columns:230px minmax(0,1fr);gap:12px;height:min(480px,58vh)}.old-b .comp-list small{white-space:nowrap}@media (max-width:640px){.old-b{grid-template-columns:minmax(0,1fr);grid-template-rows:130px minmax(0,1fr)}}
+.frow.srv{align-items:center}.frow.srv .fname{white-space:normal}.frow.srv small{line-height:1.5}.frow.srv.bad small{color:#f0a48f}.frow .chipb{flex:none;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}#vdmServer{width:min(620px,calc(100vw - 30px))}#vdmServer .frows{max-height:66vh}
+button.chip.look{color:#f0a48f}.waiting.look>button{color:#f0a48f}
+.srv-new{padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.07)}.srv-new summary{color:var(--gold);font-weight:700;font-size:12px;cursor:pointer}.srv-new div{margin:10px 0 0}.srv-new ul{margin:4px 0 0;padding-left:18px;color:var(--text-2);font-size:12.5px;line-height:1.5}

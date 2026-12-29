@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Run this on your Mac (or any other computer on your tailnet): it downloads a fresh copy of the campaign from the DM Forge server, so the
+# Run this on your Mac (or any other computer on your tailnet): it downloads a fresh copy of your notes and maps from the server, so the
 # only copy is never the one on the server. Safe to run as often as you like.
 #
 #   tools/pull-backup.sh https://water.tail029b78.ts.net  [folder]
 #
 # It saves, into the folder (default ~/Documents/DM-Forge-backups):
-#   DM-Forge-notes-<date>.zip       every note and picture as ordinary files (open it in Obsidian, or copy it back in)
+#   vdm-everything-<date>.zip       every note and picture as ordinary files, and every map with its pictures and sounds (a README inside says how to put
+#                                   them back). When the maps do not answer, the notes alone come as DM-Forge-notes-<date>.zip, and the script says so.
 #   DM-Forge-database-<date>.db.gz  the database itself, with every earlier version of every note
 # and keeps the newest KEEP of each (default 14). Your access token is read from the DMFORGE_TOKEN variable, or from the file ~/.dmforge-token
 # (keep that file private: chmod 600 ~/.dmforge-token). Nothing is deleted from the server.
@@ -19,18 +20,18 @@ token="${DMFORGE_TOKEN:-}"
 mkdir -p "$dest" || exit 1
 stamp="$(date +%Y-%m-%d-%H%M)"
 status=0
-for kind in zip db; do
-  case "$kind" in zip) name="DM-Forge-notes-$stamp.zip";; db) name="DM-Forge-database-$stamp.db.gz";; esac
-  tmp="$dest/.$name.part"
+fetch() {  # fetch <kind> <file name>
+  tmp="$dest/.$2.part"
   # the token goes in a header read from stdin, so it never shows up in the process list
-  if printf 'header = "X-DMF-Token: %s"\n' "$token" | curl -fsS --max-time 900 -K - -o "$tmp" "$url/api/backup-download?kind=$kind"; then
-    if [ -s "$tmp" ]; then mv -f "$tmp" "$dest/$name"; echo "saved $dest/$name ($(wc -c < "$dest/$name" | tr -d ' ') bytes)"; else rm -f "$tmp"; echo "the server sent an empty $kind copy"; status=1; fi
-  else
-    rm -f "$tmp"; echo "could not download the $kind copy from $url"; status=1
+  if printf 'header = "X-DMF-Token: %s"\n' "$token" | curl -fsS --max-time 1800 -K - -o "$tmp" "$url/api/backup-download?kind=$1" && [ -s "$tmp" ]; then
+    mv -f "$tmp" "$dest/$2"; echo "saved $dest/$2 ($(wc -c < "$dest/$2" | tr -d ' ') bytes)"; return 0
   fi
-done
+  rm -f "$tmp"; echo "could not download the $1 copy from $url"; return 1
+}
+if ! fetch all "vdm-everything-$stamp.zip"; then status=1; fetch zip "DM-Forge-notes-$stamp.zip" && echo "these are the notes alone: the maps are NOT in this copy"; fi
+fetch db "DM-Forge-database-$stamp.db.gz" || status=1
 # keep the newest $keep of each kind
-for pat in 'DM-Forge-notes-*.zip' 'DM-Forge-database-*.db.gz'; do
+for pat in 'vdm-everything-*.zip' 'DM-Forge-notes-*.zip' 'DM-Forge-database-*.db.gz'; do
   ls -1t "$dest"/$pat 2>/dev/null | tail -n +$((keep + 1)) | while IFS= read -r f; do rm -f -- "$f"; done
 done
 exit $status

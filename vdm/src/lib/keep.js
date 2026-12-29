@@ -10,6 +10,7 @@ const locked = () => Object.assign(new Error('vdm is read-only on this vault. Tu
 export function keeper(vault, texts, { editing, note, changed }) {
   const chains = new Map(), backedUp = new Set(), lost = new Map();                       // lost: the last text of what was archived on another device
   const held = new Map([...texts.keys()].map(p => [p, vault.versions && vault.versions.get(p)])), hold = p => { if (vault.versions) held.set(p, vault.versions.get(p)); };
+  const asHeld = p => { if (vault.versions && held.get(p) !== undefined) vault.versions.set(p, held.get(p)); };      // a save goes out from the version whose text is held here, also when something else has read a newer one meanwhile
   const serial = (path, fn) => { const prev = chains.get(path) || Promise.resolve(), run = prev.then(fn, fn), tail = run.then(() => {}, () => {}); chains.set(path, tail); tail.then(() => { if (chains.get(path) === tail) chains.delete(path); }); return run; };
   /* from: the text the writer made this one out of (when that may not be the newest). merge: how two changes are put together, if not as text */
   async function saveNow(path, text, { from, merge = together, onWait } = {}) {
@@ -20,6 +21,7 @@ export function keeper(vault, texts, { editing, note, changed }) {
       backedUp.add(path);
       try { await vault.writeText('.vdm-backup/' + new Date().toISOString().slice(0, 10) + '/' + path, old); } catch (e) { /* a backup that cannot be made must not stop the save: the vault is the user's own folder */ }
     }
+    asHeld(path);
     const r = await writeSafely(vault, path, text, old, { onWait, merge });
     texts.set(path, r.text); lost.delete(path); hold(path); changed(path);
     return { text: r.text, both: both || r.both };
@@ -45,7 +47,7 @@ export function keeper(vault, texts, { editing, note, changed }) {
     archive: path => serial(path, async () => {
       if (!editing()) throw locked();
       const old = texts.get(path); if (old === undefined) return null;
-      await vault.moveToTrash(path); texts.delete(path); held.delete(path); changed(path); return old;
+      asHeld(path); await vault.moveToTrash(path); texts.delete(path); held.delete(path); changed(path); return old;
     }),
     read: path => serial(path, async () => { const t = await vault.readText(path); hold(path); if (t !== texts.get(path)) { texts.set(path, t); lost.delete(path); changed(path, true); } }),
     has: path => held.get(path),

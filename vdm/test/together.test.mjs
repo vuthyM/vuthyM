@@ -68,6 +68,11 @@ test('the properties at the top: two devices change different ones, both changes
   assert.equal(together('---\r\na: 1\r\n---\r\nx\r\n', '---\r\na: 2\r\n---\r\nx\r\n', '---\r\na: 1\r\nb: 1\r\n---\r\nx\r\n').text, '---\r\na: 2\r\nb: 1\r\n---\r\nx\r\n', 'line ends of Windows');
 });
 const pair = async files => { const s = server(files), va = s.device(), vb = s.device(), open = (v, id) => openCampaignStore(v, 'Camp', { editing: true, vaultId: id }), a = await open(va, 'a'), b = await open(vb, 'b'), o = { every: 5, hidden: () => false, on: null }; return { s, a, b, va, vb, o }; };
+test('a newer version that something else has read meanwhile does not make a save undo it', async () => {
+  const s = server({ 'C/NPCs/A.md': '# A\n\none\n' }), v1 = s.device(), v2 = s.device(), a = await openCampaignStore(v1, 'C', { editing: true }), b = await openCampaignStore(v2, 'C', { editing: true }), P = 'C/NPCs/A.md';
+  await b.save(P, '# A\n\none\n\nfrom b\n'); await v1.readText(P);                 // read past the store: its version is known now, its text is not in the store
+  await a.save(P, '# A\n\none\n\nfrom a\n'); const now = s.files.get(P).t; assert.match(now, /from a/); assert.match(now, /from b/);
+});
 test('a note archived on one device while it is typed in on the other comes back with what was typed', async () => {
   const P = 'Camp/NPCs/Ann.md', { s, a, b, o } = await pair({ [P]: '---\ntype: npc\n---\n# Ann\n\nold\n' }), stop = b.follow(o);
   await a.archive(P); await wait(40); assert.equal(b.note(P), undefined);

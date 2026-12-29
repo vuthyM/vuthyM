@@ -188,6 +188,7 @@ def vdm_version():
 class Handler(BaseHTTPRequestHandler):
     server_version = 'DMForgeServer'
     protocol_version = 'HTTP/1.1'
+    disable_nagle_algorithm = True      # an answer goes out at once. Without this the body waited some 40 ms for the network to confirm the headers, on every request
     timeout = 30        # a connection that goes quiet for 30 seconds is dropped, so a stalled client cannot hold a thread for good
 
     def log_message(self, fmt, *args):

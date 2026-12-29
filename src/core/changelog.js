@@ -18,6 +18,11 @@ export const CHANGELOG = [
       ['improved', 'The backup script for the Mac fetches the maps too.'],
       ['fixed', 'A message could vanish early, with its Undo button, because an older message\'s time was up.'],
       ['fixed', 'Level up: a wizard with no skill to choose for Scholar was stuck.'],
+      ['improved', 'Everything answers faster: each request to the server took 40 ms longer than it had to. The first map of the evening opens in half a second instead of more than one.'],
+      ['improved', 'On an iPad held upright or a phone, a List button opens your notes, ideas and characters. Before, those lists could not be reached there, and Workshop and Library looked empty.'],
+      ['fixed', 'When the maps restarted (after an update), the fight, the DM\'s map and the players\' screen stopped following until you reloaded. They come back by themselves now, with everything that changed meanwhile.'],
+      ['fixed', 'A player\'s move could go missing on the DM\'s map if it crossed a change of yours to the same token.'],
+      ['fixed', 'The names in the bar at the top were cut short on smaller windows, and on a phone the bar covered Switch.'],
     ],
   },
   {

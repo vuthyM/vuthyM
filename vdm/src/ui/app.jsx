@@ -19,6 +19,7 @@ import { createTableLink } from '../lib/tablelink.js';
 import { MapsPage } from './maps.jsx';
 import { setOwn } from '../lib/monsterbook.js';
 import { atlasMaps, mapOfNote } from '../lib/atlasmaps.js';
+import { OnMaps } from './mapcard.jsx';
 import { TYPE_LABEL } from '../lib/store.js';
 
 const ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item', 'map', 'other'];
@@ -57,6 +58,10 @@ export function App({ store, onSwitch }) {
     if (atlas.current) atlas.current.start(m ? m.id : ''); if (mode !== 'maps') go('maps');
     if (!m) toast(note && note.fm && note.fm.map ? 'The map “' + note.fm.map + '” is not there any more. Pick another in the Planner.' : 'This session has no map yet. Open one, and press Use this map under Notes.');
   };
+  /* a map, from the finder, a note or the wiki: at a room or a pin if one is named */
+  const showMap = (id, at) => { setFinding(false); if (mode !== 'maps') go('maps'); if (atlas.current) atlas.current.see(id, at); };
+  now.current.showMap = showMap;
+  useEffect(() => { const f = e => now.current.showMap(e.detail.id, e.detail.at); window.addEventListener('vdm:map', f); return () => window.removeEventListener('vdm:map', f); }, []);
   Object.assign(now.current, { mode, step, modes });
   useEffect(() => { // Back and Forward go from page to page; on the Maps page they also go between the maps, because the browser keeps both in one row
     try { history.replaceState({ vdm: mode }, ''); } catch (e) { /* a page without an address */ }
@@ -148,6 +153,7 @@ export function App({ store, onSwitch }) {
               <div class="titlerow"><h1 id="vdmTitle">{note.name}</h1><span class="tbtns"><button class="chip" id="vdmWikiOpen" title="Read this note as a wiki page" onClick={() => go('wiki', note.path)}>Wiki</button><button class="chip" id="vdmPlayers" title="Show this note to the table, with your secrets taken out" onClick={() => setShowing(true)}>Players' side</button>{store.editing && <button class="chip" id="vdmArchive" title="Move this note to the vault's trash" onClick={() => archive(note)}>Archive</button>}</span></div>
               <Props note={note} store={store} />
               <Editor key={note.path} note={note} store={store} toast={toast} onOpen={open} />
+              <OnMaps note={note} campaign={store.name} />
               {store.backlinks(note).length > 0 && <section class="back" aria-label="Mentioned in"><h3>Mentioned in</h3>{store.backlinks(note).map(b => <button key={b.path} class="lead" data-back={b.path} onClick={() => setPath(b.path)}><span>{b.name}</span><i aria-hidden="true" /><em>{TYPE_LABEL[b.type].one}</em></button>)}</section>}
             </article>
           )}
@@ -156,7 +162,7 @@ export function App({ store, onSwitch }) {
       {sorting && <FoldersDialog store={store} onClose={() => setSorting(false)} />}
       {making && <NewNote store={store} kinds={KINDS} onCancel={() => setMaking(false)} onDone={n => { setMaking(false); if (n) { setSpecial(''); setPath(n.path); } }} />}
       {showing && note && <PlayersSide note={note} store={store} onClose={() => setShowing(false)} />}
-      {finding && <QuickFind store={store} maps={maps} onClose={() => setFinding(false)} go={(m, p) => { setFinding(false); setSpecial(''); go(m, p); }} />}
+      {finding && <QuickFind store={store} maps={maps} showMap={showMap} onClose={() => setFinding(false)} go={(m, p) => { setFinding(false); setSpecial(''); go(m, p); }} />}
       {toastMsg && <div class="toast" role="status"><span>{toastMsg.msg}</span>{toastMsg.action && <button onClick={toastMsg.action.run}>{toastMsg.action.label}</button>}</div>}
     </div>
   );

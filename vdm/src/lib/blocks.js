@@ -4,6 +4,7 @@
 
 import { blankTable } from './tablemd.js';
 import { blankCode } from './codemd.js';
+import { writeMap } from './mapblock.js';
 
 let n = 0;
 export const uid = () => 'b' + (++n).toString(36) + Math.random().toString(36).slice(2, 5);
@@ -152,6 +153,7 @@ export const SLASH = [
   { id: 'divider', label: 'Divider', hint: '', keys: 'divider line rule hr', kind: 'insert', text: '---' },
   { id: 'table', label: 'Table', hint: 'Rows and columns', keys: 'table grid rows columns', kind: 'insert', text: blankTable(3, 2), focus: true },
   { id: 'code', label: 'Code box', hint: 'Fixed-width text', keys: 'code block fence monospace', kind: 'insert', text: blankCode(), focus: true },
+  { id: 'map', label: 'Map', hint: 'A picture of one of your maps', keys: 'map dungeon picture atlas', kind: 'insert', text: writeMap(null), focus: true },
 ];
 /* these file the new line under a heading of the note (its sections) and take you there */
 export const fileItems = sections => (sections || []).map(s => ({ id: 'sec-' + norm(s).replace(/ /g, '-'), label: s === 'NPCs' ? 'NPC' : s === 'Plot points' ? 'Plot point' : SESSION_SECTIONS.includes(s) ? s.replace(/s$/, '') : s, hint: 'Goes under “' + s + '”', keys: (s + ' ' + (ALIASES[norm(s)] || []).join(' ')).toLowerCase(), kind: 'file', section: s }));

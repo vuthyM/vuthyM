@@ -7,6 +7,7 @@ import { E } from '../lib/combatx.js';
 import { KIND, refOf, fromMonster, fromNpc, fromPlayer, fromFighter, apart, whoIs } from '../lib/beside.js';
 import { atlasMaps, mapsNow, mapsFor, mapOfNote } from '../lib/atlasmaps.js';
 import { searchMonsters, statBlockMarkdown, combatSpec, crLabel, SRD_CREDIT } from '../../../dmforge-v2/src/core/monsters.js';
+import { placeName, noteOf } from '../lib/mapnotes.js';
 import { markRan } from '../../../dmforge-v2/src/core/encounters.js';
 
 /* Beside the map: the fight, the party, creatures and the session's notes, so a session runs on one screen. Anything with a grip is dragged onto the map; Place puts it where you
@@ -86,7 +87,7 @@ export function SessionMap({ store, note, toast, here = '' }) {
   useEffect(() => { let on = true; atlasMaps().then(m => { if (on) setMaps(m); }); return () => { on = false; }; }, [note && note.path]);
   const mine = mapsFor(maps, store.name), now = mapOfNote(note, maps), gone = !now && note.fm && note.fm.map && maps.length > 0;
   const set = async id => {
-    if (!store.editing) { toast('Turn editing on to change the session.'); return; }
+    if (!store.editing) { toast('vdm is read-only here, so the session cannot be changed.', { label: 'Turn editing on', run: () => { store.setEditing(true); toast('Editing is on.'); set(id); } }); return; }
     const m = maps.find(x => x.id === id);
     try { await store.setProps(note.path, { map: m ? m.name : '', mapid: m ? m.id : '' }); } catch (e) { toast('Could not save: ' + e.message); }
   };
@@ -140,14 +141,41 @@ function Who({ it, store, toast, talk, fold, setFold, go, onOpen }) {
   );
 }
 
-export function Beside({ store, combat, toast, talk, tab, setTab, onClose, sessionPath, setSessionPath, go, here }) {
-  const { tokens, picked: id } = talk, picked = id && tokens.find(t => t.id === id);
+/* the note of a room or a pin; without one, it is made or picked here */
+function Place({ p, store, toast, talk, fold, setFold, go, onOpen }) {
+  const [q, setQ] = useState(''), box = useRef(), found = noteOf(p.note, store), note = found && found.note, heading = found ? found.heading : '';
+  useEffect(() => { // to its part of a longer note, once that is drawn
+    const el = box.current; if (!el || fold) return undefined; el.scrollTop = 0; if (!heading) return undefined;
+    let n = 0, t = 0; const look = () => { const h = [...el.querySelectorAll('.blk[class*=" h"]')].find(x => x.textContent.trim().toLowerCase().endsWith(heading.toLowerCase())); if (h) el.scrollTop += h.getBoundingClientRect().top - el.getBoundingClientRect().top - 6; else if (n++ < 15) t = setTimeout(look, 80); };
+    look(); return () => clearTimeout(t);
+  }, [note && note.path, heading, fold]);
+  const k = q.trim().toLowerCase(), can = k ? store.all().filter(n => !['session', 'root'].includes(n.type) && n.name.toLowerCase().includes(k)).sort((a, b) => (+b.name.toLowerCase().startsWith(k)) - (+a.name.toLowerCase().startsWith(k)) || a.name.localeCompare(b.name)).slice(0, 8) : [];
+  const link = path => { setQ(''); talk.send({ vdm: 'notes', list: [{ at: p.id, path }] }); }, kind = p.kind === 'pin' ? 'Pin' : 'Room', lost = p.note && !note;
+  return (
+    <section class={'bs-who' + (fold ? ' fold' : '')} aria-label={'About ' + placeName(p)} data-place={p.id}>
+      <header><button class="bs-fold" aria-expanded={!fold} onClick={() => setFold(!fold)} title={fold ? 'Show it' : 'Fold it away'}><i aria-hidden="true" /><b>{placeName(p)}</b><small>{kind}</small></button>
+        {!fold && note && <button class="link" id="bsUnlink" title={'The note stays; this ' + kind.toLowerCase() + ' no longer leads to it'} onClick={() => link('')}>Unlink</button>}
+        {!fold && note && <button class="link" onClick={() => go('notes', note.path)}>Open page</button>}</header>
+      {!fold && <div class="bs-who-b" ref={box}>
+        {!note && <div class="bs-pick"><p>{lost ? 'Its note “' + p.note.replace(/#.*$/, '').split('/').pop().replace(/\.md$/, '') + '” is not in this campaign. It may have been renamed.' : 'No note yet.'}</p>
+          <p><button class="chipb go" id="bsMake" onClick={() => talk.make(p)}>Make a note</button></p>
+          <input type="search" value={q} onInput={e => setQ(e.currentTarget.value)} placeholder="Or link one you have" aria-label="Link a note you have" />
+          {can.map(n => <button key={n.path} class="row" data-pick={n.name} onClick={() => link(n.path)}>{n.name}<small>{n.folder || ''}</small></button>)}</div>}
+        {note && <article class="bs-note" key={note.path}><Editor key={note.path} note={note} store={store} toast={toast} onOpen={onOpen} /></article>}
+      </div>}
+    </section>
+  );
+}
+
+export function Beside({ store, combat, toast, talk, tab, setTab, onClose, sessionPath, setSessionPath, go, here, nudge }) {
+  const { tokens, picked: id, place } = talk, picked = id && tokens.find(t => t.id === id);
   const note = store.note(sessionPath) || store.byType('session')[0], players = playersOf(store);
   const [who, setWho] = useState(null);
   const [fold, setFold0] = useState(() => { try { return localStorage.getItem('vdm:beside:fold') === '1'; } catch (e) { return false; } });
   const setFold = v => { setFold0(v); try { localStorage.setItem('vdm:beside:fold', v ? '1' : ''); } catch (e) { /* storage off */ } };
   const look = it => { setWho(it); if (fold) setFold(false); };
-  useEffect(() => { if (picked) setWho({ id: picked.id, name: picked.name, ref: picked.ref, side: picked.side }); else if (who && who.id) setWho(null); }, [id, picked && picked.ref, picked && picked.name]);
+  useEffect(() => { if (picked) setWho({ id: picked.id, name: picked.name, ref: picked.ref, side: picked.side }); else if (place) setWho({ place }); else if (who && (who.id || who.place)) setWho(null); }, [id, picked && picked.ref, picked && picked.name, place && JSON.stringify(place)]);
+  useEffect(() => { if (nudge && fold) setFold(false); if (nudge && place && !picked) setWho({ place }); }, [nudge]);
   const openLink = name => { const n = store.byName(name); if (n) look({ name: n.name, note: n.path }); else toast('There is no note called “' + name + '” yet.'); };
   return (
     <aside class="beside" aria-label="The session">
@@ -158,7 +186,8 @@ export function Beside({ store, combat, toast, talk, tab, setTab, onClose, sessi
         {tab === 'creatures' && <Creatures combat={combat} store={store} talk={talk} look={look} />}
         {tab === 'notes' && <Notes store={store} note={note} setSessionPath={setSessionPath} toast={toast} onOpen={openLink} here={here} />}
       </div>
-      {who && <Who it={who} store={store} toast={toast} talk={talk} fold={fold} setFold={setFold} go={go} onOpen={openLink} />}
+      {who && who.place && <Place key={who.place.id} p={who.place} store={store} toast={toast} talk={talk} fold={fold} setFold={setFold} go={go} onOpen={openLink} />}
+      {who && !who.place && <Who it={who} store={store} toast={toast} talk={talk} fold={fold} setFold={setFold} go={go} onOpen={openLink} />}
     </aside>
   );
 }

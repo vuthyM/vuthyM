@@ -1,5 +1,6 @@
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import { parseMap } from './mapblock.js';
 
 /* a block of Markdown to safe HTML: [[links]] become soft links, tick boxes are real boxes you can click, [!callouts] are boxed */
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -24,12 +25,13 @@ function renderBlockNow(text, byName) {
   });
   // footnotes: a mark [^1] is a small raised number, and a line "[^1]: words" is the note itself (shown small, with its number in front)
   src = src.replace(/^\[\^([^\]\s]+)\]:[ \t]?(.*)$/gm, (m, id, t) => '<sup class="fnref">' + esc(id) + '</sup> ' + t).replace(/\[\^([^\]\s]+)\]/g, (m, id) => '<sup class="fnref">' + esc(id) + '</sup>');
+  src = src.replace(/^(`{3,}|~{3,})[ \t]*map[ \t]*\n[\s\S]*?\n?\1[ \t]*$/gim, f => { const m = parseMap(f); return m ? '\n<figure class="mapfig bare" data-map="' + esc(m.id) + '"><figcaption>Map: <b>' + esc(m.name || 'none chosen') + '</b></figcaption></figure>\n' : f; });   // a map: its picture is put in by ui/mapcard.jsx
   let html = marked.parse(src, { gfm: true, breaks: true, async: false });
   let k = 0;
   html = html.replace(/<input ([^>]*?)type="checkbox"([^>]*)>/g, (m, a, b) => '<input ' + a.replace(/disabled(="")?/, '') + 'type="checkbox" data-ti="' + (k++) + '"' + b.replace(/disabled(="")?/, '') + '>');
   html = html.replace(/<blockquote>\s*<p>\[!(\w+)\][+-]?[ \t]*(.*?)(?:<br\s*\/?>|<\/p>)/s, (m, type, title) => '<blockquote class="callout c-' + type.toLowerCase() + '"><p class="ctitle">' + (title || type) + '</p><p>');
   html = html.replace(/<p><\/p>/g, '');
   // A note can hold text pasted from anywhere. Anything that could restyle the app, submit a form, or load something from outside is left out.
-  return DOMPurify.sanitize(html, { ADD_ATTR: ['data-wl', 'data-ti'], ADD_TAGS: ['input'], FORBID_TAGS: ['style', 'form', 'svg', 'math', 'iframe', 'object', 'embed', 'link', 'meta', 'base', 'script'], FORBID_ATTR: ['style', 'srcdoc', 'formaction'] });
+  return DOMPurify.sanitize(html, { ADD_ATTR: ['data-wl', 'data-ti', 'data-map'], ADD_TAGS: ['input'], FORBID_TAGS: ['style', 'form', 'svg', 'math', 'iframe', 'object', 'embed', 'link', 'meta', 'base', 'script'], FORBID_ATTR: ['style', 'srcdoc', 'formaction'] });
 }
 export const isRenderedEmpty = t => !String(t).trim();

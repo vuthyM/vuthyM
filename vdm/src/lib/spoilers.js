@@ -1,4 +1,4 @@
-import { DM_HEADING, DM_CALLOUT, DM_LINE, SECRET_PIN, indentOf } from '../../../dmforge-v2/src/core/playersafe.js';
+import { DM_HEADING, DM_CALLOUT, DM_LINE, SECRET_PIN, MAP_FENCE, indentOf } from '../../../dmforge-v2/src/core/playersafe.js';
 
 /* A note's text cut into the parts anyone may read and the parts that are for the DM only, using the same rules as the players' side
    (a section headed Secrets, Clues or For the DM; a DM or secret callout; a "Secret:" line; a secret map pin), so the two always agree.
@@ -14,6 +14,7 @@ export function segments(body) {
   let fence = false;
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
+    if (!fence && MAP_FENCE.test(l)) { put(true, l); while (i + 1 < lines.length) { put(true, lines[++i]); if (/^\s*(```|~~~)/.test(lines[i])) break; } continue; }   // a map shows the whole place
     if (/^\s*(```|~~~)/.test(l)) { fence = !fence; put(false, l); continue; }
     if (fence) { put(false, l); continue; }
     const h = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(l);

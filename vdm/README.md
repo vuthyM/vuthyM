@@ -8,12 +8,13 @@ A smaller, calmer campaign notebook for game masters. Grows out of DM Forge; a s
 - `src/lib/background.js` Background picture (kept in the browser; the server's shared shelf lives in its data folder, `vdm-art/`), `src/ui/wiki.jsx` + `lib/spoilers.js` read-only Wiki, `ui/dock.jsx` + `icons.jsx` the icon dock and arrow keys
 - `src/lib/tablelink.js` keeps the fight and the tokens on the DMAtlas maps in step (on a server only; the rules are in `dmforge-v2/src/core/tablelink.js`)
 - `src/ui/maps.jsx` the Maps page: DMAtlas (a program of its own on the same server, `/dmatlas/`) shown in a frame; it says where it is and passes vdm's keys on
+- `src/lib/mapnotes.js`, `src/lib/mapblock.js`, `src/ui/mapcard.jsx` notes for the rooms and pins of a map, and a map inside a note (a ```map block)
 - `src/ui/` the interface (Preact), `styles.css` the glass look (proportions measured from the VVD study, own colours and art)
 - `build.mjs` one HTML file: `node build.mjs` writes `dist/vdm.html`
 - tests: `node --test test/*.test.mjs` (logic), `node test/editor-e2e.mjs` and `node test/combat-e2e.mjs` (browser, need `dist/vdm.html`; also `polish-e2e`, `rich-e2e`, `monkey-e2e`)
 
 Done: page-style editor, Wiki, background picture, icon dock with arrow keys, opening a real vault (a folder, or a DM Forge server), editor, Planner, Combat, Workshop, Library, Secrets, Maps (pictures), players' side view, quick finder.
-DMAtlas maps are the Maps page (on a server), by campaign, with the fight, party, creatures and session notes beside a map. Not yet: the character builder, installers that are signed, accounts for hosting outside Tailscale (see docs/).
+DMAtlas maps are the Maps page (on a server), by campaign, with the fight, party, creatures and session notes beside a map; rooms and pins lead to notes. Not yet: the character builder, installers that are signed, accounts for hosting outside Tailscale (see docs/).
 Until vdm has its own copy, it imports DM Forge's note-reading and combat code from `../dmforge-v2/src/core`.
 
 

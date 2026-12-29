@@ -3,6 +3,8 @@ import { fieldDefs, getField } from '../../../dmforge-v2/src/core/schema.js';
 import { renderBlock } from '../lib/render.js';
 import { segments } from '../lib/spoilers.js';
 import { TYPE_LABEL } from '../lib/store.js';
+import { fillMaps } from './mapcard.jsx';
+import { showMap } from '../lib/mapblock.js';
 
 /* The wiki: every note as a page you read. Nothing here can change a note (no editing, no ticking boxes). The DM's secrets are folded away behind a warning:
    open one and you are asked once for the page; after that, each secret on that page opens with a click. */
@@ -21,7 +23,7 @@ function Secret({ html, acked, onAck }) {
   const [step, setStep] = useState(acked ? 'shut' : 'shut');         // shut -> warn (first one on the page) -> open
   const open = step === 'open';
   const click = () => { if (step === 'shut') { if (acked) setStep('open'); else setStep('warn'); } };
-  if (open) return <section class="spoil open" data-spoil="open"><button class="spoil-hide" onClick={() => setStep('shut')}>Hide again</button><div class="md" dangerouslySetInnerHTML={{ __html: html }} /></section>;
+  if (open) return <section class="spoil open" data-spoil="open"><button class="spoil-hide" onClick={() => setStep('shut')}>Hide again</button><div class="md" ref={el => fillMaps(el)} dangerouslySetInnerHTML={{ __html: html }} /></section>;
   if (step === 'warn') return (
     <section class="spoil warn" data-spoil="warn" role="alert">
       <b>Spoiler warning</b>
@@ -60,6 +62,7 @@ function Page({ note, store, go, acked, onAck }) {
   const root = useRef();
   const click = e => {
     const wl = e.target.closest && e.target.closest('.wl[data-wl]'); if (wl) { e.preventDefault(); const n = store.byName(wl.dataset.wl); if (n) go(n.path); return; }
+    const mp = e.target.closest && e.target.closest('.mapfig[data-map]'); if (mp && mp.dataset.map) { showMap(mp.dataset.map); return; }
     if (e.target.closest && e.target.closest('input[type=checkbox]')) e.preventDefault();
   };
   const jump = id => { const el = root.current && root.current.querySelector('[data-h="' + id + '"]'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
@@ -71,7 +74,7 @@ function Page({ note, store, go, acked, onAck }) {
       {heads.length >= 3 && <nav class="wtoc" aria-label="Contents"><h3>Contents</h3><ol>{heads.map((h, i) => <li key={i} class={'l' + h.l}><button onClick={() => jump(h.id)}>{h.t}</button></li>)}</ol></nav>}
       {nSecret > 0 && <p class="wnote muted">{nSecret === 1 ? 'One part of this page is' : nSecret + ' parts of this page are'} for the DM only and folded away.</p>}
       <div class="wbody">
-        {parts.map((p, i) => p.secret ? <Secret key={note.path + ':' + i} html={p.html} acked={acked} onAck={onAck} /> : <div key={i} class="md" dangerouslySetInnerHTML={{ __html: p.html }} />)}
+        {parts.map((p, i) => p.secret ? <Secret key={note.path + ':' + i} html={p.html} acked={acked} onAck={onAck} /> : <div key={i} class="md" ref={el => fillMaps(el)} dangerouslySetInnerHTML={{ __html: p.html }} />)}
         {!parts.length && <p class="muted">Nothing is written on this page yet.</p>}
       </div>
       {out.length > 0 && <section class="wlinks"><h3>Links from this page</h3><Chips notes={out} go={go} /></section>}

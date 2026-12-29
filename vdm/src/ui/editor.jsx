@@ -9,8 +9,11 @@ import { parseTable } from '../lib/tablemd.js';
 import { parseCode, blankCode } from '../lib/codemd.js';
 import { TableEdit } from './table.jsx';
 import { CodeEdit } from './code.jsx';
+import { MapBlock } from './mapcard.jsx';
+import { parseMap } from '../lib/mapblock.js';
+import { mapsOn } from '../lib/atlasmaps.js';
 
-const kindOf = t => (parseRich(t) ? 'rich' : parseTable(t) ? 'table' : parseCode(t) ? 'code' : 'raw');
+const kindOf = t => (parseMap(t) ? 'map' : parseRich(t) ? 'rich' : parseTable(t) ? 'table' : parseCode(t) ? 'code' : 'raw');
 
 /* The editor. A note is a stack of blocks; click one and it turns into plain Markdown you can type in, click away and it is a clean page.
    "/" makes a block or files a line under one of the session headings; "@" links a note (and lists it under its heading);
@@ -40,7 +43,7 @@ const Block = memo(function Block({ ro, b, index, active, focusReq, onFocusDone,
   const way = useRef('raw'), was = useRef(false);
   if (active && !was.current) way.current = kindOf(b.text);       // what it can show as a page it shows as a page, a table as a grid, code as a code box; the rest stays plain text
   if (active && focusReq && focusReq.id === b.id && focusReq.rekind) way.current = kindOf(b.text);       // the block was just turned into something else (a new table, a code box)
-  if (active && (way.current === 'table' || way.current === 'code') && way.current !== kindOf(b.text)) way.current = kindOf(b.text);
+  if (active && (way.current === 'table' || way.current === 'code' || way.current === 'map') && way.current !== kindOf(b.text)) way.current = kindOf(b.text);
   was.current = active;
   useLayoutEffect(() => {
     const t = ta.current; if (!t) return;
@@ -59,7 +62,9 @@ const Block = memo(function Block({ ro, b, index, active, focusReq, onFocusDone,
   return (
     <div class={cls} data-bid={b.id} onDragOver={e => onDragOver(e, index)} onDrop={e => onDrop(e, index)}>
       {!ro && <span class="grip" draggable="true" title="Drag to move" aria-label="Drag to move this block" onDragStart={e => onDragStart(e, index)}>⋮⋮</span>}
-      {active && way.current === 'rich'
+      {parseMap(b.text)
+        ? <MapBlock text={b.text} id={b.id} active={active} ro={ro} onOp={rich.onOp} onActivate={onActivate} />
+        : active && way.current === 'rich'
         ? <Rich text={b.text} blockId={b.id} focusReq={focusReq} onFocusDone={onFocusDone} byName={byName} {...rich} />
         : active && way.current === 'table'
         ? <TableEdit text={b.text} blockId={b.id} focusReq={focusReq} onFocusDone={onFocusDone} byName={byName} {...rich} />
@@ -159,7 +164,7 @@ export function Editor({ note, store, toast, onOpen }) {
   const placeMenu = id => { const e = root.current && root.current.querySelector('[data-bid="' + id + '"]'); return e ? e.offsetTop + e.offsetHeight + 4 : 0; };
   const openMenu = (kind, id, from, query) => {
     let items = [];
-    if (kind === 'slash') items = filterSlash(query, sections).slice(0, 12).map(i => ({ key: i.id, label: i.label, hint: i.hint, ico: i.id === 'table' ? '▦' : i.id === 'code' ? '‹›' : i.kind === 'file' ? '↳' : i.kind === 'turn' ? '¶' : '—', slash: i }));
+    if (kind === 'slash') items = filterSlash(query, sections).filter(i => i.id !== 'map' || mapsOn()).slice(0, 13).map(i => ({ key: i.id, label: i.label, hint: i.hint, ico: i.id === 'table' ? '▦' : i.id === 'code' ? '‹›' : i.id === 'map' ? '⌖' : i.kind === 'file' ? '↳' : i.kind === 'turn' ? '¶' : '—', slash: i }));
     else {
       const q = query.trim().toLowerCase();
       const all = store.all().filter(n => n.type !== 'home');

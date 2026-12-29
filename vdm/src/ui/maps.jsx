@@ -1,13 +1,16 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'preact/hooks';
 import { campaignFolders } from '../lib/store.js';
 import { Beside } from './beside.jsx';
+import { noteForPlace, noteForRooms } from '../lib/mapnotes.js';
+import { atlasPlaces } from '../lib/atlasmaps.js';
 
 /* The Maps page: DMAtlas (a program of its own on the same server, at /dmatlas/) shown in vdm's window. It is opened the first time you come here and then stays as it was
    while you are on other pages, so sound goes on and Undo is still there when you come back. DMAtlas says whether it shows the list of maps or a map, passes on the keys that
-   are vdm's, and on a map says what stands there: { dmatlas: { at: 'list' | 'map', url } }, { dmatlas: { key } }, { dmatlas: { tokens, picked } }, { dmatlas: { panel } }.
+   are vdm's, and on a map says what stands there: { dmatlas: { at: 'list' | 'map', url } }, { dmatlas: { key } }, { dmatlas: { tokens, picked, place } }, { dmatlas: { panel } }, and what is
+   wanted of a room's or a pin's note: { dmatlas: { open: 'note' | 'make' } }, { dmatlas: { makeAll: { name, rooms } } }.
    It reads which campaign is open, and which there are, from window.__vdmMaps. On a map the session can stand beside it (beside.jsx). */
-const BASE = '/dmatlas/', AT = 'vdm:maps:at', NONE = { tokens: [], picked: '' };
-const kept = name => { try { const u = sessionStorage.getItem(AT + '|' + name) || ''; return /^editor\.html\?id=[\w-]+$/.test(u) ? u : ''; } catch (e) { return ''; } };
+const BASE = '/dmatlas/', AT = 'vdm:maps:at', NONE = { tokens: [], picked: '', place: null };
+const kept = name => { try { const u = sessionStorage.getItem(AT + '|' + name) || ''; return idOf(u) ? 'editor.html?id=' + idOf(u) : ''; } catch (e) { return ''; } };
 const keep = (name, u) => { try { sessionStorage.setItem(AT + '|' + name, u); } catch (e) { /* storage off */ } };
 const lsGet = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage off */ } };
 const idOf = u => (/[?&]id=([\w-]+)/.exec(u || '') || [])[1] || '';
@@ -26,11 +29,27 @@ export function MapsPage({ store, shown, left, atMap, onAt, onKey, handle, comba
   const setOpen = v => { setOpen0(v); lsSet('vdm:beside', v ? '1' : ''); }, setTab = t => { setTab0(t); lsSet('vdm:beside:tab', t); };
   const [fighting, setFighting] = useState(!!combat.get());
   useEffect(() => combat.subscribe(() => setFighting(!!combat.get())), [combat]);
-  const send = m => { if (frame.current) frame.current.contentWindow.postMessage(m, location.origin); };
+  const send = m => {
+    if (frame.current) frame.current.contentWindow.postMessage(m, location.origin);
+    if (m.vdm === 'notes') for (const ms of [1300, 3600]) setTimeout(() => atlasPlaces({ fresh: true }), ms);   // the map saves itself within a few seconds: the notes and the finder hear of it
+  };
   const beside = atMap && open;
-  const now = useRef({}); now.current = { url, open, beside, tab, fighting };
+  const now = useRef({}); Object.assign(now.current, { url, open, beside, tab, fighting });
   const tell = () => { const n = now.current; send({ vdm: 'panel', open: n.beside, tab: n.tab, fight: n.fighting }); };
   useEffect(tell, [beside, tab, fighting, there === NONE]);
+  const [nudge, setNudge] = useState(0), show = () => { setOpen(true); setNudge(n => n + 1); };
+  /* notes for the rooms and pins of a map: made here, linked there */
+  const can = again => { if (!store.editing) toast('vdm is read-only here, so it cannot make notes.', { label: 'Turn editing on', run: () => { store.setEditing(true); toast('Editing is on.'); again(); } }); return store.editing; };
+  const link = list => send({ vdm: 'notes', list });
+  const make = async p => {
+    if (!p || !can(() => make(p))) return; show();
+    try { const n = await noteForPlace(store, p); if (n) link([{ at: p.id, path: n.path }]); } catch (e) { toast('Could not make the note: ' + e.message); }
+  };
+  const makeAll = async all => {
+    if (!can(() => makeAll(all))) return;
+    try { const { note, list } = await noteForRooms(store, all); link(list); setOpen(true); toast('“' + note.name + '” has a part for ' + (list.length === 1 ? 'the room.' : 'each of the ' + list.length + ' rooms.'), { label: 'Open', run: () => go('notes', note.path) }); } catch (e) { toast('Could not make the note: ' + e.message); }
+  };
+  now.current.there = there; now.current.make = make; now.current.makeAll = makeAll; now.current.show = show;
   const look = async () => {
     if (asking.current) return; asking.current = true;
     let s = 'ok';
@@ -47,7 +66,10 @@ export function MapsPage({ store, shown, left, atMap, onAt, onKey, handle, comba
     const hear = e => {
       const m = e.data && e.data.dmatlas; if (!m || e.origin !== location.origin || !frame.current || e.source !== frame.current.contentWindow) return;
       if (m.at) { keep(store.name, m.at === 'map' ? String(m.url) : ''); setUrl(m.at === 'map' ? String(m.url) : ''); setThere(NONE); cb.current.onAt(m.at); }
-      else if (m.tokens) setThere({ tokens: m.tokens, picked: m.picked || '' });
+      else if (m.tokens) setThere({ tokens: m.tokens, picked: m.picked || '', place: m.place || null });
+      else if (m.open === 'make') now.current.make(now.current.there.place);
+      else if (m.open) now.current.show();
+      else if (m.makeAll) now.current.makeAll(m.makeAll);
       else if (m.panel) setOpen(!now.current.open);
       else if (m.key) cb.current.onKey(m.key);
     };
@@ -62,6 +84,11 @@ export function MapsPage({ store, shown, left, atMap, onAt, onKey, handle, comba
       const to = 'editor.html?id=' + id;
       if (!frame.current) first.current = BASE + to; else if (idOf(now.current.url) !== id) frame.current.contentWindow.location.href = BASE + to;
     },
+    /* a map as it was, at one of its rooms or pins if one is named */
+    see: (id, at) => {
+      const to = 'editor.html?id=' + id + (at ? '&at=' + at : '');
+      if (!frame.current) first.current = BASE + to; else if (idOf(now.current.url) !== id) frame.current.contentWindow.location.href = BASE + to; else if (at) send({ vdm: 'see', at });
+    },
   }), [atMap]);
   if (!state) return shown ? <div class="atlas"><p class="muted atlas-say">Opening…</p></div> : null;
   if (state !== 'ok') return shown ? (
@@ -70,6 +97,6 @@ export function MapsPage({ store, shown, left, atMap, onAt, onKey, handle, comba
   ) : null;
   return <div class={'atlas' + (shown ? '' : left ? ' away left' : ' away') + (atMap ? ' map' : '') + (beside ? ' two' : '')}>
     <iframe id="vdmAtlasFrame" ref={frame} title="Maps" src={first.current} allow="fullscreen; autoplay; clipboard-write" />
-    {beside && shown && <Beside store={store} combat={combat} toast={toast} talk={{ ...there, send }} tab={tab} setTab={setTab} onClose={() => { setOpen(false); frame.current.contentWindow.focus(); }} sessionPath={sessionPath} setSessionPath={setSessionPath} go={go} here={idOf(url)} />}
+    {beside && shown && <Beside store={store} combat={combat} toast={toast} nudge={nudge} talk={{ ...there, send, make }} tab={tab} setTab={setTab} onClose={() => { setOpen(false); frame.current.contentWindow.focus(); }} sessionPath={sessionPath} setSessionPath={setSessionPath} go={go} here={idOf(url)} />}
   </div>;
 }

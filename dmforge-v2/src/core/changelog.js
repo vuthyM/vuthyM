@@ -7,6 +7,17 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.88.0', date: '2026-12-29', title: 'Maps and notes, linked',
+    changes: [
+      ['new', 'vdm 0.14.0: every room and pin on a map can have a note. Click it and the note stands beside the map. Make a new one, or link one you have. (Needs DMAtlas 0.30.)'],
+      ['new', 'vdm: one note for a whole map, with a part for each room (Map menu, Room key). Secret rooms go under "DM only", which players never see.'],
+      ['new', 'vdm: the finder (Ctrl or Cmd + K) goes to maps, rooms and pins too.'],
+      ['new', 'vdm: a map inside a note. Type /map and pick one. Click its picture to open it. The players\' side leaves it out.'],
+      ['new', 'vdm: a note says which rooms and pins lead to it, and takes you there.'],
+      ['improved', 'vdm: when notes are read-only, the message on a map has the button to turn editing on.'],
+    ],
+  },
+  {
     version: '2.87.0', date: '2026-12-29', title: 'The session beside the map',
     changes: [
       ['new', 'vdm 0.13.0: run the session on one screen. On a map, press Session (or W) and the fight, your party, creatures and the session notes stand beside it. (Needs DMAtlas 0.29.)'],

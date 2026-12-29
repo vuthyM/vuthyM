@@ -7,7 +7,7 @@ import { fxOn } from './fx.js';
 const typing = t => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || !!(t.closest && t.closest('[role=slider],[role=tab],[role=listbox],[role=menu],[role=radiogroup],[role=tree]')));   // places where the arrows already mean something
 const REST_MS = 2200;
 
-export function Dock({ modes, mode, go }) {
+export function Dock({ modes, mode, go, hint }) {
   const [open, setOpen] = useState(false);
   const [bump, setBump] = useState('');
   const t = useRef(0), over = useRef(false), last = useRef({ mode, go, modes }), kind = useRef('mouse');
@@ -55,7 +55,7 @@ export function Dock({ modes, mode, go }) {
       onFocusOut={() => rest(900)}>
       <span class="ind" ref={ind} aria-hidden="true" />
       {modes.map(([m, l, ico]) => (
-        <button key={m} id={'mode-' + m} class={mode === m ? 'on' : ''} aria-current={mode === m ? 'page' : undefined} aria-label={l} title={l} onClick={() => { go(m); if (kind.current === 'touch') wake(1400); }}>
+        <button key={m} id={'mode-' + m} class={mode === m ? 'on' : ''} aria-current={mode === m ? 'page' : undefined} aria-label={l} title={m === mode && hint ? hint : l} onClick={() => { go(m); if (kind.current === 'touch') wake(1400); }}>
           <Icon name={ico} /><span class="lw"><span class="lt">{l}</span></span>
         </button>
       ))}

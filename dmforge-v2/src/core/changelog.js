@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.85.1', date: '2026-12-29', title: 'The menu on a map',
+    changes: [
+      ['fixed', 'vdm 0.11.1: on a map, pointing at Maps opened vdm\'s bar sideways over the map\'s tools, and pressing Maps led to Home. The other pages now open below the button, and Maps stays where it is.'],
+    ],
+  },
+  {
     version: '2.85.0', date: '2026-12-29', title: 'Your maps, inside vdm',
     changes: [
       ['new', 'vdm 0.11.0: Maps is a page of vdm, between Planner and Notes. Your DMAtlas maps and the map editor open in vdm\'s own window, with one bar at the top: on a map it folds into the Maps button at the left; point at it to go anywhere else, press it for all your maps. (Needs the DM Forge server and DMAtlas 0.27.)'],

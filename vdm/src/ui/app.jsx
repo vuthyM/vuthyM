@@ -108,7 +108,7 @@ export function App({ store, onSwitch }) {
         {onSwitch && <button class="chip" id="vdmSwitch" onClick={onSwitch}>Switch</button>}
         {!store.editing && <button class="chip warn" id="vdmEditOn" onClick={() => store.setEditing(true)} title="vdm opens a vault read-only. Turn editing on to save changes. The first version of each note is kept in a .vdm-backup folder.">Read-only<span class="wide"> · Turn editing on</span></button>}
         {mode === 'notes' && note && <span class="chip on" title={note.rel}>{note.name}</span>}</div>
-        <Dock modes={modes} mode={mode} go={go} />
+        <Dock modes={modes} mode={mode} go={go} hint={mode === 'maps' && mapAt === 'map' ? 'Back to all maps' : ''} />
         <div class="topr">{mode === 'maps' && <a class="chip" id="vdmAtlas" href="/dmatlas/" target="dmatlas" title="The maps in a window of their own, for a second screen">Own window</a>}<span class="chip muted">vdm {__VDM_VERSION__}</span></div>
       </header>
       {maps && <MapsPage shown={mode === 'maps'} left={from.current === 'maps'} atMap={mapAt === 'map'} handle={atlas} onAt={setMapAt} onKey={k => { if (k === 'find') setFinding(f => !f); else document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); }} />}

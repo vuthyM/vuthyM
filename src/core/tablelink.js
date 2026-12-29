@@ -1,6 +1,6 @@
 /* The fight and the tokens on a DMAtlas map are the same creatures. This says what DMAtlas is told about the fight, and what a change made on
    a token means for it. No page code in here, so it can be tested; ui/tablelink.js does the talking. */
-import { addCombatant, damage, heal, logEvent, toggleCondition } from './combat.js';
+import { addCombatant, damage, goOn, heal, logEvent, toggleCondition } from './combat.js';
 
 const SQUARES = { tiny: 0.5, small: 1, medium: 1, large: 2, huge: 3, gargantuan: 4 };
 /* a size in words ("Large", "Medium or Small") as squares on the map */
@@ -46,6 +46,11 @@ export function applyEdits(state, edits, seen = 0, specFor = () => null) {
   const out = { seen, changed: false, joined: [] };
   for (const e of [...(edits || [])].filter(x => x && x.n > seen).sort((a, b) => a.n - b.n)) {
     out.seen = e.n;
+    if (e.step) {                                                // Next turn, pressed on the map or on a phone: only if it still is the turn that was seen there, so two presses never skip somebody
+      const cur = state.combatants[state.turn];
+      if (cur && (state.opened ? cur.id === e.turn && state.round === e.round : !e.turn)) { goOn(state); out.changed = true; }
+      continue;
+    }
     if (!e.join) {
       const c = state.combatants.find(x => x.id === e.id);
       if (c && match(state, c, e)) out.changed = true;

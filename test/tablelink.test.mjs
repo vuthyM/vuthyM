@@ -51,3 +51,11 @@ test('sizes and names', () => {
   const l = [{ n: 'Dragon' }, { n: 'Young Red Dragon' }, { n: 'Goblin' }];
   assert.equal(monsterByName(l, 'Young Red Dragon 2').n, 'Young Red Dragon'); assert.equal(monsterByName(l, 'Hobgoblin'), null); assert.equal(monsterByName(l, 'goblin').n, 'Goblin');
 });
+
+test('the next turn, pressed on the map: begins the fight, goes on once, and never skips somebody', () => {
+  const s = fight(), [m, g] = s.combatants, step = (n, turn, round) => ({ n, step: true, turn, round });
+  applyEdits(s, [step(1, '', 1)], 0); assert.equal(tableView(s).turn, m.id, 'the first is up'); assert.equal(s.log.filter(e => e.kind === 'turn').length, 1);
+  assert.equal(applyEdits(s, [step(2, '', 1)], 1).changed, false, 'begun already');
+  assert.equal(applyEdits(s, [step(3, m.id, 1), step(4, m.id, 1)], 2).changed, true); assert.equal(tableView(s).turn, g.id, 'two presses for the same turn are one');
+  assert.equal(applyEdits(s, [step(5, g.id, 2)], 4).changed, false, 'the turn of another round'); assert.equal(applyEdits(s, [step(6, g.id, 1)], 5).seen, 6);
+});

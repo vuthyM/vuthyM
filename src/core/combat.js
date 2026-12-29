@@ -214,6 +214,15 @@ export function removeCombatant(state, id) {
   if (state.turn >= state.combatants.length) state.turn = 0;
 }
 
+/* the fight begins: the first in the order is up, and nobody is skipped */
+export function beginFight(state) {
+  if (state.opened || !state.combatants.length) return;
+  state.turn = Math.max(0, state.combatants.findIndex(c => !isDown(c)));
+  openLog(state);
+}
+/* one button for both: Begin, and after that Next turn */
+export function goOn(state) { if (state.opened) nextTurn(state); else beginFight(state); }
+
 /* advances to the next combatant that is still up; wrapping bumps the round */
 export function nextTurn(state) {
   const n = state.combatants.length;

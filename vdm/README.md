@@ -7,12 +7,13 @@ A smaller, calmer campaign notebook for game masters. Grows out of DM Forge; a s
 - `src/lib/rich.js`, `richdom.js`, `src/ui/rich.jsx` the page-style editor (formatting shown, symbols hidden; saved as plain Markdown; tables and code blocks fall back to the text box)
 - `src/lib/background.js` Background picture (kept in the browser; the server's shared shelf lives in its data folder, `vdm-art/`), `src/ui/wiki.jsx` + `lib/spoilers.js` read-only Wiki, `ui/dock.jsx` + `icons.jsx` the icon dock and arrow keys
 - `src/lib/tablelink.js` keeps the fight and the tokens on the DMAtlas maps in step (on a server only; the rules are in `dmforge-v2/src/core/tablelink.js`)
+- `src/ui/maps.jsx` the Maps page: DMAtlas (a program of its own on the same server, `/dmatlas/`) shown in a frame; it says where it is and passes vdm's keys on
 - `src/ui/` the interface (Preact), `styles.css` the glass look (proportions measured from the VVD study, own colours and art)
 - `build.mjs` one HTML file: `node build.mjs` writes `dist/vdm.html`
 - tests: `node --test test/*.test.mjs` (logic), `node test/editor-e2e.mjs` and `node test/combat-e2e.mjs` (browser, need `dist/vdm.html`; also `polish-e2e`, `rich-e2e`, `monkey-e2e`)
 
 Done: page-style editor, Wiki, background picture, icon dock with arrow keys, opening a real vault (a folder, or a DM Forge server), editor, Planner, Combat, Workshop, Library, Secrets, Maps (pictures), players' side view, quick finder.
-Not yet: DMAtlas maps with pins, the character builder, installers that are signed, accounts for hosting outside Tailscale (see docs/).
+DMAtlas maps are the Maps page (on a server). Not yet: maps belonging to a campaign, the fight beside the map, the character builder, installers that are signed, accounts for hosting outside Tailscale (see docs/).
 Until vdm has its own copy, it imports DM Forge's note-reading and combat code from `../dmforge-v2/src/core`.
 
 

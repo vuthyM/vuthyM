@@ -8,7 +8,7 @@ import { loadSrd, combatSpec } from '../../../dmforge-v2/src/core/monsters.js';
 const AT = '/dmatlas/api/fight', MINE = 'vdm:table:fight';
 
 export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Stream = typeof EventSource === 'undefined' ? null : EventSource, storage = typeof localStorage === 'undefined' ? null : localStorage, monsters = loadSrd, hidden = () => document.hidden, wait = 40 } = {}) {
-  let started = false, over = false, on = false, stream = null, timer = 0, retry = 0, busy = false, last = '', seen = 0, seenOf = '', srd = [], say = () => {};
+  let missing = false, started = false, over = false, on = false, stream = null, timer = 0, retry = 0, busy = false, last = '', seen = 0, seenOf = '', srd = [], say = () => {};
   const subs = new Set();
   const kept = () => { try { return storage.getItem(MINE) || ''; } catch (e) { return ''; } };
   const keep = id => { try { if (id) storage.setItem(MINE, id); else storage.removeItem(MINE); } catch (e) { /* storage off */ } };
@@ -23,7 +23,8 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
     retry = -1;                                                   // on its way
     let r = null;
     try { r = await fetcher(AT); } catch (e) { /* no answer: try again */ }
-    if (!r || !r.ok) { later(r && (r.status === 503 || r.status === 404) ? 600000 : 15000); return; }     // DMAtlas is not set up here: hardly ever ask again
+    const none = !!r && (r.status === 503 || r.status === 404); if (none !== missing) { missing = none; subs.forEach(f => f()); }
+    if (!r || !r.ok) { later(none ? 600000 : 15000); return; }     // DMAtlas is not set up here: hardly ever ask again
     const there = await r.json().catch(() => ({}));
     try { srd = await monsters() || []; } catch (e) { srd = []; }
     retry = 0; last = '';
@@ -74,6 +75,7 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
     },
     stop() { over = true; clearTimeout(timer); clearTimeout(retry); if (stream) stream.close(); on = false; },
     get on() { return on; },
+    get missing() { return missing; },          // there is no DMAtlas on this server
     subscribe: f => { subs.add(f); return () => subs.delete(f); },
   };
 }

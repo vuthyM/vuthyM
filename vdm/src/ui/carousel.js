@@ -19,7 +19,7 @@ export function slideAway(dir) {
     const ghost = document.createElement('div');
     ghost.className = frame.className + ' ghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
     for (const c of [...frame.children]) {
-      if (c.matches('.pill, .toast, .ghost, .modal-bg, .ps, .qf-bg, .fx')) continue;
+      if (c.matches('.atlas, .pill, .toast, .ghost, .modal-bg, .ps, .qf-bg, .fx')) continue;
       const k = c.matches('.top') ? c.cloneNode(false) : c.cloneNode(true);   // the bar does not move, so its copy is an empty placeholder that keeps the grid row
       const a = [c, ...c.querySelectorAll('*')], b = [k, ...k.querySelectorAll('*')];
       for (let i = 0; i < a.length && i < b.length; i++) {

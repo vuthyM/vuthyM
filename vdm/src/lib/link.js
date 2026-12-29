@@ -5,6 +5,6 @@ export function linkedNote() {
   try { return decodeURIComponent(m[1]); } catch (e) { return ''; }
 }
 /** It has been followed: opening the page again starts where you left off. */
-export const linkDone = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* a page without an address */ } };
+export const linkDone = (state = null) => { try { history.replaceState(state, '', location.pathname + location.search); } catch (e) { /* a page without an address */ } };
 /** Is this path inside the campaign folder of this name? */
 export const inCampaign = (path, name) => !!name && path.startsWith(name + '/');

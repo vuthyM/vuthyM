@@ -15,6 +15,7 @@ import { startEmbers, startLight, settle } from './fx.js';
 import { Wiki } from './wiki.jsx';
 import { createCombatStore } from '../lib/combatx.js';
 import { createTableLink } from '../lib/tablelink.js';
+import { MapsPage } from './maps.jsx';
 import { TYPE_LABEL } from '../lib/store.js';
 
 const ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item', 'map', 'other'];
@@ -22,6 +23,7 @@ const KINDS = [['npc', 'NPC'], ['location', 'Location'], ['plot', 'Plot thread']
 const fmChips = n => Object.entries(n.fm || {}).filter(([k, v]) => !['tags', 'tag', 'aliases', 'cssclasses'].includes(k) && v && typeof v !== 'object').slice(0, 6);
 
 const MODES = [['home', 'Home', 'home'], ['planner', 'Planner', 'planner'], ['notes', 'Notes', 'notes'], ['workshop', 'Workshop', 'workshop'], ['library', 'Library', 'library'], ['wiki', 'Wiki', 'wiki']];
+const MAPS = ['maps', 'Maps', 'maps'];   // DMAtlas, only on a server that has it
 const lsGet = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage off */ } };
 const combat = createCombatStore();
@@ -29,11 +31,29 @@ const table = createTableLink(combat);   // the fight and the tokens on the DMAt
 
 export function App({ store, onSwitch }) {
   const [, tick] = useState(0);
-  const [mode, setMode] = useState(() => (MODES.some(m => m[0] === lsGet('vdm:mode', '')) ? lsGet('vdm:mode', '') : 'home'));
+  const hosted = !!(window.__DMF_SERVER__ && window.__DMF_SERVER__.hosted), maps = hosted && (table.on || (!table.missing && lsGet('vdm:maps', '') === '1'));
+  const modes = useMemo(() => (maps ? [MODES[0], MODES[1], MAPS, ...MODES.slice(2)] : MODES), [maps]);
+  const [mode, setMode] = useState(() => (modes.some(m => m[0] === lsGet('vdm:mode', '')) ? lsGet('vdm:mode', '') : 'home'));
+  const [finding, setFinding] = useState(false);
+  const [mapAt, setMapAt] = useState(''), atlas = useRef(), now = useRef({}), from = useRef('');
   const [sessionPath, setSessionPath] = useState('');
   const [recent, setRecent] = useState(() => { try { return JSON.parse(lsGet('vdm:recent', '[]')); } catch (e) { return []; } });
   const [wikiPath, setWikiPath] = useState('');
-  const go = (m, p, dir) => { if (m !== mode) slideAway(dir || (MODES.findIndex(x => x[0] === m) > MODES.findIndex(x => x[0] === mode) ? 1 : -1)); setMode(m); lsSet('vdm:mode', m); if (p) { if (m === 'planner') setSessionPath(p); else if (m === 'wiki') setWikiPath(p); else setPath(p); } };
+  const step = (m, dir) => { if (m !== mode) { slideAway(dir || (modes.findIndex(x => x[0] === m) > modes.findIndex(x => x[0] === mode) ? 1 : -1)); from.current = mode; } setMode(m); lsSet('vdm:mode', m); };
+  const go = (m, p, dir) => {
+    if (m === 'maps' && mode === 'maps') { if (atlas.current) atlas.current.list(); return; }   // from a map to all of them
+    if (m !== mode) try { history.pushState({ vdm: m }, ''); } catch (e) { /* a page without an address */ }
+    step(m, dir); now.current.arrow = !!dir;
+    if (p) { if (m === 'planner') setSessionPath(p); else if (m === 'wiki') setWikiPath(p); else setPath(p); }
+  };
+  Object.assign(now.current, { mode, step, modes });
+  useEffect(() => { // Back and Forward go from page to page; on the Maps page they also go between the maps, because the browser keeps both in one row
+    try { history.replaceState({ vdm: mode }, ''); } catch (e) { /* a page without an address */ }
+    const back = e => { const m = e.state && e.state.vdm; if (m && m !== now.current.mode && now.current.modes.some(x => x[0] === m)) { now.current.arrow = false; now.current.step(m); } };
+    window.addEventListener('popstate', back); return () => window.removeEventListener('popstate', back);
+  }, []);
+  useEffect(() => { if (table.on) lsSet('vdm:maps', '1'); else if (table.missing) { lsSet('vdm:maps', ''); if (mode === 'maps') step('home'); } }, [table.on, table.missing]);
+  useLayoutEffect(() => { if (mode === 'maps' && !finding && !now.current.arrow && atlas.current) atlas.current.focus(); }, [mode, mapAt, finding]);   // the map's own keys work at once; coming by arrow key, the arrows go on to the next page
   useEffect(() => store.subscribe(() => tick(x => x + 1)), [store]);
   const notes = store.all().filter(n => n.type !== 'root');
   const first = store.byType('session')[0] || notes[0] || store.all()[0];
@@ -45,7 +65,6 @@ export function App({ store, onSwitch }) {
   const [making, setMaking] = useState(false);
   const [showing, setShowing] = useState(false);
   const [sorting, setSorting] = useState(false);
-  const [finding, setFinding] = useState(false);
   const [shelves, setShelves] = useState({});
   useEffect(() => { if ((mode === 'workshop' || mode === 'library') && !shelves[mode]) openShelf(store.vault, mode, store).then(sh => setShelves(x => ({ ...x, [mode]: sh }))).catch(() => {}); }, [mode, store]);
   useEffect(() => { const k = e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFinding(f => !f); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
@@ -65,7 +84,7 @@ export function App({ store, onSwitch }) {
   useEffect(() => { // a link to a note (lib/link.js), when the page opens and while it is open
     const follow = () => {
       const p = linkedNote(); if (!p || !inCampaign(p, store.name)) return;
-      linkDone();
+      linkDone({ vdm: now.current.mode });
       if (store.note(p)) { setSpecial(''); go('notes', p); } else toast('The note “' + p.split('/').pop().replace(/\.md$/, '') + '” is not there any more. It may have been moved or renamed.');
     };
     follow(); window.addEventListener('hashchange', follow); return () => window.removeEventListener('hashchange', follow);
@@ -80,18 +99,19 @@ export function App({ store, onSwitch }) {
     return kinds.map(t => [t, notes.filter(n => n.type === t && (!k || n.name.toLowerCase().includes(k)))]).filter(g => g[1].length);
   }, [notes.length, q, store.index]);
   return (
-    <div class={'frame m-' + mode}>
+    <div class={'frame m-' + mode + (mode === 'maps' && mapAt === 'map' ? ' inmap' : '')}>
       <div class="fx bgfx" ref={bgfx} aria-hidden="true" />
       <div class="fx embers" ref={embers} aria-hidden="true" />
       <div class="fx clight" ref={light} aria-hidden="true" />
       <header class="top">
         <div class="topl"><span class="chip camp" id="vdmCamp" title={store.vaultName}>{store.name}</span>
         {onSwitch && <button class="chip" id="vdmSwitch" onClick={onSwitch}>Switch</button>}
-        {!store.editing && <button class="chip warn" id="vdmEditOn" onClick={() => store.setEditing(true)} title="vdm opens a vault read-only. Turn editing on to save changes. The first version of each note is kept in a .vdm-backup folder.">Read-only · Turn editing on</button>}
+        {!store.editing && <button class="chip warn" id="vdmEditOn" onClick={() => store.setEditing(true)} title="vdm opens a vault read-only. Turn editing on to save changes. The first version of each note is kept in a .vdm-backup folder.">Read-only<span class="wide"> · Turn editing on</span></button>}
         {mode === 'notes' && note && <span class="chip on" title={note.rel}>{note.name}</span>}</div>
-        <Dock modes={MODES} mode={mode} go={go} />
-        <div class="topr">{table.on && <a class="chip" id="vdmAtlas" href="/dmatlas/" target="dmatlas" title="Your maps, in a window of their own. The fight here and the tokens there are the same.">DMAtlas</a>}<span class="chip muted">vdm {__VDM_VERSION__}</span></div>
+        <Dock modes={modes} mode={mode} go={go} />
+        <div class="topr">{mode === 'maps' && <a class="chip" id="vdmAtlas" href="/dmatlas/" target="dmatlas" title="The maps in a window of their own, for a second screen">Own window</a>}<span class="chip muted">vdm {__VDM_VERSION__}</span></div>
       </header>
+      {maps && <MapsPage shown={mode === 'maps'} left={from.current === 'maps'} atMap={mapAt === 'map'} handle={atlas} onAt={setMapAt} onKey={k => { if (k === 'find') setFinding(f => !f); else document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); }} />}
       {mode === 'home' && <main class="stage"><Home store={store} recent={recent} go={go} toast={toast} /></main>}
       {mode === 'planner' && <main class="stage wide"><Planner onSort={() => setSorting(true)} store={store} combat={combat} sessionPath={sessionPath} setSessionPath={setSessionPath} toast={toast} onOpen={name => { const n = store.byName(name); if (n) go('notes', n.path); else open(name); }} /></main>}
       {mode === 'wiki' && <Wiki store={store} target={wikiPath} />}
@@ -99,7 +119,7 @@ export function App({ store, onSwitch }) {
       {mode === 'notes' && <>
         <aside class="side" aria-label="Notes">
           <div class="findrow"><input class="find" type="search" placeholder="Search notes" aria-label="Search notes" value={q} onInput={e => setQ(e.currentTarget.value)} />{store.editing && <button class="chip plus" id="vdmNew" aria-label="New note" title="New note" onClick={() => setMaking(true)}>＋</button>}</div>
-          <div class="spec"><button class="row" id="vdmSort" onClick={() => setSorting(true)} title="Tell vdm what each folder holds">Sort folders…</button><button class={'row' + (special === 'secrets' ? ' on' : '')} id="vdmSpecSecrets" onClick={() => setSpecial('secrets')}>Secrets</button><button class={'row' + (special === 'maps' ? ' on' : '')} id="vdmSpecMaps" onClick={() => setSpecial('maps')}>Maps</button></div>
+          <div class="spec"><button class="row" id="vdmSort" onClick={() => setSorting(true)} title="Tell vdm what each folder holds">Sort folders…</button><button class={'row' + (special === 'secrets' ? ' on' : '')} id="vdmSpecSecrets" onClick={() => setSpecial('secrets')}>Secrets</button><button class={'row' + (special === 'maps' ? ' on' : '')} id="vdmSpecMaps" onClick={() => setSpecial('maps')}>Map pictures</button></div>
           <div class="list">
             {(() => { let left = q.trim() ? 1e9 : rowLim; return groups.map(([t, list]) => { const part = left > 0 ? list.slice(0, left) : []; left -= list.length; return [t, part]; }).filter(g => g[1].length); })().map(([t, list]) => (
               <section key={t}>
@@ -125,7 +145,7 @@ export function App({ store, onSwitch }) {
       {sorting && <FoldersDialog store={store} onClose={() => setSorting(false)} />}
       {making && <NewNote store={store} kinds={KINDS} onCancel={() => setMaking(false)} onDone={n => { setMaking(false); if (n) { setSpecial(''); setPath(n.path); } }} />}
       {showing && note && <PlayersSide note={note} store={store} onClose={() => setShowing(false)} />}
-      {finding && <QuickFind store={store} onClose={() => setFinding(false)} go={(m, p) => { setFinding(false); setSpecial(''); go(m, p); }} />}
+      {finding && <QuickFind store={store} maps={maps} onClose={() => setFinding(false)} go={(m, p) => { setFinding(false); setSpecial(''); go(m, p); }} />}
       {toastMsg && <div class="toast" role="status"><span>{toastMsg.msg}</span>{toastMsg.action && <button onClick={toastMsg.action.run}>{toastMsg.action.label}</button>}</div>}
     </div>
   );

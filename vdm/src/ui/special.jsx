@@ -43,7 +43,7 @@ export function Maps({ store }) {
   useEffect(() => { let u = ''; let dead = false; setZoom(1); if (sel) store.imageUrl(sel).then(x => { u = x; if (!dead) setUrl(x); }).catch(() => setUrl('')); return () => { dead = true; if (u) URL.revokeObjectURL(u); }; }, [sel]);
   return (
     <article class="sheet" id="vdmMaps">
-      <h1>Maps</h1>
+      <h1>Map pictures</h1>
       {!imgs.length && <p class="muted">No pictures in this campaign yet. Put map images in the campaign's Maps folder.</p>}
       {imgs.length > 0 && <div class="mapbar">{imgs.map(p => <button key={p} class={'chip' + (p === sel ? ' on' : '')} data-map={p} onClick={() => setSel(p)}>{p.split('/').pop().replace(/\.[^.]+$/, '')}</button>)}<span class="spacer" /><button class="chip" onClick={() => setZoom(z => Math.max(.4, z - .25))} aria-label="Zoom out">−</button><button class="chip" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button><button class="chip" onClick={() => setZoom(z => Math.min(4, z + .25))} aria-label="Zoom in">+</button></div>}
       {url && <div class="mapview"><img src={url} alt={sel.split('/').pop()} style={{ width: (zoom * 100) + '%' }} /></div>}

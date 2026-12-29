@@ -544,3 +544,27 @@ html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,
 /* the top row is 52px: the bar (38px, 6px down) leaves the same 8px gap to the panels as the panels have between themselves */
 .top{align-items:start}
 .topl,.topr{margin-top:3.5px}
+
+/* ---- Maps: DMAtlas in this window (maps.jsx). It lies behind the bar. On the list of maps the bar is the usual one; on a map it folds into the one button at the left. ---- */
+.frame.m-maps{grid-template-columns:minmax(0,1fr)}
+.atlas{position:fixed;inset:0;z-index:4}
+.atlas iframe{display:block;width:100%;height:100%;border:0;background:none;color-scheme:dark}
+.atlas:not(.map) iframe{-webkit-mask-image:linear-gradient(transparent 42px,#000 62px);mask-image:linear-gradient(transparent 42px,#000 62px)}
+.atlas.away{display:none}
+.frame[data-slide]>.atlas.left{display:block;animation-name:slout}
+.frame[data-slide=back]>.atlas.left{animation-name:sloutb}
+.atlas-say{padding:90px 0 0;text-align:center}
+.atlas-no{min-height:0}.atlas-no .btns{display:flex;gap:8px;margin-top:22px}
+.m-maps .clight{display:none}
+.m-maps>.top{pointer-events:none}.m-maps>.top>.pill,.m-maps>.top>:not(.pill)>*{pointer-events:auto}
+.inmap>.fx{display:none}
+.inmap>.top>:is(.topl,.topr){display:none}
+.inmap>.top>.pill{left:6px;translate:0 0;background:rgba(34,26,13,.92)}
+.inmap .pill:not(.open) button:not(.on){display:none}
+.inmap .pill:not(.open) button.on::after{content:"";width:5px;height:5px;margin:-3px 1px 0 9px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);opacity:.7}
+@media (max-width:1000px){.inmap .pill:not(.open) button.on .lw{display:none}.inmap .pill:not(.open) button.on::after{display:none}}
+@media (max-width:1250px){.chip.warn .wide{display:none}}
+@media (max-width:1000px){.topr .chip.muted{display:none}}
+@media (max-width:760px){.m-maps>.top>:is(.topl,.topr){display:none}}
+@media (min-width:761px){.topl{max-width:calc(50vw - 186px)}.topl .camp{flex:0 1 auto;min-width:46px;display:block;line-height:29px}}   /* the campaign's name gives way, not the buttons beside it */
+@media (max-width:900px){.topl .chip{padding:0 10px}}

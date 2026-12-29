@@ -9,6 +9,8 @@ function share(prev, next) {
   if (!prev || !next || !Array.isArray(prev.combatants) || !Array.isArray(next.combatants)) return next;
   const was = new Map(prev.combatants.map(c => [c.id, c]));
   next.combatants = next.combatants.map(c => { const o = was.get(c.id); return o && JSON.stringify(o) === JSON.stringify(c) ? o : c; });
+  // the same for the lines of its log: 150 steps of Undo would otherwise each hold a copy of the whole evening
+  if (Array.isArray(prev.log) && Array.isArray(next.log)) next.log = next.log.map((l, i) => { const o = prev.log[i]; return o && o.kind === l.kind && o.r === l.r && o.t === l.t && o.text === l.text && o.id === l.id ? o : l; });
   return next;
 }
 const KEY = 'vdm:combat';
@@ -33,21 +35,17 @@ export function createCombatStore(storage) {
     get: () => state,
     can: () => ({ undo: past.length > 0, redo: future.length > 0 }),
     subscribe: f => { subs.add(f); return () => subs.delete(f); },
-    /* every change goes through here, so every change can be undone */
+    /* every change goes through here, so every change can be undone. A state is never altered in place: the change is made on a copy */
     act(fn) {
       if (!state) state = E.newCombat();
-      past.push(clone(state)); if (past.length > 150) past.shift(); future = [];
+      past.push(state); if (past.length > 150) past.shift(); future = [];
       const next = clone(state); fn(next); state = share(state, next); emit();
     },
-    undo() { if (!past.length) return; future.push(clone(state)); state = past.pop(); emit(); },
-    redo() { if (!future.length) return; past.push(clone(state)); state = future.pop(); emit(); },
-    end() { past.push(state ? clone(state) : null); state = null; future = []; emit(); },
+    undo() { if (!past.length) return; future.push(state); state = share(state, past.pop()); emit(); },
+    redo() { if (!future.length) return; past.push(state); state = share(state, future.pop()); emit(); },
+    end() { past.push(state); state = null; future = []; emit(); },
     restoreEnded() { /* Undo after ending the fight brings it back */ },
   };
-  const origUndo = api.undo;
-  api.undo = () => { if (!past.length) return; future.push(state ? clone(state) : null); const was = state; state = share(was, past.pop()); emit(); };
-  api.redo = () => { if (!future.length) return; past.push(state ? clone(state) : null); const was = state; state = share(was, future.pop()); emit(); };
-  void origUndo;
   return api;
 }
 

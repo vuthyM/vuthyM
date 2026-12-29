@@ -16,6 +16,7 @@ import { startEmbers, startLight, settle } from './fx.js';
 import { Wiki } from './wiki.jsx';
 import { createCombatStore } from '../lib/combatx.js';
 import { createTableLink } from '../lib/tablelink.js';
+import { stillToSave } from '../lib/together.js';
 import { MapsPage } from './maps.jsx';
 import { setOwn } from '../lib/monsterbook.js';
 import { atlasMaps, mapOfNote, warmMaps } from '../lib/atlasmaps.js';
@@ -76,6 +77,8 @@ export function App({ store, onSwitch }) {
   useEffect(() => { if (!table.on || mode === 'maps') return; const t = setTimeout(warmMaps, 4000); return () => clearTimeout(t); }, [table.on, mode === 'maps']);
   useLayoutEffect(() => { if (mode === 'maps' && !finding && !now.current.arrow && atlas.current) atlas.current.focus(); }, [mode, mapAt, finding]);   // the map's own keys work at once; coming by arrow key, the arrows go on to the next page
   useEffect(() => store.subscribe(() => tick(x => x + 1)), [store]);
+  useEffect(() => (store.follow ? store.follow() : undefined), [store]);       // what is written on another device shows here within seconds
+  useEffect(() => { const k = e => { if (stillToSave()) { e.preventDefault(); e.returnValue = ''; } }; window.addEventListener('beforeunload', k); return () => window.removeEventListener('beforeunload', k); }, []);
   const notes = store.all().filter(n => n.type !== 'root');
   const first = store.byType('session')[0] || notes[0] || store.all()[0];
   const [path, setPath] = useState(first && first.path);

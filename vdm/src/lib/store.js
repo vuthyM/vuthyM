@@ -11,6 +11,8 @@ import { applyBody } from '../../../dmforge-v2/src/core/frontmatter.js';
 import { guessFolderKind, inferNoteKind } from './guess.js';
 import { loadCampaignFast } from './bulkopen.js';
 import { carryOver } from './carry.js';
+import { parseBlocks, serializeBlocks } from './blocks.js';
+import { together, writeSafely, follow } from './together.js';
 
 export { OTHER };
 export const KIND_ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item', 'map'];
@@ -55,6 +57,7 @@ function reclassify(index) {
 
 /* opens one campaign of a vault. editing: false keeps it read-only (the default for anything that is not the practice campaign) */
 export async function openCampaignStore(vault, campaignPath, { editing = false, vaultId = '' } = {}) {
+  const upTo = vault.hosted && vault.seqNow ? vault.seqNow().then(n => Math.max(0, n - 50), () => null) : null;       // from here on others' changes count; a few too many do no harm, and nothing waits for it
   const camp = await loadCampaignFast(vault, campaignPath);
   const files = camp.files, texts = camp.texts;
   const mapKey = 'vdm:map|' + (vaultId || vault.name) + '|' + campaignPath;
@@ -67,28 +70,40 @@ export async function openCampaignStore(vault, campaignPath, { editing = false, 
   let index = null;
   const build = () => { index = buildIndex({ campaign: camp, mapping, working, files }); reclassify(index); };
   build();
+  const held = new Map(vault.versions || []), hold = path => { if (vault.versions) held.set(path, vault.versions.get(path)); };       // which version of a note `texts` has
   const listeners = new Set();
   const backedUp = new Set();
   const state = { editing: !!editing };
   const chains = new Map();
   const serial = (path, fn) => { const prev = chains.get(path) || Promise.resolve(); const run = prev.then(fn, fn); const tail = run.then(() => {}, () => {}); chains.set(path, tail); tail.then(() => { if (chains.get(path) === tail) chains.delete(path); }); return run; };
-  async function saveNow(path, text) {
+  async function saveNow(path, text, opts) {
     if (!state.editing) { const e = new Error('vdm is read-only on this vault. Turn editing on to save.'); e.readOnly = true; throw e; }
     const old = texts.get(path);
     if (old !== undefined && !backedUp.has(path) && vault.kind === 'fsa') {
       backedUp.add(path);
       try { await vault.writeText('.vdm-backup/' + day() + '/' + path, old); } catch (e) { /* a backup that cannot be made must not stop the save: the vault is the user's own folder */ }
     }
-    await vault.writeText(path, text);
-    texts.set(path, text); if (!files.includes(path)) files.push(path);
-    build(); api.emit();
+    const r = await writeSafely(vault, path, text, old, opts);
+    texts.set(path, r.text); hold(path); if (!files.includes(path)) files.push(path);
+    build(); api.emit(); return r;
   }
-  async function writeBodyNow(path, bodyLf) {
-    const n = index.byPath.get(path); if (!n) return;
+  /* base: the body the writer started from. When the note says something else by now (another device), the two are put together. -> { body, both } */
+  const plain = body => serializeBlocks(parseBlocks(body));
+  async function writeBodyNow(path, bodyLf, { base, onWait } = {}) {
+    let n = index.byPath.get(path), both = false; if (!n) return;
+    if (base != null && plain(n.body) !== base) { const t = together(base, bodyLf, plain(n.body)); bodyLf = t.text; both = t.both; }
     const text = applyBody(n.text, bodyLf);
-    if (text === n.text) return;
-    await saveNow(path, text);
+    if (text !== n.text) both = (await saveNow(path, text, { onWait })).both || both;
+    n = index.byPath.get(path); return { body: n ? plain(n.body) : bodyLf, both };
   }
+  /* what another device wrote */
+  const takeIn = (path, gone) => serial(path, async () => {
+    if (gone) { const i = files.indexOf(path); if (i < 0 && !texts.has(path)) return; texts.delete(path); if (i >= 0) files.splice(i, 1); }
+    else if (/\.md$/i.test(path)) { const t = await vault.readText(path); hold(path); if (t === texts.get(path)) return; texts.set(path, t); if (!files.includes(path)) files.push(path); }
+    else if (!files.includes(path)) files.push(path); else return;
+    build(); api.emit();
+  });
+  const own = path => path.startsWith(campaignPath + '/') && !path.split('/').some(x => x.startsWith('.'));
   const api = {
     name: campaignPath, vaultName: vault.name, vault, mapping,
     get index() { return index; },
@@ -108,7 +123,10 @@ export async function openCampaignStore(vault, campaignPath, { editing = false, 
        out-of-date version number (and be refused as "changed somewhere else"), or compare against text that has not been updated yet and be skipped. */
     save: (path, text) => serial(path, () => saveNow(path, text)),
     /* the body is what the editor owns; the properties at the top of the file are left exactly as they were */
-    writeBody: (path, bodyLf) => serial(path, () => writeBodyNow(path, bodyLf)),
+    writeBody: (path, bodyLf, opts) => serial(path, () => writeBodyNow(path, bodyLf, opts)),
+    /* keeps up with the other devices; the shelves join in (beside). -> stop() */
+    beside: new Set(),
+    follow: opts => (vault.hosted && vault.changes ? follow(vault, upTo, () => [{ owns: own, has: p => held.get(p), take: takeIn }, ...api.beside], opts) : () => {}),
     setProps: (path, changes) => serial(path, async () => {
       const { patchFrontmatter } = await import('../../../dmforge-v2/src/core/frontmatter.js');
       const n = index.byPath.get(path); if (!n) return;
@@ -116,7 +134,7 @@ export async function openCampaignStore(vault, campaignPath, { editing = false, 
     }),
     /* adds text to a note: a line under one of the session headings, or a block at the end */
     addTo: (path, { heading, line, markdown }) => serial(path, async () => {
-      const { parseBlocks, serializeBlocks, fileUnder } = await import('./blocks.js');
+      const { fileUnder } = await import('./blocks.js');
       const n = index.byPath.get(path); if (!n) return false;
       let bs = parseBlocks(n.body);
       if (heading) bs = fileUnder(bs, heading, line).blocks;

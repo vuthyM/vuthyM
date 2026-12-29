@@ -7,6 +7,9 @@ import { serializeIdea, blankIdea, STATUSES } from '../../../dmforge-v2/src/core
 import { blankItem, itemMarkdown, ITEM_FOLDER, RARITY, KINDS } from '../../../dmforge-v2/src/core/itemlib.js';
 import { CHAR_FOLDER } from '../../../dmforge-v2/src/core/chardata.js';
 
+import { writeSafely, together } from './together.js';
+import { parseBlocks, serializeBlocks } from './blocks.js';
+
 export const IDEA_FIELDS = [
   { key: 'status', label: 'Status', kind: 'select', options: STATUSES.map(s => s.id) },
   { key: 'pitch', label: 'Pitch', kind: 'text' }, { key: 'tone', label: 'Tone', kind: 'text' }, { key: 'length', label: 'Length', kind: 'text' },
@@ -34,6 +37,7 @@ export async function openShelf(vault, key, camp) {
     const p = def.folder + '/' + e.name;
     try { texts.set(p, await vault.readText(p)); } catch (err) { /* unreadable: left out */ }
   }
+  const held = new Map(vault.versions || []), hold = p => { if (vault.versions) held.set(p, vault.versions.get(p)); };
   let notes = [];
   const build = () => { notes = [...texts.entries()].map(([p, t]) => { const n = parseNote(p, t); n.type = def.type; return n; }).sort((a, b) => a.name.localeCompare(b.name)); };
   build();
@@ -48,14 +52,19 @@ export async function openShelf(vault, key, camp) {
     backlinks: () => [],
     subscribe: f => { listeners.add(f); return () => listeners.delete(f); },
     emit: () => listeners.forEach(f => f()),
-    async save(path, text) {
+    async save(path, text, opts) {
       if (!camp.editing) { const e = new Error('vdm is read-only on this vault. Turn editing on to save.'); e.readOnly = true; throw e; }
       const old = texts.get(path);
       if (old !== undefined && !api._kept) api._kept = new Set();
       if (old !== undefined && !api._kept.has(path) && vault.kind === 'fsa') { api._kept.add(path); try { await vault.writeText('.vdm-backup/' + new Date().toISOString().slice(0, 10) + '/' + path, old); } catch (e) { /* a backup that cannot be made must not stop the save */ } }
-      await vault.writeText(path, text); texts.set(path, text); build(); api.emit();
+      const r = await writeSafely(vault, path, text, old, opts); texts.set(path, r.text); hold(path); build(); api.emit(); return r;
     },
-    async writeBody(path, body) { const n = api.note(path); if (!n) return; const t = applyBody(n.text, body); if (t !== n.text) await api.save(path, t); },
+    async writeBody(path, body, { base, onWait } = {}) {
+      let n = api.note(path), both = false; if (!n) return; const plain = b => serializeBlocks(parseBlocks(b));
+      if (base != null && plain(n.body) !== base) { const t = together(base, body, plain(n.body)); body = t.text; both = t.both; }
+      const t = applyBody(n.text, body); if (t !== n.text) both = (await api.save(path, t, { onWait })).both || both;
+      n = api.note(path); return { body: n ? plain(n.body) : body, both };
+    },
     async setProps(path, ch) { const n = api.note(path); if (n) await api.save(path, patchFrontmatter(n.text, ch)); },
     async create(_type, name, body) {
       const clean = sanitizeName(name) || 'Untitled'; const ex = api.byName(clean); if (ex) return ex;
@@ -66,5 +75,9 @@ export async function openShelf(vault, key, camp) {
     async archive(path) { if (!camp.editing) { const e = new Error('vdm is read-only on this vault.'); e.readOnly = true; throw e; } const old = texts.get(path); if (old === undefined) return null; await vault.moveToTrash(path); texts.delete(path); build(); api.emit(); return old; },
     images: () => [],
   };
+  if (camp.beside) camp.beside.add({ has: p => held.get(p), owns: p => p.startsWith(def.folder + '/') && !p.slice(def.folder.length + 1).includes('/') && /\.md$/i.test(p), take: async (p, gone) => {
+    if (gone) { if (!texts.delete(p)) return; } else { const t = await vault.readText(p); hold(p); if (t === texts.get(p)) return; texts.set(p, t); }
+    build(); api.emit();
+  } });
   return api;
 }

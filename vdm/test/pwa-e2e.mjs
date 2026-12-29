@@ -63,6 +63,17 @@ check('with no connection the installed app still opens', (await pg.locator('.ho
 check('and the campaign is there', (await pg.evaluate(() => window.__vdm && window.__vdm.store.byType('session').length)) === 1);
 check('and the notes are the latest ones it had', await pg.evaluate(() => window.__vdm.store.byName('Old Tam').body.includes('Now a spy')));
 await ctx.setOffline(false);
+// two devices in one note
+{ const wait = ms => new Promise(r => setTimeout(r, ms)), until = async f => { for (let i = 0; i < 160; i++) { if (await f().catch(() => false)) return true; await wait(60); } return false; };
+  const c2 = await b.newContext({ viewport: { width: 1200, height: 800 } }), p2 = await c2.newPage(); p2.on('pageerror', e => errs.push('second: ' + e.message));
+  await p2.goto(base + '/'); await p2.fill('input[name=token]', TOKEN); await p2.click('button[type=submit]'); await p2.waitForTimeout(300); await p2.goto(base + '/vdm'); await p2.waitForSelector('.home, [data-camp]'); if (await p2.locator('[data-camp]').count()) await p2.click('[data-camp="Ashfall"]'); await p2.waitForSelector('.home'); await pg.reload(); await pg.waitForSelector('.home');
+  const N = 'Ashfall/Sessions/Session 1.md', two = [pg, p2]; for (const p of two) { await p.evaluate(() => window.__vdm.store.setEditing(true)); await p.click('#mode-notes'); await p.locator('.side .row[data-note="' + N + '"]').click(); await p.locator('.sheet .tail').first().click(); }
+  await wait(1500);                                       // a line that was begun waits for its first word, also while the note is saved
+  await Promise.all([pg.keyboard.type('The first device writes this line.', { delay: 35 }), p2.keyboard.type('The second one writes that line.', { delay: 40 })]);
+  const file = () => pg.evaluate(async p => (await fetch('/api/read?path=' + encodeURIComponent(p))).text(), N), has = t => /writes this line\./.test(t) && /writes that line\./.test(t);
+  check('two devices type in one note: both lines are saved', await until(async () => has(await file())), await file()); check('and both show both', await until(async () => has(await pg.innerText('.sheet')) && has(await p2.innerText('.sheet'))));
+  await pg.evaluate(() => window.__vdm.store.create('npc', 'Made elsewhere')); check('a note made on one shows on the other', await until(async () => { await p2.fill('.side .find', 'Made else'); return (await p2.locator('.side').innerText()).includes('Made elsewhere'); }));
+  await ctx.setOffline(true); await pg.locator('.sheet .tail').first().click(); await pg.keyboard.type('Written without a connection.'); check('without a connection it says it waits', await until(async () => /Waiting/.test(await pg.textContent('#vdmSaved')))); await ctx.setOffline(false); check('and saves when it is back', await until(async () => (await pg.textContent('#vdmSaved')) === 'Saved' && /without a connection/.test(await file()))); await c2.close(); }
 check('no page errors', errs.length === 0, errs.join(' | '));
 await b.close(); proc.kill();
 const ok = results.every(Boolean); console.log(ok ? 'ALL PASS ' : 'FAILURES ', results.filter(Boolean).length + '/' + results.length);

@@ -115,9 +115,34 @@ export function Editor({ note, store, toast, onOpen }) {
   const richApi = useRef({});                                    // the page-style editor of each block being edited (its menu choices go through it)
 
   /* ---- saving ---- */
-  const flushSave = () => { clearTimeout(saveT.current); const t = serializeBlocks(live.current); return store.writeBody(note.path, t).then(() => setSaved('Saved')).catch(e => { setSaved(e.readOnly ? 'Read-only' : 'Not saved'); if (!e.readOnly) toast(e.conflict ? 'This note changed somewhere else. Reload before editing it.' : 'Could not save: ' + (e.message || e)); }); };
+  /* synced: what this page and the file last had in common. One save at a time, so that always holds; what is typed meanwhile goes with the next one. */
+  const norm = md => serializeBlocks(parseBlocks(md)), now = () => norm(serializeBlocks(live.current));       // as the file has it: an empty line that was only just begun is not in there
+  const synced = useRef(norm(serializeBlocks(blocks))), flight = useRef(null), gone = useRef(false);
+  const show = body => {                                                                         // the same blocks keep their id, so the one being typed in stays open
+    const old = live.current.slice(), bs = parseBlocks(body).map(b => { const i = old.findIndex(o => serializeBlocks([o]) === serializeBlocks([b])); return i < 0 ? b : old.splice(i, 1)[0]; });
+    live.current.forEach((b, i, all) => { if (b.text.trim()) return; const at = i ? bs.findIndex(x => x.id === all[i - 1].id) : -1; bs.splice(i && at < 0 ? bs.length : at + 1, 0, b); });       // a line just begun stays where it is
+    live.current = bs; if (!gone.current) { setBlocks(bs); pushHist(bs); setActive(a => (bs.some(b => b.id === a) ? a : null)); }
+  };
+  function catchUp() {
+    const n = store.note(note.path); if (!n || gone.current || flight.current || now() !== synced.current) return;
+    const theirs = norm(n.body);
+    if (theirs !== synced.current) { synced.current = theirs; show(theirs); }
+  }
+  const flushSave = () => {
+    clearTimeout(saveT.current); saveT.current = 0;
+    if (flight.current) return flight.current.then(flushSave);
+    const t = now();
+    if (t === synced.current) { setSaved('Saved'); return Promise.resolve(); }
+    const run = store.writeBody(note.path, t, { base: synced.current, onWait: () => { if (!gone.current) setSaved('Waiting for the server…'); } }).then(r => {
+      flight.current = null; const same = now() === t;
+      if (r && r.body !== t && same) { synced.current = r.body; show(r.body); } else synced.current = t;
+      if (same) { setSaved('Saved'); catchUp(); }
+      if (r && r.both) toast('This note was changed on another device in the same place. Both are in it now: keep what you want.');
+    }, e => { flight.current = null; setSaved(e.readOnly ? 'Read-only' : 'Not saved'); if (!e.readOnly) toast(e.conflict ? 'This note was changed or removed somewhere else. Reload before editing it.' : 'Could not save: ' + (e.message || e)); });
+    flight.current = run; return run;
+  };
   const queueSave = () => { setSaved('Saving…'); clearTimeout(saveT.current); saveT.current = setTimeout(flushSave, 600); };
-  useEffect(() => () => { clearTimeout(saveT.current); clearTimeout(snapT.current); store.writeBody(note.path, serializeBlocks(live.current)); }, []);
+  useEffect(() => () => { gone.current = true; clearTimeout(saveT.current); clearTimeout(snapT.current); flushSave(); }, []);
 
   /* ---- history ---- */
   const pushHist = bs => {
@@ -148,13 +173,8 @@ export function Editor({ note, store, toast, onOpen }) {
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, []);
-  /* the note changed from outside the editor (a recap or a generated result was added): show it, unless you are mid-sentence */
-  useEffect(() => {
-    if (clearTimeoutPending()) return;
-    const theirs = serializeBlocks(parseBlocks(note.body));
-    if (theirs !== serializeBlocks(live.current)) { const bs = parseBlocks(note.body); live.current = bs; setBlocks(bs); pushHist(bs); setActive(null); }
-  }, [note.body]);
-  function clearTimeoutPending() { return saveT.current !== 0 && saved !== 'Saved'; }
+  /* the note changed from outside the editor (a recap or a generated result was added, or another device wrote in it): show it. What is being typed here is put together with it when it is saved */
+  useEffect(catchUp, [note.body]);
   const idxOf = id => live.current.findIndex(b => b.id === id);
   const setText = (id, text) => typing(live.current.map(b => (b.id === id ? { ...b, text } : b)));
   const say = (msg, back) => toast(msg, back != null ? { label: 'Undo', run: () => restoreTo(back) } : null);

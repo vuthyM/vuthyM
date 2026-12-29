@@ -7,6 +7,16 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.2.0', date: '2026-12-29', title: 'Furniture you can stretch, and bones',
+    changes: [
+      ['new', 'Three new things to place on a map: bones (two skeletons, a heap, a skull), an armchair and a sofa.'],
+      ['new', 'New looks for what was there: a table laid for a meal, plain red and green carpets, a stone tomb with a carved figure, loose straw and a heap of clothes.'],
+      ['new', 'A selected thing has handles. Drag a side to make it wider or longer, a corner to make it larger. Shift with [ or ] makes it shorter or longer.'],
+      ['improved', 'Torchlit maps: tables, stools, bookshelves, carpets, pillars and basins are now drawn in full, and large things no longer get heavy outlines.'],
+      ['improved', 'Long stairs get more steps instead of deeper ones, and bars side by side are drawn as one row.'],
+    ],
+  },
+  {
     version: '3.1.0', date: '2026-12-29', title: 'Torchlit maps and detail by hand',
     changes: [
       ['new', 'A map look called Torchlit: dark stone and rough rock, lit by the torches, braziers and campfires on the map. Walls and shut doors stop the light, and a fire put out during play goes dark on every screen.'],

@@ -13,11 +13,14 @@ export const DM_LINE = /^(\s*)(?:[-*+]\s+)?\*\*(secrets?|dm\s+notes?|gm\s+notes?
 const PIN_LINE = /^\s*[-*+]\s+\d{1,3}(?:\.\d+)?\s*[,;]\s*\d{1,3}(?:\.\d+)?\s*[—–-]+/;
 export const SECRET_PIN = /^\s*[-*+]\s+\d{1,3}(?:\.\d+)?\s*[,;]\s*\d{1,3}(?:\.\d+)?\s*[—–-]+.*[—–]\s*secret\b/i;
 
+/* a map inside a note (vdm's ```map block): it shows the whole place, so players do not get it */
+export const MAP_FENCE = /^\s*(?:`{3,}|~{3,})[ \t]*map[ \t]*$/i;
+
 export const indentOf = l => (/^(\s*)/.exec(l)[1] || '').replace(/\t/g, '    ').length;
 
 /* secretRooms: more room ids to keep out (see secretRoomsFromPins), on top of the ones the dungeon note itself lists in its secret-rooms property */
 export function playerSafe(text, name = '', { plainLinks = true, secretRooms = [] } = {}) {
-  const removed = { sections: [], callouts: 0, lines: 0, pins: 0, comments: 0 };
+  const removed = { sections: [], callouts: 0, lines: 0, pins: 0, maps: 0, comments: 0 };
   let body = splitFrontmatter(String(text || '').replace(/\r\n/g, '\n')).body;
   // a dungeon imported from DMAtlas: the sections of secret rooms go first, while their hidden room:ID markers are still there
   const secret = new Set([...secretIdsOfText(String(text || '')), ...secretRooms]);
@@ -29,6 +32,7 @@ export function playerSafe(text, name = '', { plainLinks = true, secretRooms = [
   let fence = false;
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
+    if (!fence && MAP_FENCE.test(l)) { removed.maps++; while (i + 1 < lines.length && !/^\s*(```|~~~)/.test(lines[++i])); continue; }
     if (/^\s*(```|~~~)/.test(l)) { fence = !fence; out.push(l); continue; }
     if (fence) { out.push(l); continue; }
     const h = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(l);
@@ -65,7 +69,7 @@ export function playerSafe(text, name = '', { plainLinks = true, secretRooms = [
   if (plainLinks) t = t.replace(/!\[\[[^\]]*\]\]/g, m => m).replace(/(?<!!)\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g, (m, target, alias) => (alias || target).trim());
   t = t.replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
   if (name && !/^#\s/.test(t)) t = '# ' + name + '\n\n' + t;
-  const total = removed.sections.length + removed.callouts + removed.lines + removed.pins;
+  const total = removed.sections.length + removed.callouts + removed.lines + removed.pins + removed.maps;
   return { text: t + '\n', removed, total };
 }
 
@@ -101,6 +105,7 @@ export function removedSummary(r) {
   if (r.callouts) parts.push(r.callouts + ' DM callout' + (r.callouts === 1 ? '' : 's'));
   if (r.lines) parts.push(r.lines + ' secret line' + (r.lines === 1 ? '' : 's'));
   if (r.pins) parts.push(r.pins + ' secret map pin' + (r.pins === 1 ? '' : 's'));
+  if (r.maps) parts.push(r.maps + ' map' + (r.maps === 1 ? '' : 's'));
   if (r.comments) parts.push(r.comments + ' comment' + (r.comments === 1 ? '' : 's'));
   return parts.join(', ');
 }

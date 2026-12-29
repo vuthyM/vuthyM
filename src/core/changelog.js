@@ -7,6 +7,17 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.87.0', date: '2026-12-29', title: 'The session beside the map',
+    changes: [
+      ['new', 'vdm 0.13.0: run the session on one screen. On a map, press Session (or W) and the fight, your party, creatures and the session notes stand beside it. (Needs DMAtlas 0.29.)'],
+      ['new', 'vdm: drag your party, any monster or an NPC straight onto the map, or press Place and click. They come with their hit points, size and picture.'],
+      ['new', 'vdm: click a token to see its stat block or note under the fight. Click a name in the fight to find it on the map.'],
+      ['new', 'vdm: a session can name its map (in the Planner, or Use this map under Notes). Start then opens that map with everything beside it.'],
+      ['new', 'vdm: creatures in your own Bestiary folder are in the search, the fight and the compendium.'],
+      ['fixed', 'Combat: two groups of the same creature no longer get the same names. The second group goes on counting.'],
+    ],
+  },
+  {
     version: '2.86.0', date: '2026-12-29', title: 'Maps belong to a campaign',
     changes: [
       ['new', 'vdm 0.12.0: the Maps page shows the maps of the campaign you have open. Put a map in a campaign with the three dots on its card, or all at once with Put all in. Maps in no campaign show in all of them, and nothing moves until you say so. (Needs DMAtlas 0.28.)'],

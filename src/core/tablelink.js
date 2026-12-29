@@ -17,7 +17,7 @@ export function tableView(state, seen = 0, sizeOf = () => 1) {
     id: state.id, round: int(state.round, 0, 1e6), turn: cur && state.opened ? cur.id : '', seen,
     list: state.combatants.slice(0, 200).map(c => ({
       id: c.id, name: cut(c.name, 80), pc: !!c.pc, hp: int(c.hp, 0, 99999), max: int(c.maxHp, 0, 99999), temp: int(c.temp, 0, 9999),
-      conds: [...new Set((c.conds || []).map(x => cut(x, 40)).filter(Boolean))].slice(0, 20), size: sizeOf(c), token: c.token || '',
+      conds: [...new Set((c.conds || []).map(x => cut(x, 40)).filter(Boolean))].slice(0, 20), size: sizeOf(c), token: c.token || '', ref: cut(c.ref || c.mon, 300),
     })),
   };
 }
@@ -60,11 +60,11 @@ export function applyEdits(state, edits, seen = 0, specFor = () => null) {
     const name = cut(e.name, 80) || 'Creature';
     const known = e.pc && state.combatants.find(c => c.pc && !c.token && c.name.toLowerCase() === name.toLowerCase());     // the party is often in the fight already
     if (known) { known.token = e.token; out.changed = true; continue; }
-    const spec = e.pc ? null : specFor(name);
+    const spec = e.pc ? null : specFor(name, e);
     const had = new Set(state.combatants.map(c => c.id));
     addCombatant(state, { ...(spec || {}), name, pc: !!e.pc, init: e.pc ? 0 : 'roll', hp: e.max ? e.hp : spec ? spec.hp : 1, maxHp: e.max || (spec ? spec.maxHp : 1) });
     const c = state.combatants.find(x => !had.has(x.id));
-    c.token = e.token;
+    c.token = e.token; if (e.ref) c.ref = cut(e.ref, 300);
     c.temp = int(e.temp, 0, 9999);
     c.conds = (e.conds || []).map(x => cut(x, 40)).filter(Boolean);
     out.joined.push(name);

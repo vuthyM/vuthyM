@@ -55,9 +55,12 @@ export function addCombatant(state, { name, init, hp = 1, maxHp, ac = null, pc =
   const n = Math.max(1, Math.min(30, count));
   const b = Number(bonus) || 0;
   const made = [];
+  // several are numbered; more of a kind that is there already go on counting, so no two have one name
+  const nums = pc ? [] : state.combatants.map(c => (c.name === name ? 1 : c.name.startsWith(name + ' ') && /^\d+$/.test(c.name.slice(name.length + 1)) ? +c.name.slice(name.length + 1) : 0));
+  const from = Math.max(0, ...nums);
   for (let i = 0; i < n; i++) {
     made.push({
-      id: uid(), name: n > 1 ? name + ' ' + (i + 1) : name,
+      id: uid(), name: n > 1 || from ? name + ' ' + (from + i + 1) : name,
       init: init === 'roll' ? rollInit(b) : Number(init) || 0,
       bonus: b,
       hp: Number(hp) || 0, maxHp: Number(maxHp ?? hp) || Number(hp) || 0, ac, pc: !!pc, conds: [], order: state.seq++,

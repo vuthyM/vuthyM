@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
 import { secretsFrom, setRevealed, CLUES_WANTED, needsClues } from '../../../dmforge-v2/src/core/secrets.js';
-import { splitFrontmatter } from '../../../dmforge-v2/src/core/frontmatter.js';
 
 /* Secrets: what the players could learn and where they can find it, gathered from every session and plot thread. */
 export function Secrets({ store, toast, onOpen }) {
@@ -9,7 +8,7 @@ export function Secrets({ store, toast, onOpen }) {
   const tick = async (g, it) => {
     const n = store.note(g.path); const t = setRevealed(n.text, it.raw, !it.done, latest ? latest.name : '');
     if (t == null) return;
-    try { await store.save(g.path, t); } catch (e) { toast(e.readOnly ? 'Turn editing on to tick secrets.' : 'Could not save: ' + e.message); }
+    try { await store.save(g.path, t, { from: n.text }); } catch (e) { toast(e.readOnly ? 'Turn editing on to tick secrets.' : 'Could not save: ' + e.message); }
   };
   const open = groups.reduce((n, g) => n + g.items.filter(i => !i.done).length, 0);
   return (

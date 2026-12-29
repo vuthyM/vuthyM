@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { readyToLevel, fresh, setLevel, view, levelledText, AB } from '../lib/levels.js';
-import { derive, scores, mod, signed, slotsText } from '../../../dmforge-v2/src/core/character.js';
+import { together } from '../lib/together.js';
+import { derive, scores, signed, slotsText } from '../../../dmforge-v2/src/core/character.js';
 import { featsFor, expertiseChoices, hpAverage, hitDie, MAX_LEVEL } from '../../../dmforge-v2/src/core/levelup.js';
 import { searchSpells } from '../../../dmforge-v2/src/core/spells.js';
 
 /* Level up: what the new level gives, and the choices it asks for. Nothing changes until the button at the end. */
 const first = t => { const f = String(t || '').replace(/\|.*\|/g, ' ').replace(/\s+/g, ' ').trim(), m = /^(.+?[.!?])(\s|$)/.exec(f); return m ? m[1] : f; };
 export function LevelUp({ note, shelf, toast, onClose }) {
-  const [got, setGot] = useState(null), [lu, setLu] = useState(null), [q, setQ] = useState(''), [lv, setLv] = useState(''), [busy, setBusy] = useState(false);
+  const began = useRef(note.text), [got, setGot] = useState(null), [lu, setLu] = useState(null), [q, setQ] = useState(''), [lv, setLv] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => { let on = true; readyToLevel(note).then(g => { if (on) { setGot(g); setLu(fresh(g.c)); } }).catch(e => { toast(e.message); onClose(); }); return () => { on = false; }; }, []);
   const v = useMemo(() => (got && lu ? view(got.data, got.c, lu) : null), [got, lu]);
   const box = inner => <div class="modal-bg" onClick={e => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={e => { if (e.key === 'Escape') onClose(); }}><div class="modal wide lvl" role="dialog" aria-label={'Level up ' + note.name} tabIndex={-1} ref={el => el && !el._f && (el._f = 1, el.focus())}>{inner}</div></div>;
@@ -16,7 +17,7 @@ export function LevelUp({ note, shelf, toast, onClose }) {
   const a = derive(data, c), b = derive(data, after), avg = hpAverage(data, c), die = hitDie(data, c), has = scores(c);
   const save = async () => {
     setBusy(true);
-    try { const r = levelledText(data, c, lu, spells), old = note.text; await shelf.save(note.path, r.text); onClose(); toast(c.name + ' is level ' + r.c.level + ' now.', { label: 'Undo', run: () => shelf.save(note.path, old).then(() => toast('Back at level ' + c.level + '.')).catch(e => toast('Could not put it back: ' + e.message)) }); }
+    try { const r = levelledText(data, c, lu, spells), old = began.current, now = await shelf.save(note.path, r.text, { from: old, merge: (b, m, t) => together(b, m, t, { mine: true }) }); onClose(); toast(c.name + ' is level ' + r.c.level + ' now.', { label: 'Undo', run: () => shelf.save(note.path, old, { from: now.text }).then(() => toast('Back at level ' + c.level + '.')).catch(e => toast('Could not put it back: ' + e.message)) }); }
     catch (e) { setBusy(false); toast(e.readOnly ? 'Turn editing on first.' : 'Could not save: ' + e.message); }
   };
   const pick = sp => { const k = sp.lv === 0 ? 'cantrips' : 'prepared', cap = sp.lv === 0 ? si.cantrips : si.prepared, now = lu[k]; if (now.includes(sp.n)) set({ [k]: now.filter(n => n !== sp.n) }); else if (now.length < cap) set({ [k]: [...now, sp.n] }); else toast('That is all ' + cap + '. Take one out first.'); };

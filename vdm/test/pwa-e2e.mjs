@@ -73,7 +73,14 @@ await ctx.setOffline(false);
   const file = () => pg.evaluate(async p => (await fetch('/api/read?path=' + encodeURIComponent(p))).text(), N), has = t => /writes this line\./.test(t) && /writes that line\./.test(t);
   check('two devices type in one note: both lines are saved', await until(async () => has(await file())), await file()); check('and both show both', await until(async () => has(await pg.innerText('.sheet')) && has(await p2.innerText('.sheet'))));
   await pg.evaluate(() => window.__vdm.store.create('npc', 'Made elsewhere')); check('a note made on one shows on the other', await until(async () => { await p2.fill('.side .find', 'Made else'); return (await p2.locator('.side').innerText()).includes('Made elsewhere'); }));
-  await ctx.setOffline(true); await pg.locator('.sheet .tail').first().click(); await pg.keyboard.type('Written without a connection.'); check('without a connection it says it waits', await until(async () => /Waiting/.test(await pg.textContent('#vdmSaved')))); await ctx.setOffline(false); check('and saves when it is back', await until(async () => (await pg.textContent('#vdmSaved')) === 'Saved' && /without a connection/.test(await file()))); await c2.close(); }
+  await ctx.setOffline(true); await pg.locator('.sheet .tail').first().click(); await pg.keyboard.type('Written without a connection.'); check('without a connection it says it waits', await until(async () => /Waiting/.test(await pg.textContent('#vdmSaved')))); await ctx.setOffline(false); check('and saves when it is back', await until(async () => (await pg.textContent('#vdmSaved')) === 'Saved' && /without a connection/.test(await file())));
+  // archived on one while the other is in the middle of a word
+  const T = 'Ashfall/NPCs/Extra 7.md'; await pg.fill('.side .find', 'Extra 7'); await pg.locator('.side .row[data-note="' + T + '"]').first().click(); await pg.locator('.sheet .tail').first().click();
+  const typing = pg.keyboard.type('She was never really gone from this place at all, they say.', { delay: 60 }); await wait(700); await p2.evaluate(p => window.__vdm.store.archive(p), T); await typing;
+  const extra = () => pg.evaluate(async p => (await fetch('/api/read?path=' + encodeURIComponent(p))).text(), T);
+  check('a note archived on one while the other types in it is kept, with what was typed', await until(async () => /She was never really/.test(await extra())), await extra()); await wait(4500);
+  check('and it is on both', (await pg.evaluate(p => !!window.__vdm.store.note(p), T)) && (await p2.evaluate(p => !!window.__vdm.store.note(p), T)));
+  await c2.close(); }
 check('no page errors', errs.length === 0, errs.join(' | '));
 await b.close(); proc.kill();
 const ok = results.every(Boolean); console.log(ok ? 'ALL PASS ' : 'FAILURES ', results.filter(Boolean).length + '/' + results.length);

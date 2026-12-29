@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { Editor } from './editor.jsx';
 import { Props } from './props.jsx';
 import { ItemFinder, itemText } from './items.jsx';

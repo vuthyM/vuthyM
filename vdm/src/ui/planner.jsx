@@ -35,7 +35,7 @@ export function Planner({ store, combat, sessionPath, setSessionPath, toast, onO
   const makeItem = async it => { const had = haveItem(it), n = await itemNote(it); if (n) toast('“' + n.name + (had ? '” is a note already.' : '” is a note now.'), { label: 'Open', run: () => go('notes', n.path) }); };
   const giveItem = async it => { if (!need()) return; const n = await itemNote(it); if (!n) return; try { await store.addTo(note.path, { heading: 'Subjects', line: '- [[' + n.name + ']], ' + typeLineOf(it).toLowerCase() }); toast('“' + n.name + '” is a note, and named in ' + note.name + '.'); } catch (e) { toast('Could not save: ' + e.message); } };
   const recap = async md => { if (!need()) return; try { await store.addTo(note.path, { markdown: md }); toast('Saved the fight to ' + note.name + '.'); } catch (e) { toast('Could not save: ' + e.message); } };
-  const ran = async enc => { if (!store.editing || !note) return; try { await store.writeBody(note.path, markRan(note.body, enc, new Date().toISOString().slice(0, 10))); } catch (e) { /* the fight still runs */ } };
+  const ran = async enc => { if (!store.editing || !note) return; try { await store.writeBody(note.path, markRan(note.body, enc, new Date().toISOString().slice(0, 10)), { base: note.body }); } catch (e) { /* the fight still runs */ } };
   return (
     <div class="planner">
       <section class="pad" aria-label="Session notes">

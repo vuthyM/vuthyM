@@ -44,6 +44,6 @@ export async function noteForRooms(store, { name, rooms }) {
   if (open.length) { const [j] = sectionRange(blocks, 'DM only'), at = j < 0 ? blocks.length : j; blocks = [...blocks.slice(0, at), ...open, ...blocks.slice(at)]; }
   const text = serializeBlocks(blocks);
   const note = old || await store.create('location', title, '---\ntags:\n  - location\n---\n' + text);
-  if (old && fresh.length) await store.writeBody(old.path, text);
+  if (old && fresh.length) await store.writeBody(old.path, text, { base: old.body });
   return { note, added: fresh.length, list: rooms.map(r => ({ at: r.id, path: note.path + '#' + heads.get(r.id) })) };
 }

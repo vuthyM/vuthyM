@@ -28,7 +28,7 @@ function Fight({ combat, players, store, note, toast, talk, look, picked }) {
   useEffect(() => combat.subscribe(() => tick(x => x + 1)), [combat]);
   const st = combat.get(), { missing, extra } = apart(st, tokens), can = tokens.length ? extra : [];
   const recap = async md => { if (!store.editing || !note) { toast(note ? 'Turn editing on to write into the session.' : 'Make a session note first.'); return; } try { await store.addTo(note.path, { markdown: md }); toast('Saved the fight to ' + note.name + '.'); } catch (e) { toast('Could not save: ' + e.message); } };
-  const ran = async enc => { if (!store.editing || !note) return; try { await store.writeBody(note.path, markRan(note.body, enc, today())); } catch (e) { /* the fight still runs */ } };
+  const ran = async enc => { if (!store.editing || !note) return; try { await store.writeBody(note.path, markRan(note.body, enc, today()), { base: note.body }); } catch (e) { /* the fight still runs */ } };
   const names = l => l.slice(0, 4).map(t => t.name || 'a token').join(', ') + (l.length > 4 ? ' and ' + (l.length - 4) + ' more' : '');
   const box = useRef(), cid = picked && ((st && st.combatants.find(c => c.id === picked.fight || c.token === picked.id)) || {}).id;
   useEffect(() => { const c = cid && box.current && box.current.querySelector('[data-cid="' + cid + '"]'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [cid]);

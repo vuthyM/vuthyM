@@ -28,7 +28,6 @@ import { ServerDialog, useServer, needsLook, canAsk } from './server.jsx';
 
 const ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item', 'map', 'other'];
 const KINDS = [['npc', 'NPC'], ['location', 'Location'], ['plot', 'Plot thread'], ['faction', 'Faction'], ['item', 'Item'], ['player', 'Player'], ['session', 'Session']];
-const fmChips = n => Object.entries(n.fm || {}).filter(([k, v]) => !['tags', 'tag', 'aliases', 'cssclasses'].includes(k) && v && typeof v !== 'object').slice(0, 6);
 
 const MODES = [['home', 'Home', 'home'], ['planner', 'Planner', 'planner'], ['notes', 'Notes', 'notes'], ['workshop', 'Workshop', 'workshop'], ['library', 'Library', 'library'], ['wiki', 'Wiki', 'wiki']];
 const MAPS = ['maps', 'Maps', 'maps'];   // DMAtlas, only on a server that has it

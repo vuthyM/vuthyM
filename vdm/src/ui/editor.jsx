@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { parseBlocks, serializeBlocks, headingOf, enter, toggleCheck, fileUnder, sectionHas, filterSlash, itemPrefix, sameHeading, sectionsFor, uid } from '../lib/blocks.js';
+import { parseBlocks, serializeBlocks, headingOf, enter, fileUnder, sectionHas, filterSlash, itemPrefix, sameHeading, sectionsFor, uid } from '../lib/blocks.js';
 import { renderBlock } from '../lib/render.js';
 import { TYPE_LABEL } from '../lib/store.js';
 import { memo } from './memo.js';
@@ -137,7 +137,8 @@ export function Editor({ note, store, toast, onOpen }) {
       flight.current = null; const same = now() === t;
       if (r && r.body !== t && same) { synced.current = r.body; show(r.body); } else synced.current = t;
       if (same) { setSaved('Saved'); catchUp(); }
-      if (r && r.both) toast('This note was changed on another device in the same place. Both are in it now: keep what you want.');
+      if (r && r.back) toast('“' + note.name + '” was archived on another device while you wrote in it. It is back, with what you wrote.');
+      else if (r && r.both) toast('This note was changed on another device in the same place. Both are in it now: keep what you want.');
     }, e => { flight.current = null; setSaved(e.readOnly ? 'Read-only' : 'Not saved'); if (!e.readOnly) toast(e.conflict ? 'This note was changed or removed somewhere else. Reload before editing it.' : 'Could not save: ' + (e.message || e)); });
     flight.current = run; return run;
   };

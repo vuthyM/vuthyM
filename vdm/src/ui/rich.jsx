@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { parseRich, serializeRich, lineText, quoted, line, nextMarker, indentMore, indentLess } from '../lib/rich.js';
+import { parseRich, serializeRich, quoted, line, nextMarker, indentMore, indentLess } from '../lib/rich.js';
 import { inlineToHtml, lock, domToInline, caretIn, placeEnd, placeStart, placeChars, charsBefore, splitAtCaret, atStart, atEnd, onEdge, inlineShortcut } from '../lib/richdom.js';
 
 /* One block of a note, edited as a page: you see the words and the formatting, never the symbols (no "> [!quote]", no "- ", no "**").

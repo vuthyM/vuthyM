@@ -12,7 +12,7 @@ export function Older({ note, store, toast, onClose }) {
   useEffect(() => { let on = true; store.vault.history(note.path).then(l => { if (!on) return; const v = l.filter(x => x.action !== 'trash' && x.size != null); setList(v); setSel(v[1] || null); }).catch(e => { if (on) setErr(e.message); }); return () => { on = false; }; }, []);
   useEffect(() => { let on = true; setText(''); if (sel) store.vault.versionText(note.path, sel.version).then(t => { if (on) setText(t); }).catch(e => { if (on) setErr(e.message); }); return () => { on = false; }; }, [sel]);
   const html = useMemo(() => (text ? renderBlock(splitFrontmatter(text).body, null) : ''), [text]);
-  const back = async () => { const was = note.text; try { await store.save(note.path, text); onClose(); toast('“' + note.name + '” is as it was ' + when(sel.mtime) + '.', { label: 'Undo', run: () => store.save(note.path, was).catch(e => toast('Could not save: ' + e.message)) }); } catch (e) { toast(e.readOnly ? 'Turn editing on first.' : 'Could not save: ' + e.message); } };
+  const back = async () => { const was = note.text; try { const now = await store.save(note.path, text); onClose(); toast('“' + note.name + '” is as it was ' + when(sel.mtime) + '.', { label: 'Undo', run: () => store.save(note.path, was, { from: now.text }).catch(e => toast('Could not save: ' + e.message)) }); } catch (e) { toast(e.readOnly ? 'Turn editing on first.' : 'Could not save: ' + e.message); } };
   return (
     <Box label={'Earlier versions of ' + note.name} id="vdmOlder" onClose={onClose}>
       <h2>Earlier versions</h2>

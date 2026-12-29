@@ -204,7 +204,7 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
     const k = e => {
       const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'n' || e.key === 'N') { if (combat.get() && combat.get().combatants.length) { e.preventDefault(); combat.act(E.nextTurn); } }
+      if (e.key === 'n' || e.key === 'N') { if (combat.get() && combat.get().combatants.length) { e.preventDefault(); combat.act(E.goOn); } }
     };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   }, [combat]);
@@ -227,8 +227,8 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
     <div class="cb" onClick={e => { if (!e.target.closest('.conds')) setCondFor(''); }}>
       <div class="cb-top">
         <div class="round"><small>Round</small><b id="cbRound" key={state.round}>{state.round}</b></div>
-        <div class="up"><small>Up now</small><b key={cur ? cur.id : ''}>{cur ? cur.name : '—'}</b></div>
-        <button class="big next" id="cbNext" disabled={!state.combatants.length} onClick={() => act(E.nextTurn)} title="Next turn (N)">Next turn ▶</button>
+        <div class="up"><small>{state.opened ? 'Up now' : 'First up'}</small><b key={cur ? cur.id : ''}>{cur ? cur.name : '—'}</b></div>
+        <button class="big next" id="cbNext" disabled={!state.combatants.length} onClick={() => act(E.goOn)} title={state.opened ? 'Next turn (N)' : 'Everyone has their initiative: begin with the first (N)'}>{state.opened ? 'Next turn ▶' : 'Begin ▶'}</button>
         <div class="tools">
           <button id="cbUndo" disabled={!can.undo} onClick={() => combat.undo()} title="Undo the last change">↶ Undo</button>
           <button id="cbRedo" disabled={!can.redo} onClick={() => combat.redo()} title="Redo">↷</button>

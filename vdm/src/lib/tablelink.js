@@ -1,0 +1,79 @@
+/* Keeps vdm's fight and the tokens on the DMAtlas maps in step, both ways (only on a server: DMAtlas answers at /dmatlas on the same address).
+   vdm owns the fight and sends it whole when it changes. What happens on the map (damage, conditions, somebody joining, the next turn) comes back as numbered
+   changes; the number of the last one taken in goes along with the fight, so none is lost while vdm is closed and none counts twice. */
+import { E } from './combatx.js';
+import { tableView, applyEdits, squaresOf, monsterByName } from '../../../dmforge-v2/src/core/tablelink.js';
+import { loadSrd, combatSpec } from '../../../dmforge-v2/src/core/monsters.js';
+
+const AT = '/dmatlas/api/fight', MINE = 'vdm:table:fight';
+
+export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Stream = typeof EventSource === 'undefined' ? null : EventSource, storage = typeof localStorage === 'undefined' ? null : localStorage, monsters = loadSrd, hidden = () => document.hidden, wait = 40 } = {}) {
+  let started = false, over = false, on = false, stream = null, timer = 0, retry = 0, busy = false, last = '', seen = 0, seenOf = '', srd = [], say = () => {};
+  const subs = new Set();
+  const kept = () => { try { return storage.getItem(MINE) || ''; } catch (e) { return ''; } };
+  const keep = id => { try { if (id) storage.setItem(MINE, id); else storage.removeItem(MINE); } catch (e) { /* storage off */ } };
+  const sizeOf = c => { const m = c.mon && srd.find(x => x.key === c.mon); return m ? squaresOf(m.sz) : 1; };
+  const lastSeen = () => { const s = combat.get(); return s ? Math.max(s.seen || 0, seenOf === s.id ? seen : 0) : 0; };
+  const turnOn = v => { if (on !== v) { on = v; subs.forEach(f => f()); } };
+  const later = ms => { clearTimeout(retry); if (over) return; retry = setTimeout(() => { retry = 0; look(); }, ms); };
+
+  function look() { if (!timer && !over) timer = setTimeout(() => { timer = 0; if (on) send(); else if (!retry) connect(); }, wait); }
+
+  async function connect() {
+    retry = -1;                                                   // on its way
+    let r = null;
+    try { r = await fetcher(AT); } catch (e) { /* no answer: try again */ }
+    if (!r || !r.ok) { later(r && (r.status === 503 || r.status === 404) ? 600000 : 15000); return; }     // DMAtlas is not set up here: hardly ever ask again
+    const there = await r.json().catch(() => ({}));
+    try { srd = await monsters() || []; } catch (e) { srd = []; }
+    retry = 0; last = '';
+    if (!combat.get() && there.id && there.id === kept()) await put(tableView(null));                     // it was ended while DMAtlas could not hear it
+    if (stream) stream.close();
+    stream = new Stream(AT + '/events');
+    stream.addEventListener('edits', e => hear(JSON.parse(e.data)));
+    stream.addEventListener('open', () => { last = ''; send(); });                                        // also when DMAtlas was away for a moment
+    stream.onerror = () => { if (stream && stream.readyState === 2) { stream.close(); stream = null; turnOn(false); later(8000); } };
+    turnOn(true); send();
+  }
+
+  async function put(view) {
+    try { const r = await fetcher(AT, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(view) }); return r.ok; } catch (e) { return false; }
+  }
+  async function send() {
+    if (busy || !on) return;
+    const st = combat.get();
+    if (!st && !kept()) return;                                   // no fight here: another device may be running one
+    const view = tableView(st, lastSeen(), sizeOf), text = JSON.stringify(view);
+    if (text === last) return;
+    busy = true;
+    const ok = await put(view);
+    busy = false;
+    if (ok) { last = text; keep(view.id); send(); } else later(4000);
+  }
+
+  function hear({ id, edits }) {
+    if (!edits || !edits.length) return;
+    const now = combat.get();
+    if (!now) { if (id || hidden() || !edits.some(e => e.join)) return; }   // a fight on another device, or nothing to start one for; a page nobody looks at does not start one
+    else if (id && id !== now.id) return;
+    const next = now ? JSON.parse(JSON.stringify(now)) : E.newCombat();
+    const r = applyEdits(next, edits, lastSeen(), name => { const m = monsterByName(srd, name); return m ? combatSpec(m) : null; });
+    seen = r.seen; seenOf = next.id; next.seen = r.seen;
+    if (r.changed) combat.act(st => { for (const k of Object.keys(st)) delete st[k]; Object.assign(st, next); });     // one step for Undo
+    send();                                                       // at once: a page in the background is slow with its timers
+    if (r.joined.length) say((r.joined.length === 1 ? r.joined[0] + ' joined' : r.joined.length + ' creatures joined') + ' the fight from the map.');
+  }
+
+  return {
+    start(tell) {
+      if (tell) say = tell;
+      if (started || !Stream) return;
+      started = true;
+      combat.subscribe(look); look();
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (!on) { if (retry > 0 || retry) { clearTimeout(retry); retry = 0; } look(); } else if (!combat.get() && stream) { stream.close(); stream = null; on = false; look(); } }); // somebody asked to join while nobody looked: ask again
+    },
+    stop() { over = true; clearTimeout(timer); clearTimeout(retry); if (stream) stream.close(); on = false; },
+    get on() { return on; },
+    subscribe: f => { subs.add(f); return () => subs.delete(f); },
+  };
+}

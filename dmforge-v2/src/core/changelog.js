@@ -7,6 +7,14 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.84.0', date: '2026-12-29', title: 'vdm runs the fight on the map',
+    changes: [
+      ['new', 'vdm 0.10.0: Combat and the tokens on a DMAtlas map are the same creatures, as they were with Combat in DM Forge. Hit points, conditions and whose turn it is change in both places, Add to fight on a token brings it into vdm, and Undo covers it all. A DMAtlas button at the top right opens the maps. (Needs the DM Forge server.)'],
+      ['new', 'vdm: a fight starts with Begin, so the first creature in the order gets its turn on the map and on the players\' phones too. After that the button is Next turn, as before.'],
+      ['new', 'Next turn can be pressed on the map and on the Remote (DMAtlas 0.26). Two presses at once never skip somebody.'],
+    ],
+  },
+  {
     version: '2.83.0', date: '2026-12-29', title: 'Links straight to a note in vdm',
     changes: [
       ['new', 'vdm 0.9.6: an address can lead to one note, and opens the campaign it belongs to. The pins in DMAtlas 0.20 use it: a pin on a map shows its note beside the map, and Open in vdm brings you to it. (Needs the DM Forge server.)'],

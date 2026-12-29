@@ -14,6 +14,7 @@ import { slideAway } from './carousel.js';
 import { startEmbers, startLight, settle } from './fx.js';
 import { Wiki } from './wiki.jsx';
 import { createCombatStore } from '../lib/combatx.js';
+import { createTableLink } from '../lib/tablelink.js';
 import { TYPE_LABEL } from '../lib/store.js';
 
 const ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item', 'map', 'other'];
@@ -24,6 +25,7 @@ const MODES = [['home', 'Home', 'home'], ['planner', 'Planner', 'planner'], ['no
 const lsGet = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage off */ } };
 const combat = createCombatStore();
+const table = createTableLink(combat);   // the fight and the tokens on the DMAtlas maps
 
 export function App({ store, onSwitch }) {
   const [, tick] = useState(0);
@@ -54,6 +56,7 @@ export function App({ store, onSwitch }) {
   const note = store.note(path);
   useEffect(() => { if (!path) return; const r = [{ path, at: Date.now() }, ...recent.filter(x => x.path !== path)].slice(0, 8); setRecent(r); lsSet('vdm:recent', JSON.stringify(r)); }, [path]);
   const toast = (msg, action) => { setToast({ msg, action }); clearTimeout(toast.t); toast.t = setTimeout(() => setToast(null), 6000); };
+  useEffect(() => { const info = window.__DMF_SERVER__; if (info && info.hosted) table.start(toast); return table.subscribe(() => tick(x => x + 1)); }, []);
   const open = name => {
     const n = store.byName(name);
     if (n) setPath(n.path);
@@ -87,7 +90,7 @@ export function App({ store, onSwitch }) {
         {!store.editing && <button class="chip warn" id="vdmEditOn" onClick={() => store.setEditing(true)} title="vdm opens a vault read-only. Turn editing on to save changes. The first version of each note is kept in a .vdm-backup folder.">Read-only · Turn editing on</button>}
         {mode === 'notes' && note && <span class="chip on" title={note.rel}>{note.name}</span>}</div>
         <Dock modes={MODES} mode={mode} go={go} />
-        <div class="topr"><span class="chip muted">vdm {__VDM_VERSION__}</span></div>
+        <div class="topr">{table.on && <a class="chip" id="vdmAtlas" href="/dmatlas/" target="dmatlas" title="Your maps, in a window of their own. The fight here and the tokens there are the same.">DMAtlas</a>}<span class="chip muted">vdm {__VDM_VERSION__}</span></div>
       </header>
       {mode === 'home' && <main class="stage"><Home store={store} recent={recent} go={go} toast={toast} /></main>}
       {mode === 'planner' && <main class="stage wide"><Planner onSort={() => setSorting(true)} store={store} combat={combat} sessionPath={sessionPath} setSessionPath={setSessionPath} toast={toast} onOpen={name => { const n = store.byName(name); if (n) go('notes', n.path); else open(name); }} /></main>}

@@ -7,6 +7,18 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.0.1', date: '2026-12-29', title: 'A second look at 3.0',
+    changes: [
+      ['fixed', 'Two devices: a note archived on one while you were writing in it on the other lost what you wrote. The note comes back, with your words in it, and vdm says so.'],
+      ['fixed', 'Two devices: when each started a first clock, one of the two disappeared. Clocks and factions from both are kept now, and slices filled on both add up.'],
+      ['fixed', 'Two devices: a ticked secret, a level up, a changed property or an encounter marked as played could undo what the other device had just written in the same note.'],
+      ['fixed', 'Two devices: one note that could not be read held up everything else that had changed.'],
+      ['fixed', 'On a touch screen, the words that say why a hero cannot move there did not appear on the Present window.'],
+      ['improved', 'A phone, tablet or laptop that slept opens its line to the table anew when it wakes, and shows what it missed.'],
+      ['improved', 'When many notes change at once on another device, vdm takes them in together instead of one at a time.'],
+    ],
+  },
+  {
     version: '3.0.0', date: '2026-12-29', title: 'One thing to look after',
     changes: [
       ['new', 'Notes and maps have one version number now, and the server\'s plain address opens vdm. The old DM Forge page is at /dmforge.'],

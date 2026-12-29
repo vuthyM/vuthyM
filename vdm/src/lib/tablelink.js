@@ -9,13 +9,14 @@ import { book, loadBook } from './monsterbook.js';
 const AT = '/dmatlas/api/fight', MINE = 'vdm:table:fight';
 
 export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Stream = typeof EventSource === 'undefined' ? null : EventSource, storage = typeof localStorage === 'undefined' ? null : localStorage, monsters = loadBook, known = book, hidden = () => document.hidden, wait = 40 } = {}) {
-  let missing = false, started = false, over = false, on = false, stream = null, timer = 0, retry = 0, busy = false, last = '', seen = 0, seenOf = '', srd = [], say = () => {};
+  let missing = false, started = false, over = false, on = false, stream = null, timer = 0, retry = 0, busy = false, last = '', tries = 0, seen = 0, seenOf = '', srd = [], say = () => {};
   const subs = new Set();
   const kept = () => { try { return storage.getItem(MINE) || ''; } catch (e) { return ''; } };
   const keep = id => { try { if (id) storage.setItem(MINE, id); else storage.removeItem(MINE); } catch (e) { /* storage off */ } };
   const sizeOf = c => { const m = c.mon && (known() || srd).find(x => x.key === c.mon); return m ? squaresOf(m.sz) : 1; };
   const lastSeen = () => { const s = combat.get(); return s ? Math.max(s.seen || 0, seenOf === s.id ? seen : 0) : 0; };
   const turnOn = v => { if (on !== v) { on = v; subs.forEach(f => f()); } };
+  const soon = () => Math.min(15000, 700 * 1.6 ** ++tries);       // the maps are away for some seconds when they update themselves: quick at first, then less and less often
   const later = ms => { clearTimeout(retry); if (over) return; retry = setTimeout(() => { retry = 0; look(); }, ms); };
 
   function look() { if (!timer && !over) timer = setTimeout(() => { timer = 0; if (on) send(); else if (!retry) connect(); }, wait); }
@@ -25,7 +26,7 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
     let r = null;
     try { r = await fetcher(AT); } catch (e) { /* no answer: try again */ }
     const none = !!r && (r.status === 503 || r.status === 404); if (none !== missing) { missing = none; subs.forEach(f => f()); }
-    if (!r || !r.ok) { later(none ? 600000 : 15000); return; }     // DMAtlas is not set up here: hardly ever ask again
+    if (!r || !r.ok) { later(none ? 600000 : soon()); return; }     // DMAtlas is not set up here: hardly ever ask again
     const there = await r.json().catch(() => ({}));
     try { srd = await monsters() || []; } catch (e) { srd = []; }
     retry = 0; last = '';
@@ -33,8 +34,8 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
     if (stream) stream.close();
     stream = new Stream(AT + '/events');
     stream.addEventListener('edits', e => hear(JSON.parse(e.data)));
-    stream.addEventListener('open', () => { last = ''; send(); });                                        // also when DMAtlas was away for a moment
-    stream.onerror = () => { if (stream && stream.readyState === 2) { stream.close(); stream = null; turnOn(false); later(8000); } };
+    stream.addEventListener('open', () => { last = ''; tries = 0; send(); });                                        // also when DMAtlas was away for a moment
+    stream.onerror = () => { if (stream && stream.readyState === 2) { stream.close(); stream = null; turnOn(false); later(soon()); } };
     turnOn(true); send();
   }
 
@@ -50,7 +51,7 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
     busy = true;
     const ok = await put(view);
     busy = false;
-    if (ok) { last = text; keep(view.id); send(); } else later(4000);
+    if (ok) { tries = 0; last = text; keep(view.id); send(); } else later(soon());
   }
 
   function hear({ id, edits }) {

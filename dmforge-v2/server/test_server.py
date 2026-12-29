@@ -805,6 +805,19 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(self.req('GET', '/api/backup-download?kind=nope')[0], 400)
         self.assertEqual(self.req('GET', '/api/backup-download?kind=zip', token=False)[0], 401)
 
+    def test_an_answer_goes_out_at_once(self):
+        # headers and body leave in two writes; when the network may hold the second back, every request takes 40 ms longer
+        self.js('POST', '/api/write?path=Speed/Note.md', body='quick')
+        c = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10)
+        took = []
+        for _ in range(21):
+            t = time.monotonic()
+            c.request('GET', '/api/read?path=Speed/Note.md', headers={'X-DMF-Token': self.token})
+            c.getresponse().read()
+            took.append(time.monotonic() - t)
+        c.close()
+        self.assertLess(sorted(took)[10], 0.025)
+
     def test_the_change_feed_names_the_server_version(self):
         st, j, _ = self.js('GET', '/api/changes?since=0')
         self.assertIn('version', j)

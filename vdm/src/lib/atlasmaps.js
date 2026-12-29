@@ -26,3 +26,15 @@ export function mapOfNote(note, maps = mapsNow()) {
   const fm = (note && note.fm) || {}, id = String(fm.mapid || ''), name = String(fm.map || '');
   return id || name ? mapBy(id, name, maps) : null;
 }
+/* After an update the maps' page has some ninety small files to fetch, a second or more on the night itself. So they are fetched here once, quietly, a while after
+   vdm opened; their addresses carry the version, so the browser keeps them. Nothing of DMAtlas is started by it. */
+export async function warmMaps({ fetcher = (...a) => fetch(...a), storage = localStorage } = {}) {
+  if (!mapsOn()) return 0;
+  try {
+    const at = new URL('/dmatlas/editor.html', location.href), r = await fetcher(at, { priority: 'low' }); if (!r.ok) return 0;
+    const html = await r.text(), version = (/v-[0-9a-f]{12}/.exec(html) || [''])[0]; if (!version || storage.getItem('vdm:warm') === version) return 0;
+    const list = [...new Set([...html.matchAll(/(?:href|src)="(v-[0-9a-f]{12}\/[^"]+)"/g)].map(m => new URL(m[1], at).href))], all = list.length;
+    const next = async () => { while (list.length) { const u = list.shift(); const f = await fetcher(u, { priority: 'low' }); await f.arrayBuffer(); } };
+    await Promise.all([next(), next(), next()]); storage.setItem('vdm:warm', version); return all;
+  } catch (e) { return 0; }        // no matter: they are fetched when a map is opened
+}

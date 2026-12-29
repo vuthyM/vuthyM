@@ -133,7 +133,7 @@ html[data-fx=off] *,html[data-fx=off] *::before,html[data-fx=off] *::after{trans
 .pill.open{box-shadow:0 14px 38px rgba(0,0,0,.5)}
 .pill.bump-l{animation:bumpl .26s}.pill.bump-r{animation:bumpr .26s}
 @keyframes bumpl{40%{transform:translateX(-6px)}}@keyframes bumpr{40%{transform:translateX(6px)}}
-@media (max-width:640px){.pill.open button:not(.on) .lw{grid-template-columns:0fr;opacity:0;margin-left:0}}
+@media (max-width:1000px){.pill.open button:not(.on) .lw{grid-template-columns:0fr;opacity:0;margin-left:0}}
 .stage.wide{display:block;overflow:hidden;padding-bottom:8px}
 .home{width:520px;max-width:100%;margin:6vh auto 0;padding:0 8px}
 .home h1{font:700 40px/1.1 var(--ui);letter-spacing:-.8px;margin:0 0 22px}
@@ -534,7 +534,7 @@ html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,
 .frame[data-slide] .bgfx,.frame[data-slide] :is(.pill .ind,.chip.go,.rmark,.cc.now,.mem.now)::after{animation-play-state:paused}
 .top{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .topr{grid-column:2}
-.top>.pill{position:absolute;left:50%;top:6px;translate:-50% 0;contain:layout style;transition:none}
+.top>.pill{position:absolute;left:50%;top:6px;width:max-content;translate:-50% 0;contain:layout style;transition:none}
 .pill.open{box-shadow:0 10px 28px rgba(0,0,0,.5)}
 .row{content-visibility:auto;contain-intrinsic-size:auto 34px}
 
@@ -647,3 +647,11 @@ html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,
 .frow.srv{align-items:center}.frow.srv .fname{white-space:normal}.frow.srv small{line-height:1.5}.frow.srv.bad small{color:#f0a48f}.frow .chipb{flex:none;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}#vdmServer{width:min(620px,calc(100vw - 30px))}#vdmServer .frows{max-height:66vh}
 button.chip.look{color:#f0a48f}.waiting.look>button{color:#f0a48f}
 .srv-new{padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.07)}.srv-new summary{color:var(--gold);font-weight:700;font-size:12px;cursor:pointer}.srv-new div{margin:10px 0 0}.srv-new ul{margin:4px 0 0;padding-left:18px;color:var(--text-2);font-size:12.5px;line-height:1.5}
+
+/* ---- Narrow screens (an iPad held upright, a phone): the list opens over the page; an empty shelf shows it at once ---- */
+.listbtn{display:none}
+@media (max-width:1000px){.listbtn{display:inline-flex}.frame.listing>.side,.frame>.side:has(+.stage:empty){display:flex;grid-column:1;grid-row:2;z-index:4;width:min(360px,100%);background:#241708;box-shadow:0 18px 50px rgba(0,0,0,.6)}.frame>.side:has(+.stage:empty){width:100%}
+  .frame.listing>.stage,.frame>.side+.stage{grid-column:1;grid-row:2}.frame.listing>.stage{opacity:.35}}
+@media (max-width:640px){.frame:not(.m-maps){grid-template-rows:92px minmax(0,1fr)}.frame:not(.m-maps)>.top>.pill{top:47px}.frame:not(.m-maps)>.top>.topl{grid-column:1/3;max-width:none}.topr:empty,.frame:not(.m-maps)>.top>.topr{display:none}
+  .titlerow{flex-wrap:wrap}.titlerow .tbtns{flex-wrap:wrap}.sheet h1{font-size:26px;line-height:32px}}
+@media (max-width:1400px){.top>.pill.open{background:#2b2012}}   /* the names may reach over the buttons beside it for a moment: then nothing shines through */

@@ -48,3 +48,24 @@ test('without DMAtlas it is quiet; a fight ended while it was away is ended ther
   const off = await setup({ fight: true, status: 404 }); off.combat.act(E.goOn); await wait(10); assert.equal(off.t.tries, 1); assert.equal(off.t.puts.length, 0); assert.ok(!off.link.on);
   const storage = mem(); storage.setItem('vdm:table:fight', 'old'); const e = await setup({ storage, there: { id: 'old' } }); assert.deepEqual(e.t.puts[0].list, []); assert.equal(e.t.puts[0].id, '');
 });
+test('the maps go away and come back: what changed meanwhile is sent, within seconds and by itself', async () => {
+  const { combat, t, link } = await setup({ fight: true }); combat.act(E.goOn); await wait(10);
+  t.down = true; t.line.readyState = 2; t.line.onerror(); assert.equal(link.on, false);          // a browser gives up for good when it is told "not now"
+  combat.act(st => { st.combatants[1].hp = 2; }); await wait(30); const n = t.puts.length; t.down = false; await wait(1600);
+  assert.ok(link.on); assert.ok(t.puts.length > n); assert.equal(t.puts.at(-1).list[1].hp, 2);
+});
+test('a change the maps did not take is sent again', async () => {
+  const { combat, t } = await setup({ fight: true }); t.down = true; combat.act(st => { st.combatants[1].hp = 1; }); await wait(30); t.down = false; await wait(1600);
+  assert.equal(t.puts.at(-1).list[1].hp, 1);
+});
+test('the files of the maps page are fetched ahead once per version, and never where there are no maps', async () => {
+  const { warmMaps } = await import('../src/lib/atlasmaps.js'); const got = [], store = mem(), v = 'v-0123456789ab'; let html = `<link rel="modulepreload" href="${v}/js/a.js"><script src="${v}/js/b.js"></script><link href="${v}/js/a.js"><img src="https://elsewhere.example/x.png">`;
+  const fetcher = async u => { got.push(new URL(u).pathname); return { ok: true, text: async () => html, arrayBuffer: async () => null }; };
+  assert.equal(await warmMaps({ fetcher, storage: store }), 0); assert.equal(got.length, 0);
+  const had = ['window', 'location', 'localStorage'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+  for (const [k, value] of [['window', { __DMF_SERVER__: { hosted: true } }], ['location', { href: 'http://home.test/vdm' }], ['localStorage', { getItem: k => (k === 'vdm:maps' ? '1' : null) }]]) Object.defineProperty(globalThis, k, { value, configurable: true });
+  try {
+    assert.equal(await warmMaps({ fetcher, storage: store }), 2); assert.deepEqual(got, ['/dmatlas/editor.html', `/dmatlas/${v}/js/a.js`, `/dmatlas/${v}/js/b.js`]);
+    assert.equal(await warmMaps({ fetcher, storage: store }), 0); assert.equal(got.length, 4); html = html.replaceAll(v, 'v-ba9876543210'); assert.equal(await warmMaps({ fetcher, storage: store }), 2);
+  } finally { for (const [k, d] of had) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
+});

@@ -3,7 +3,7 @@ import { Icon } from './icons.jsx';
 import { fxOn } from './fx.js';
 
 /* The bar along the bottom. At rest it shrinks to the icons (the page you are on keeps its name); it springs open when the mouse is over it, when a key moves you
-   between pages (the left and right arrow keys), or when you tap it on a touch screen. Reduced motion: it opens and closes with no movement. */
+   between pages (the left and right arrow keys), or when you tap it on a touch screen. On a narrow screen there is no room for the names, so there a tap goes straight to the page. Reduced motion: it opens and closes with no movement. */
 const typing = t => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || !!(t.closest && t.closest('[role=slider],[role=tab],[role=listbox],[role=menu],[role=radiogroup],[role=tree]')));   // places where the arrows already mean something
 const REST_MS = 2200;
 
@@ -48,7 +48,7 @@ export function Dock({ modes, mode, go, hint }) {
   return (
     <nav ref={root} class={'pill' + (open ? ' open' : '') + (bump ? ' bump-' + bump : '')} aria-label="Where to work"
       onPointerDown={e => { kind.current = e.pointerType || 'mouse'; }}
-      onClickCapture={e => { if (!open && kind.current === 'touch') { e.preventDefault(); e.stopPropagation(); wake(3200); } }}
+      onClickCapture={e => { if (!open && kind.current === 'touch' && (innerWidth > 1000 || root.current.closest('.inmap'))) { e.preventDefault(); e.stopPropagation(); wake(3200); } }}
       onPointerEnter={e => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') { over.current = true; setOpen(true); clearTimeout(t.current); } }}
       onPointerLeave={e => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') { over.current = false; rest(450); } }}
       onFocusIn={e => { if (e.target.matches && e.target.matches(':focus-visible')) setOpen(true); }}

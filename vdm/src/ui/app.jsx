@@ -18,7 +18,7 @@ import { createCombatStore } from '../lib/combatx.js';
 import { createTableLink } from '../lib/tablelink.js';
 import { MapsPage } from './maps.jsx';
 import { setOwn } from '../lib/monsterbook.js';
-import { atlasMaps, mapOfNote } from '../lib/atlasmaps.js';
+import { atlasMaps, mapOfNote, warmMaps } from '../lib/atlasmaps.js';
 import { OnMaps } from './mapcard.jsx';
 import { TYPE_LABEL } from '../lib/store.js';
 import { ClocksPage } from './clocks.jsx';
@@ -43,6 +43,7 @@ export function App({ store, onSwitch }) {
   const modes = useMemo(() => (maps ? [MODES[0], MODES[1], MAPS, ...MODES.slice(2)] : MODES), [maps]);
   const [mode, setMode] = useState(() => (modes.some(m => m[0] === lsGet('vdm:mode', '')) ? lsGet('vdm:mode', '') : 'home'));
   const [finding, setFinding] = useState(false);
+  const [listing, setListing] = useState(false);
   const [mapAt, setMapAt] = useState(''), atlas = useRef(), now = useRef({}), from = useRef('');
   const [sessionPath, setSessionPath] = useState('');
   const [recent, setRecent] = useState(() => { try { return JSON.parse(lsGet('vdm:recent', '[]')); } catch (e) { return []; } });
@@ -72,6 +73,7 @@ export function App({ store, onSwitch }) {
     window.addEventListener('popstate', back); return () => window.removeEventListener('popstate', back);
   }, []);
   useEffect(() => { if (table.on) lsSet('vdm:maps', '1'); else if (table.missing) { lsSet('vdm:maps', ''); if (mode === 'maps') step('home'); } }, [table.on, table.missing]);
+  useEffect(() => { if (!table.on || mode === 'maps') return; const t = setTimeout(warmMaps, 4000); return () => clearTimeout(t); }, [table.on, mode === 'maps']);
   useLayoutEffect(() => { if (mode === 'maps' && !finding && !now.current.arrow && atlas.current) atlas.current.focus(); }, [mode, mapAt, finding]);   // the map's own keys work at once; coming by arrow key, the arrows go on to the next page
   useEffect(() => store.subscribe(() => tick(x => x + 1)), [store]);
   const notes = store.all().filter(n => n.type !== 'root');
@@ -120,14 +122,18 @@ export function App({ store, onSwitch }) {
     const kinds = [...ORDER.filter(t => t !== 'other'), ...[...new Set(notes.map(n => n.type))].filter(t => !ORDER.includes(t)).sort(), 'other'];
     return kinds.map(t => [t, notes.filter(n => n.type === t && (!k || n.name.toLowerCase().includes(k)))]).filter(g => g[1].length);
   }, [notes.length, q, store.index]);
+  const lists = mode === 'notes' || mode === 'workshop' || mode === 'library';       // these have a list at the side; on a narrow screen it opens over the page
+  useEffect(() => { setListing(false); }, [mode]);
+  useEffect(() => { if (!listing) return; const k = e => { if (e.key === 'Escape') setListing(false); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [listing]);
   return (
-    <div class={'frame m-' + mode + (mode === 'maps' && mapAt === 'map' ? ' inmap' : '')}>
+    <div class={'frame m-' + mode + (mode === 'maps' && mapAt === 'map' ? ' inmap' : '') + (lists && listing ? ' listing' : '')} onClick={e => { if (listing && (e.target.closest('.side .row,.side #vdmShelfGo') || e.target.closest('.stage'))) setListing(false); }}>
       <div class="fx bgfx" ref={bgfx} aria-hidden="true" />
       <div class="fx embers" ref={embers} aria-hidden="true" />
       <div class="fx clight" ref={light} aria-hidden="true" />
       <header class="top">
         <div class="topl"><span class="chip camp" id="vdmCamp" title={store.vaultName}>{store.name}</span>
         {onSwitch && <button class="chip" id="vdmSwitch" onClick={onSwitch}>Switch</button>}
+        {lists && <button class={'chip listbtn' + (listing ? ' go' : '')} id="vdmList" aria-expanded={listing} onClick={() => setListing(v => !v)}>List</button>}
         {!store.editing && <button class="chip warn" id="vdmEditOn" onClick={() => store.setEditing(true)} title="vdm opens a vault read-only. Turn editing on to save changes. The first version of each note is kept in a .vdm-backup folder.">Read-only<span class="wide"> · Turn editing on</span></button>}
         {mode === 'notes' && note && <span class="chip on" title={note.rel}>{note.name}</span>}</div>
         <Dock modes={modes} mode={mode} go={go} hint={mode === 'maps' && mapAt === 'map' ? 'Back to all maps' : ''} />

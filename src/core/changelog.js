@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.84.1', date: '2026-12-29', title: 'vdm: the DMAtlas button',
+    changes: [
+      ['fixed', 'vdm 0.10.1: the DMAtlas button at the top right was underlined and touched the version number beside it.'],
+    ],
+  },
+  {
     version: '2.84.0', date: '2026-12-29', title: 'vdm runs the fight on the map',
     changes: [
       ['new', 'vdm 0.10.0: Combat and the tokens on a DMAtlas map are the same creatures, as they were with Combat in DM Forge. Hit points, conditions and whose turn it is change in both places, Add to fight on a token brings it into vdm, and Undo covers it all. A DMAtlas button at the top right opens the maps. (Needs the DM Forge server.)'],

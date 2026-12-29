@@ -86,7 +86,7 @@ export function App({ store, onSwitch }) {
   const note = store.note(path);
   useEffect(() => { if (!path) return; const r = [{ path, at: Date.now() }, ...recent.filter(x => x.path !== path)].slice(0, 8); setRecent(r); lsSet('vdm:recent', JSON.stringify(r)); }, [path]);
   const toast = (msg, action) => { setToast({ msg, action }); clearTimeout(toast.t); toast.t = setTimeout(() => setToast(null), 6000); };
-  useEffect(() => { const info = window.__DMF_SERVER__; if (info && info.hosted) table.player = name => playersOf(storeNow.current).find(p => p.name.toLowerCase() === name.toLowerCase()); table.start(m => { if (!document.querySelector('.beside')) toast(m); }); return table.subscribe(() => tick(x => x + 1)); }, []);
+  useEffect(() => { const info = window.__DMF_SERVER__; if (info && info.hosted) { table.player = name => playersOf(storeNow.current).find(p => p.name.toLowerCase() === name.toLowerCase()); table.start(m => { if (!document.querySelector('.beside')) toast(m); }); } return table.subscribe(() => tick(x => x + 1)); }, []);
   const open = name => {
     const n = store.byName(name);
     if (n) setPath(n.path);

@@ -7,6 +7,17 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.85.0', date: '2026-12-29', title: 'Your maps, inside vdm',
+    changes: [
+      ['new', 'vdm 0.11.0: Maps is a page of vdm, between Planner and Notes. Your DMAtlas maps and the map editor open in vdm\'s own window, with one bar at the top: on a map it folds into the Maps button at the left; point at it to go anywhere else, press it for all your maps. (Needs the DM Forge server and DMAtlas 0.27.)'],
+      ['new', 'vdm: the Back and Forward buttons of the browser go from page to page, and between your maps. A map stays open as it was while you are on another page, sound included.'],
+      ['new', 'vdm: Ctrl/Cmd+K works on a map too. A note linked to a pin opens in the same window.'],
+      ['improved', 'vdm: Own window, on the Maps page, opens the maps in a second window, for a second screen. It replaces the DMAtlas button.'],
+      ['improved', 'vdm: the pictures from your campaign\'s Maps folder are now called Map pictures, in Notes.'],
+      ['fixed', 'vdm: in a narrow window the buttons at the top no longer run under the bar in the middle.'],
+    ],
+  },
+  {
     version: '2.84.1', date: '2026-12-29', title: 'vdm: the DMAtlas button',
     changes: [
       ['fixed', 'vdm 0.10.1: the DMAtlas button at the top right was underlined and touched the version number beside it.'],

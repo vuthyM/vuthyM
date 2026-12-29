@@ -8,7 +8,7 @@ import { parseEncounters } from '../../../dmforge-v2/src/core/encounters.js';
 
 /* Home: the least it can say. Where you are, one thing to do next, and what you touched last. */
 const nice = d => { const s = Math.round((Date.now() - d) / 60000); return s < 1 ? 'just now' : s < 60 ? s + ' min ago' : s < 1440 ? Math.round(s / 60) + ' hours ago' : Math.round(s / 1440) + ' days ago'; };
-export function Home({ store, recent, go, toast }) {
+export function Home({ store, recent, go, toast, start }) {
   const [more, setMore] = useState(false);
   const [bg, setBg] = useState(false);
   const [fxOpen, setFxOpen] = useState(false);
@@ -20,9 +20,10 @@ export function Home({ store, recent, go, toast }) {
   const rows = [
     next && { t: 'Plan ' + next.name, s: 'Your notes and the tools, side by side', run: () => go('planner', next.path) },
     { t: 'Start the next session', s: 'Makes “' + store.nextSession().name + '” and carries over what was left undone', run: async () => { if (!store.editing) { toast('Turn editing on to make a session.'); return; } try { const n = await store.createSession(); if (n) { go('planner', n.path); const c = store.lastCarry; toast('Made “' + n.name + '”' + (c ? ' and carried over ' + carrySummary(c) + '.' : '.')); } } catch (e) { toast('Could not make it: ' + e.message); } } },
+    next && start && next.fm.map && { t: 'Start ' + next.name, s: 'Opens “' + next.fm.map + '”, with the fight, your party and your notes beside it', run: () => start(next) },
     { t: 'Run a fight', s: 'Initiative, health and turns', run: () => go('planner', next && next.path) },
     { t: 'Read your notes', s: 'Every NPC, place and plot thread', run: () => go('notes') },
-  ].filter(Boolean).slice(0, 4);
+  ].filter(Boolean).slice(0, 5);
   const hidden = secretsFrom(store.index).reduce((n, g) => n + g.items.filter(i => !i.done).length, 0);
   const unrun = next ? parseEncounters(next.body).filter(e => !e.ran).length : 0;
   const waiting = [hidden && [hidden + (hidden === 1 ? ' secret' : ' secrets') + ' the players have not found', 'notes'], unrun && [unrun + (unrun === 1 ? ' encounter' : ' encounters') + ' ready to run in ' + next.name, 'planner']].filter(Boolean);

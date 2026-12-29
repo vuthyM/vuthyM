@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fxLevel, pulse, sparks } from './fx.js';
-import { loadSrd, searchMonsters, statBlockMarkdown, crLabel, combatSpec, SRD_CREDIT } from '../../../dmforge-v2/src/core/monsters.js';
+import { searchMonsters, statBlockMarkdown, crLabel, combatSpec, SRD_CREDIT } from '../../../dmforge-v2/src/core/monsters.js';
 import { rollDice } from '../../../dmforge-v2/src/core/roller.js';
 import { E } from '../lib/combatx.js';
+import { book, loadBook } from '../lib/monsterbook.js';
 import { renderBlock } from '../lib/render.js';
 
-let srdCache = null;
+/* every creature: the monster book, and the campaign's own (lib/monsterbook.js) */
 export function useSrd() {
-  const [list, setList] = useState(srdCache);
-  useEffect(() => { if (!srdCache) loadSrd().then(l => { srdCache = l; setList(l); }).catch(() => {}); }, []);
-  return list;
+  const [, tick] = useState(0);
+  useEffect(() => { if (!book()) loadBook().then(() => tick(x => x + 1)).catch(() => {}); }, []);
+  return book();
 }
-export const monsterByKey = key => (srdCache || []).find(m => m.key === key);
 
 const num = v => { const m = /-?\d+/.exec(String(v ?? '')); return m ? +m[0] : null; };
 export const playersOf = store => store.all().filter(n => n.type === 'player').map(n => ({ path: n.path, name: n.name, hp: num(n.fm.hp), ac: num(n.fm.ac), level: num(n.fm.level), klass: String(n.fm.class || '') }));

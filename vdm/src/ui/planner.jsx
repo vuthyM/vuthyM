@@ -4,7 +4,8 @@ import { CombatPanel } from './combat.jsx';
 import { carrySummary } from '../lib/carry.js';
 import { GeneratePanel } from './generate.jsx';
 import { markRan } from '../../../dmforge-v2/src/core/encounters.js';
-import { PartyPanel, DicePanel, CompendiumPanel, playersOf, monsterByKey } from './panels.jsx';
+import { PartyPanel, DicePanel, CompendiumPanel, playersOf } from './panels.jsx';
+import { SessionMap } from './beside.jsx';
 
 /* The Planner: your session written on the left, a bench of tools on the right (a bento of glass panels). */
 function Panel({ id, title, wide, tall, children, tools }) {
@@ -16,7 +17,7 @@ function Panel({ id, title, wide, tall, children, tools }) {
   );
 }
 
-export function Planner({ store, combat, sessionPath, setSessionPath, toast, onOpen, onSort }) {
+export function Planner({ store, combat, sessionPath, setSessionPath, toast, onOpen, onSort, start }) {
   const sessions = store.byType('session');
   const note = store.note(sessionPath) || sessions[0];
   const players = playersOf(store);
@@ -35,6 +36,7 @@ export function Planner({ store, combat, sessionPath, setSessionPath, toast, onO
             {sessions.map(s => <option key={s.path} value={s.path}>{s.name}</option>)}
           </select>
           <button class="chipb" id="plannerNew" title="Start the next session" onClick={newSession}>＋ New session</button>
+          {start && <><SessionMap store={store} note={note} toast={toast} /><button class="chipb go" id="plannerStart" title="Opens the map, with the fight, your party and these notes beside it" onClick={() => start(note)}>Start</button></>}
         </div>}
         {note ? <article class="sheet in-pad" key={note.path}><h1>{note.name}</h1><Editor key={note.path} note={note} store={store} toast={toast} onOpen={onOpen} /></article> : (
           <div class="pad-empty" id="plannerNoSessions">
@@ -55,4 +57,3 @@ export function Planner({ store, combat, sessionPath, setSessionPath, toast, onO
     </div>
   );
 }
-export { monsterByKey };

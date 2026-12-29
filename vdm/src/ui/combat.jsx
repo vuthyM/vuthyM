@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { fxOn, hpFx } from './fx.js';
 import { memo, shallowSame } from './memo.js';
 import { CONDITIONS, isDown, deathState, groupsOf, moveInit, parseHpEntry, applyHp, hpTone, initials, hue, E } from '../lib/combatx.js';
-import { loadSrd, searchMonsters, combatSpec, crLabel } from '../../../dmforge-v2/src/core/monsters.js';
+import { searchMonsters, combatSpec, crLabel } from '../../../dmforge-v2/src/core/monsters.js';
 import { useSrd } from './panels.jsx';
 import { parseEncounters, resolveItems } from '../../../dmforge-v2/src/core/encounters.js';
 
@@ -73,11 +73,11 @@ function Death({ c, act }) {
   );
 }
 
-const Card = memo(function Card({ c, now, act, open, setCondFor, openStat, refs }) {
+const Card = memo(function Card({ c, now, act, open, setCondFor, openStat, refs, onPick, picked }) {
   return (
-    <article class={'cc' + (now ? ' now' : '') + (isDown(c) ? ' down' : '') + (c.pc ? ' pc' : '')} data-cid={c.id}>
+    <article class={'cc' + (now ? ' now' : '') + (picked ? ' picked' : '') + (isDown(c) ? ' down' : '') + (c.pc ? ' pc' : '')} data-cid={c.id}>
       <header>
-        <button class="who" onClick={() => c.mon && openStat(c.mon)} title={c.mon ? 'Show the stat block' : ''}>{c.name}</button>
+        <button class="who" onClick={() => (onPick ? onPick(c) : c.mon && openStat(c.mon))} title={onPick ? 'Show it, here and on the map' : c.mon ? 'Show the stat block' : ''}>{c.name}</button>
         {c.ac != null && <span class="ac" title="Armour class">{c.ac}</span>}
         <button class="x" aria-label={'Remove ' + c.name} onClick={() => act(st => E.removeCombatant(st, c.id))}>×</button>
       </header>
@@ -89,7 +89,7 @@ const Card = memo(function Card({ c, now, act, open, setCondFor, openStat, refs 
   );
 });
 
-const Stack = memo(function Stack({ g, curId, act, condFor, setCondFor, openStat, refs }) {
+const Stack = memo(function Stack({ g, curId, act, condFor, setCondFor, openStat, refs, onPick, picked }) {
   const [open, setOpen] = useState(true);
   const up = g.members.filter(m => !isDown(m)).length;
   const cur = curId ? { id: curId } : null;
@@ -102,8 +102,8 @@ const Stack = memo(function Stack({ g, curId, act, condFor, setCondFor, openStat
       </header>
       <div class="pipsrow" aria-hidden="true">{g.members.map(m => <i key={m.id} class={hpTone(m)} title={m.name + ' ' + m.hp + '/' + m.maxHp} />)}</div>
       {open && g.members.map(m => (
-        <div key={m.id} class={'mem' + (cur && m.id === cur.id ? ' now' : '') + (isDown(m) ? ' down' : '')} data-cid={m.id}>
-          <div class="mem-top"><span class="mem-n">{m.name}</span>{m.ac != null && <span class="ac sm">{m.ac}</span>}<button class="x" aria-label={'Remove ' + m.name} onClick={() => act(st => E.removeCombatant(st, m.id))}>×</button></div>
+        <div key={m.id} class={'mem' + (cur && m.id === cur.id ? ' now' : '') + (picked === m.id ? ' picked' : '') + (isDown(m) ? ' down' : '')} data-cid={m.id}>
+          <div class="mem-top">{onPick ? <button class="mem-n who" title="Show it, here and on the map" onClick={() => onPick(m)}>{m.name}</button> : <span class="mem-n">{m.name}</span>}{m.ac != null && <span class="ac sm">{m.ac}</span>}<button class="x" aria-label={'Remove ' + m.name} onClick={() => act(st => E.removeCombatant(st, m.id))}>×</button></div>
           <Bar c={m} onFocus={() => refs.current[m.id] && refs.current[m.id].focus()} />
           <HpInput c={m} act={act} inputRef={el => { refs.current[m.id] = el; }} />
           <Conds c={m} act={act} open={condFor === m.id} setOpen={setCondFor} />
@@ -171,7 +171,7 @@ export function AddCreature({ act, players }) {
   );
 }
 
-export function CombatPanel({ combat, players, openStat, session, onRan, onRecap, say }) {
+export function CombatPanel({ combat, players, openStat, session, onRan, onRecap, say, onPick, picked = '' }) {
   const srdList = useSrd();
   const encs = session ? parseEncounters(session.body).filter(e => e.items.length) : [];
   const loadEnc = enc => {
@@ -197,6 +197,8 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
   const act = useCallback(fn => combat.act(fn), [combat]);
   const openRef = useRef(openStat); openRef.current = openStat;
   const openStable = useCallback(id => openRef.current(id), []);
+  const pickRef = useRef(onPick); pickRef.current = onPick;
+  const pickStable = useCallback(c => pickRef.current(c), []), pick = onPick ? pickStable : undefined;
   const [condFor, setCondFor] = useState('');
   const refs = useRef({});
   const can = combat.can();
@@ -244,8 +246,8 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
       <Ribbon state={state} act={act} />
       <div class="cards">
         {groups.map(g => g.kind === 'solo'
-          ? <Card key={g.c.id} c={g.c} now={!!cur && g.c.id === cur.id} act={act} open={condFor === g.c.id} setCondFor={setCondFor} openStat={openStable} refs={refs} />
-          : <Stack key={g.mon} g={g} curId={cur && g.members.some(m => m.id === cur.id) ? cur.id : ''} act={act} condFor={g.members.some(m => m.id === condFor) ? condFor : ''} setCondFor={setCondFor} openStat={openStable} refs={refs} />)}
+          ? <Card key={g.c.id} c={g.c} now={!!cur && g.c.id === cur.id} act={act} open={condFor === g.c.id} setCondFor={setCondFor} openStat={openStable} refs={refs} onPick={pick} picked={picked === g.c.id} />
+          : <Stack key={g.mon} g={g} curId={cur && g.members.some(m => m.id === cur.id) ? cur.id : ''} act={act} condFor={g.members.some(m => m.id === condFor) ? condFor : ''} setCondFor={setCondFor} openStat={openStable} refs={refs} onPick={pick} picked={g.members.some(m => m.id === picked) ? picked : ''} />)}
       </div>
       {state.log && state.log.length > 0 && <div class="clog" aria-label="What just happened">{state.log.filter(l => l.text).slice(-3).reverse().map((l, i) => <div key={i}><small>R{l.r}</small> {l.text}</div>)}</div>}
     </div>

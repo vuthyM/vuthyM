@@ -148,7 +148,7 @@ html[data-fx=off] *,html[data-fx=off] *::before,html[data-fx=off] *::after{trans
 /* ---- planner: the session on the left, a bento of tools on the right ---- */
 .planner{height:100%;display:grid;grid-template-columns:minmax(380px,.78fr) minmax(0,1.5fr);gap:8px;min-height:0}
 .pad{display:flex;flex-direction:column;min-height:0;background:var(--glass);border:1px solid var(--glass-line);border-radius:18.6px;overflow:hidden}
-.pad-bar{padding:12px 16px 0}
+.pad-bar{padding:12px 16px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.pad-bar .chipb{white-space:nowrap}.pad-bar #plannerStart{margin-left:auto}
 .sess-pick{background:rgba(0,0,0,.25);border:1px solid var(--glass-line);border-radius:10px;padding:6px 10px;font:700 12.5px var(--ui);max-width:100%}
 .sheet.in-pad{background:none;border:0;box-shadow:none;padding:12px 26px 70px;min-height:0;overflow-y:auto;flex:1;width:auto;align-self:stretch}
 .sheet.in-pad h1{font-size:26px;line-height:32px}
@@ -573,3 +573,44 @@ html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,
 @media (max-width:760px){.m-maps>.top>:is(.topl,.topr){display:none}}
 @media (min-width:761px){.topl{max-width:calc(50vw - 186px)}.topl .camp{flex:0 1 auto;min-width:46px;display:block;line-height:29px}}   /* the campaign's name gives way, not the buttons beside it */
 @media (max-width:900px){.topl .chip{padding:0 10px}}
+
+/* ---- the session beside the map (beside.jsx): the map gives way, nothing lies over it ---- */
+.atlas{--bw:clamp(320px,27vw,400px)}
+.atlas.two iframe{width:calc(100% - var(--bw))}
+.beside{position:absolute;inset:0 0 0 auto;width:var(--bw);display:flex;flex-direction:column;min-height:0;background:#1b140b;border-left:1px solid rgba(255,255,255,.1)}
+.bs-top{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 12px}
+.bs-tabs{display:flex;flex:1;min-width:0;gap:2px;padding:3px;border-radius:12px;background:rgba(0,0,0,.3)}
+.bs-tabs button{flex:1;min-width:0;height:28px;padding:0 4px;border:0;border-radius:9px;background:none;color:var(--text-2);font:700 12px var(--ui)}
+.bs-tabs button:hover{color:var(--text);background:rgba(255,255,255,.06)}.bs-tabs button.on{background:#52462f;color:var(--text)}
+.bs-top .x{width:30px;height:30px;font-size:19px}
+.bs-body{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 12px 16px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+.beside .link{margin:0;padding:0;font-size:inherit}.beside .link:hover{text-decoration:underline}
+.bs-off{margin:0 0 12px;padding:9px 12px 10px;border-radius:12px;background:rgba(211,178,119,.1);font-size:12.5px;line-height:1.5}.bs-off p{margin:0}
+.bs-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.bs-chip{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px 0 9px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.28);font:700 12px var(--ui);cursor:grab}.bs-chip:hover{background:rgba(255,255,255,.12)}
+.bs-grip{flex:none;width:8px;height:14px;fill:var(--text-3)}
+.bs-all{width:100%;height:34px;margin:0 0 8px}
+.bs-list{list-style:none;margin:0;padding:0}
+.bs-list li{display:flex;align-items:center;gap:9px;padding:7px 4px 7px 6px;border-bottom:1px solid rgba(255,255,255,.06);border-radius:8px;content-visibility:auto;contain-intrinsic-size:auto 51px}
+.bs-list li[draggable]{cursor:grab}.bs-list li[draggable]:hover{background:rgba(255,255,255,.06)}
+.bs-n{flex:1;min-width:0;background:none;border:0;padding:0;text-align:left}.bs-n b,.bs-n small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bs-n b{font-size:13px}.bs-n small{font-size:11.5px;color:var(--text-3)}.bs-n:hover b{text-decoration:underline;text-underline-offset:3px}
+.bs-list .chipb{flex:none;padding:0 10px}.bs-on{flex:none;font-size:11.5px;color:var(--text-3)}
+.bs-body .addc{margin-bottom:8px}
+.beside .cards{grid-template-columns:minmax(0,1fr)}
+.beside .cb-top{gap:12px}.beside .cb-top .up{flex:1;min-width:0}.beside .cb-top .up b{max-width:none}.beside .cb-top .big{height:40px;padding:0 18px;font-size:14px}.beside .cb-top .tools{margin:0;width:100%}
+.beside .rc{width:88px;padding:8px 6px 6px}.beside .face{width:32px;height:32px;font-size:12px}
+.beside .conds{position:relative}.mem-n.who{background:none;border:0;padding:0;text-align:left}.mem-n.who:hover,.beside .who:hover{text-decoration:underline;text-underline-offset:3px}
+.cc.picked,.mem.picked{background:rgba(255,255,255,.13)}
+.bs-sess{display:flex;align-items:center;gap:8px;margin:2px 0 8px;font-size:12px;color:var(--text-3)}.bs-sess .sess-pick{flex:1;min-width:0;color:var(--text)}
+.sess-map{display:flex;align-items:center;gap:6px;flex:1;min-width:0}.pad-bar .sess-map{flex:0 1 auto}.pad-bar .sess-map .sess-pick{max-width:200px}
+.bs-note{font-size:13.5px}.bs-note .doc{padding:0}
+.bs-who{flex:0 1 46%;min-height:0;display:flex;flex-direction:column;border-top:1px solid rgba(255,255,255,.14);background:#241c0f}.bs-who.fold{flex:none}
+.bs-who>header{display:flex;align-items:center;gap:12px;padding:0 12px 0 6px;font-size:11.5px}
+.bs-fold{display:flex;align-items:baseline;gap:8px;flex:1;min-width:0;height:40px;line-height:40px;padding:0 6px;background:none;border:0;text-align:left}.bs-fold b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bs-fold small{color:var(--text-3);font-size:11.5px;white-space:nowrap}
+.bs-fold i{align-self:center;flex:none;width:7px;height:7px;margin:-4px 3px 0 2px;border:solid var(--text-3);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}.bs-who.fold .bs-fold i{transform:rotate(-135deg);margin-top:4px}
+.bs-who-b{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 16px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+.bs-pick{margin-bottom:10px;font-size:12.5px}.bs-pick p{margin:0 0 8px}.bs-pick input{width:100%;height:34px;border-radius:12px;border:1px solid var(--glass-line);background:rgba(0,0,0,.28);padding:0 12px;outline:0}.bs-pick input:focus{border-color:var(--gold)}
+.bs-pick .row{display:flex;justify-content:space-between;align-items:baseline}.bs-pick .row small{color:var(--text-3)}
+.beside :is(button,input,select):focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+@media (max-width:760px){.atlas.two iframe{width:100%;height:48%}.beside{inset:48% 0 0 0;width:auto;border-left:0;border-top:1px solid rgba(255,255,255,.14)}.bs-who{flex-basis:55%}}
+@media (pointer:coarse){.bs-tabs button{height:36px}.beside .chipb,.bs-chip{height:34px}}

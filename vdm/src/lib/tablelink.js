@@ -3,16 +3,17 @@
    changes; the number of the last one taken in goes along with the fight, so none is lost while vdm is closed and none counts twice. */
 import { E } from './combatx.js';
 import { tableView, applyEdits, squaresOf, monsterByName } from '../../../dmforge-v2/src/core/tablelink.js';
-import { loadSrd, combatSpec } from '../../../dmforge-v2/src/core/monsters.js';
+import { combatSpec } from '../../../dmforge-v2/src/core/monsters.js';
+import { book, loadBook } from './monsterbook.js';
 
 const AT = '/dmatlas/api/fight', MINE = 'vdm:table:fight';
 
-export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Stream = typeof EventSource === 'undefined' ? null : EventSource, storage = typeof localStorage === 'undefined' ? null : localStorage, monsters = loadSrd, hidden = () => document.hidden, wait = 40 } = {}) {
+export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Stream = typeof EventSource === 'undefined' ? null : EventSource, storage = typeof localStorage === 'undefined' ? null : localStorage, monsters = loadBook, known = book, hidden = () => document.hidden, wait = 40 } = {}) {
   let missing = false, started = false, over = false, on = false, stream = null, timer = 0, retry = 0, busy = false, last = '', seen = 0, seenOf = '', srd = [], say = () => {};
   const subs = new Set();
   const kept = () => { try { return storage.getItem(MINE) || ''; } catch (e) { return ''; } };
   const keep = id => { try { if (id) storage.setItem(MINE, id); else storage.removeItem(MINE); } catch (e) { /* storage off */ } };
-  const sizeOf = c => { const m = c.mon && srd.find(x => x.key === c.mon); return m ? squaresOf(m.sz) : 1; };
+  const sizeOf = c => { const m = c.mon && (known() || srd).find(x => x.key === c.mon); return m ? squaresOf(m.sz) : 1; };
   const lastSeen = () => { const s = combat.get(); return s ? Math.max(s.seen || 0, seenOf === s.id ? seen : 0) : 0; };
   const turnOn = v => { if (on !== v) { on = v; subs.forEach(f => f()); } };
   const later = ms => { clearTimeout(retry); if (over) return; retry = setTimeout(() => { retry = 0; look(); }, ms); };
@@ -58,14 +59,16 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
     if (!now) { if (id || hidden() || !edits.some(e => e.join)) return; }   // a fight on another device, or nothing to start one for; a page nobody looks at does not start one
     else if (id && id !== now.id) return;
     const next = now ? JSON.parse(JSON.stringify(now)) : E.newCombat();
-    const r = applyEdits(next, edits, lastSeen(), name => { const m = monsterByName(srd, name); return m ? combatSpec(m) : null; });
+    const r = applyEdits(next, edits, lastSeen(), (name, e) => { const all = known() || srd, m = (e.ref && all.find(x => x.key === e.ref)) || monsterByName(all, name); return m ? combatSpec(m) : null; });
+    for (const c of next.combatants) if (c.pc && c.ac == null && api.player) { const p = api.player(c.name); if (p && p.ac != null) c.ac = p.ac; }   // a player who joined from the map: what the map does not know
     seen = r.seen; seenOf = next.id; next.seen = r.seen;
     if (r.changed) combat.act(st => { for (const k of Object.keys(st)) delete st[k]; Object.assign(st, next); });     // one step for Undo
     send();                                                       // at once: a page in the background is slow with its timers
     if (r.joined.length) say((r.joined.length === 1 ? r.joined[0] + ' joined' : r.joined.length + ' creatures joined') + ' the fight from the map.');
   }
 
-  return {
+  const api = {
+    player: null,               // (name) => { ac }, from the campaign's notes
     start(tell) {
       if (tell) say = tell;
       if (started || !Stream) return;
@@ -78,4 +81,5 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
     get missing() { return missing; },          // there is no DMAtlas on this server
     subscribe: f => { subs.add(f); return () => subs.delete(f); },
   };
+  return api;
 }

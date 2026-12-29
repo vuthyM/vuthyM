@@ -2,6 +2,7 @@ import { linkedNote, linkDone, inCampaign } from '../lib/link.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Editor } from './editor.jsx';
 import { Planner } from './planner.jsx';
+import { playersOf } from './panels.jsx';
 import { Home } from './home.jsx';
 import { ShelfPage } from './shelf.jsx';
 import { openShelf } from '../lib/shelf.js';
@@ -16,6 +17,8 @@ import { Wiki } from './wiki.jsx';
 import { createCombatStore } from '../lib/combatx.js';
 import { createTableLink } from '../lib/tablelink.js';
 import { MapsPage } from './maps.jsx';
+import { setOwn } from '../lib/monsterbook.js';
+import { atlasMaps, mapOfNote } from '../lib/atlasmaps.js';
 import { TYPE_LABEL } from '../lib/store.js';
 
 const ORDER = ['session', 'plot', 'npc', 'player', 'location', 'faction', 'item', 'map', 'other'];
@@ -31,6 +34,7 @@ const table = createTableLink(combat);   // the fight and the tokens on the DMAt
 
 export function App({ store, onSwitch }) {
   const [, tick] = useState(0);
+  setOwn(store.index); const storeNow = useRef(); storeNow.current = store;
   const hosted = !!(window.__DMF_SERVER__ && window.__DMF_SERVER__.hosted), maps = hosted && (table.on || (!table.missing && lsGet('vdm:maps', '') === '1'));
   const modes = useMemo(() => (maps ? [MODES[0], MODES[1], MAPS, ...MODES.slice(2)] : MODES), [maps]);
   const [mode, setMode] = useState(() => (modes.some(m => m[0] === lsGet('vdm:mode', '')) ? lsGet('vdm:mode', '') : 'home'));
@@ -45,6 +49,13 @@ export function App({ store, onSwitch }) {
     if (m !== mode) try { history.pushState({ vdm: m }, ''); } catch (e) { /* a page without an address */ }
     step(m, dir); now.current.arrow = !!dir;
     if (p) { if (m === 'planner') setSessionPath(p); else if (m === 'wiki') setWikiPath(p); else setPath(p); }
+  };
+  /* a session begins: its map opens, with the fight, the party and its notes beside it */
+  const start = async note => {
+    if (note) setSessionPath(note.path);
+    const all = await atlasMaps(), m = mapOfNote(note, all);
+    if (atlas.current) atlas.current.start(m ? m.id : ''); if (mode !== 'maps') go('maps');
+    if (!m) toast(note && note.fm && note.fm.map ? 'The map “' + note.fm.map + '” is not there any more. Pick another in the Planner.' : 'This session has no map yet. Open one, and press Use this map under Notes.');
   };
   Object.assign(now.current, { mode, step, modes });
   useEffect(() => { // Back and Forward go from page to page; on the Maps page they also go between the maps, because the browser keeps both in one row
@@ -75,7 +86,7 @@ export function App({ store, onSwitch }) {
   const note = store.note(path);
   useEffect(() => { if (!path) return; const r = [{ path, at: Date.now() }, ...recent.filter(x => x.path !== path)].slice(0, 8); setRecent(r); lsSet('vdm:recent', JSON.stringify(r)); }, [path]);
   const toast = (msg, action) => { setToast({ msg, action }); clearTimeout(toast.t); toast.t = setTimeout(() => setToast(null), 6000); };
-  useEffect(() => { const info = window.__DMF_SERVER__; if (info && info.hosted) table.start(toast); return table.subscribe(() => tick(x => x + 1)); }, []);
+  useEffect(() => { const info = window.__DMF_SERVER__; if (info && info.hosted) table.player = name => playersOf(storeNow.current).find(p => p.name.toLowerCase() === name.toLowerCase()); table.start(m => { if (!document.querySelector('.beside')) toast(m); }); return table.subscribe(() => tick(x => x + 1)); }, []);
   const open = name => {
     const n = store.byName(name);
     if (n) setPath(n.path);
@@ -111,9 +122,9 @@ export function App({ store, onSwitch }) {
         <Dock modes={modes} mode={mode} go={go} hint={mode === 'maps' && mapAt === 'map' ? 'Back to all maps' : ''} />
         <div class="topr">{mode === 'maps' && <a class="chip" id="vdmAtlas" href={'/dmatlas/?campaign=' + encodeURIComponent(store.name)} target="dmatlas" title="The maps in a window of their own, for a second screen">Own window</a>}<span class="chip muted">vdm {__VDM_VERSION__}</span></div>
       </header>
-      {maps && <MapsPage store={store} shown={mode === 'maps'} left={from.current === 'maps'} atMap={mapAt === 'map'} handle={atlas} onAt={setMapAt} onKey={k => { if (k === 'find') setFinding(f => !f); else document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); }} />}
-      {mode === 'home' && <main class="stage"><Home store={store} recent={recent} go={go} toast={toast} /></main>}
-      {mode === 'planner' && <main class="stage wide"><Planner onSort={() => setSorting(true)} store={store} combat={combat} sessionPath={sessionPath} setSessionPath={setSessionPath} toast={toast} onOpen={name => { const n = store.byName(name); if (n) go('notes', n.path); else open(name); }} /></main>}
+      {maps && <MapsPage store={store} shown={mode === 'maps'} left={from.current === 'maps'} atMap={mapAt === 'map'} handle={atlas} combat={combat} toast={toast} sessionPath={sessionPath} setSessionPath={setSessionPath} go={go} onAt={setMapAt} onKey={k => { if (k === 'find') setFinding(f => !f); else document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); }} />}
+      {mode === 'home' && <main class="stage"><Home store={store} recent={recent} go={go} toast={toast} start={maps ? start : null} /></main>}
+      {mode === 'planner' && <main class="stage wide"><Planner start={maps ? start : null} onSort={() => setSorting(true)} store={store} combat={combat} sessionPath={sessionPath} setSessionPath={setSessionPath} toast={toast} onOpen={name => { const n = store.byName(name); if (n) go('notes', n.path); else open(name); }} /></main>}
       {mode === 'wiki' && <Wiki store={store} target={wikiPath} />}
       {(mode === 'workshop' || mode === 'library') && (shelves[mode] ? <ShelfPage key={mode} shelf={shelves[mode]} toast={toast} /> : <main class="stage"><p class="muted" style="padding:20px">Opening…</p></main>)}
       {mode === 'notes' && <>

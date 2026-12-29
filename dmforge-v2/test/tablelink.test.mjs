@@ -13,7 +13,7 @@ test('the table hears names, hit points, conditions and whose turn it is, and no
   nextTurn(s); toggleCondition(s, s.combatants[1].id, 'Prone');
   const v = tableView(s, 4);
   assert.equal(v.turn, s.combatants[1].id); assert.equal(v.seen, 4);
-  assert.deepEqual(v.list[1], { id: s.combatants[1].id, name: 'Goblin 1', pc: false, hp: 7, max: 7, temp: 0, conds: ['Prone'], size: 1, token: '' });
+  assert.deepEqual(v.list[1], { id: s.combatants[1].id, name: 'Goblin 1', pc: false, hp: 7, max: 7, temp: 0, conds: ['Prone'], size: 1, token: '', ref: '' });
   assert.ok(!JSON.stringify(v).includes('secret'));
   assert.deepEqual(tableView(null), { id: '', round: 0, turn: '', seen: 0, list: [] });
 });
@@ -58,4 +58,13 @@ test('the next turn, pressed on the map: begins the fight, goes on once, and nev
   assert.equal(applyEdits(s, [step(2, '', 1)], 1).changed, false, 'begun already');
   assert.equal(applyEdits(s, [step(3, m.id, 1), step(4, m.id, 1)], 2).changed, true); assert.equal(tableView(s).turn, g.id, 'two presses for the same turn are one');
   assert.equal(applyEdits(s, [step(5, g.id, 2)], 4).changed, false, 'the turn of another round'); assert.equal(applyEdits(s, [step(6, g.id, 1)], 5).seen, 6);
+});
+
+test('more of a kind go on counting; what a creature is comes along both ways', () => {
+  const s = newCombat();
+  addCombatant(s, { name: 'Goblin', init: 5, count: 2, mon: 'srd:goblin' }); addCombatant(s, { name: 'Goblin', init: 4, count: 2 }); addCombatant(s, { name: 'Ogre', init: 3 }); addCombatant(s, { name: 'Ogre', init: 2 });
+  assert.deepEqual(s.combatants.map(c => c.name), ['Goblin 1', 'Goblin 2', 'Goblin 3', 'Goblin 4', 'Ogre', 'Ogre 2']);
+  assert.equal(tableView(s).list[0].ref, 'srd:goblin');
+  const got = []; applyEdits(s, [{ n: 1, join: true, token: 't9', name: 'Snaggle', ref: 'srd:goblin', hp: 4, max: 9, temp: 0, conds: [] }], 0, (name, e) => { got.push([name, e.ref]); return { name: 'Goblin', mon: 'srd:goblin', ac: 15, hp: 7, maxHp: 7 }; });
+  const c = s.combatants.find(x => x.name === 'Snaggle'); assert.deepEqual(got, [['Snaggle', 'srd:goblin']]); assert.equal(c.hp, 4); assert.equal(c.maxHp, 9); assert.equal(c.ac, 15); assert.equal(c.ref, 'srd:goblin');
 });

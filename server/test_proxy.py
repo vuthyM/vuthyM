@@ -1,14 +1,17 @@
 """Tests for DMAtlas at /dmatlas/ (the pass-through), against a stand-in DMAtlas. Run: python3 -I -m unittest discover -s server -v  (from dmforge-v2/)"""
 import http.client
 import http.server
+import io
 import json
 import os
 import socketserver
 import sys
+import tarfile
 import tempfile
 import threading
 import time
 import unittest
+import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dmforge_atlas as A  # noqa: E402
@@ -20,6 +23,7 @@ class FakeAtlas:
     def __init__(self):
         self.allowed = ''
         self.seen = []
+        self.maps, self.cut, self.more = {}, 0, 0
         outer = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -70,6 +74,19 @@ class FakeAtlas:
                         time.sleep(0.15)
                     self.close_connection = True
                     return
+                if p == '/api/health':
+                    return self._reply(200, b'{"ok":true,"version":"9.1.0","maps":%d,"checked":5,"update":{"state":"ok","version":"9.1.0","at":7}}' % len(outer.maps), 'application/json')
+                if p == '/api/backup' and outer.maps:
+                    buf = io.BytesIO()
+                    with tarfile.open(fileobj=buf, mode='w', format=tarfile.USTAR_FORMAT) as t:
+                        things = [('data/maps/%s.json' % k, v) for k, v in outer.maps.items()] + [('data/campaigns.json', b'{}'), ('../evil', b'no')]
+                        if 'media=1' in self.path:
+                            things.append(('data/pictures/a.png', b'\x89PNG' + b'z' * 200000))
+                        for name, body in things:
+                            i = tarfile.TarInfo(name); i.size = len(body); i.mtime = 1767000000
+                            t.addfile(i, io.BytesIO(body))
+                    whole = buf.getvalue()
+                    return self._reply(200, whole[:len(whole) - outer.cut] if outer.cut else whole, 'application/x-tar', {'X-Maps': str(len(outer.maps) + outer.more)})
                 if p == '/big':
                     return self._reply(200, b'x' * 3_000_000, 'application/octet-stream')
                 if p == '/redir':
@@ -104,6 +121,7 @@ class ProxyTests(unittest.TestCase):
 
     def setUp(self):
         self.fake.allowed = ''
+        self.fake.maps, self.fake.cut, self.fake.more = {}, 0, 0
         self.fake.seen.clear()
         H.State.atlas.host_used = ''
         H.State.atlas.host_header = ''
@@ -129,6 +147,70 @@ class ProxyTests(unittest.TestCase):
         self.assertEqual(self.call('GET', '/dmatlas/api/maps', auth=False)[0], 401)
         self.assertEqual(self.call('PUT', '/dmatlas/api/maps/x', b'{}', auth=False)[0], 401)
         self.assertEqual(self.fake.seen, [])      # nothing reached DMAtlas
+
+    def back_up(self):
+        st, body, _ = self.call('POST', '/api/backup-now', b'')
+        return st, json.loads(body)
+
+    def test_one_backup_holds_the_notes_and_the_maps(self):
+        self.fake.maps = {'m1': b'{"name":"One"}', 'm2': b'{"name":"Two"}'}
+        self.fake.allowed = 'forge.test'                 # DMAtlas that answers only to its own name, and nobody asked it anything yet
+        os.environ['DMFORGE_HOSTS'] = 'forge.test'
+        try:
+            st, r = self.back_up()
+        finally:
+            del os.environ['DMFORGE_HOSTS']
+        self.assertEqual(st, 200)
+        self.assertTrue(r['notes'].startswith('dmforge-') and r['maps']['ok'] and r['maps']['maps'] == 2, r)
+        bdir = os.path.join(self.tmp.name, 'backups')
+        with tarfile.open(os.path.join(bdir, r['maps']['file'])) as t:
+            self.assertIn('data/maps/m1.json', t.getnames())
+            self.assertNotIn('data/pictures/a.png', t.getnames())
+        st, body, _ = self.call('GET', '/api/status')
+        j = json.loads(body)
+        self.assertEqual((j['maps']['version'], j['maps']['count'], j['maps']['update']['state'], j['maps']['checked_at']), ('9.1.0', 2, 'ok', 5))
+        self.assertTrue(j['backup']['maps']['last']['ok'] and j['backup']['maps']['files'] >= 1)
+        self.assertEqual(self.call('POST', '/api/backup-now', b'', auth=False)[0], 401)
+        self.assertEqual(self.call('GET', '/api/backup-now')[0], 404)
+
+    def test_a_copy_of_the_maps_that_is_not_whole_does_not_count_and_the_notes_are_kept_all_the_same(self):
+        bdir = os.path.join(self.tmp.name, 'backups')
+        kept = lambda: sorted(n for n in os.listdir(bdir) if n.startswith('dmatlas-')) if os.path.isdir(bdir) else []
+        was = kept()
+        for maps, cut, more in (({}, 0, 0), ({'m1': b'{"a":1}'}, 9000, 0), ({'m1': b'{"a":1}'}, 0, 1), ({'m1': b'{oops'}, 0, 0)):
+            self.fake.maps, self.fake.cut, self.fake.more = maps, cut, more
+            st, r = self.back_up()
+            self.assertEqual(st, 200)
+            self.assertTrue(r['notes'] and not r['maps']['ok'] and r['maps']['error'], r)
+        self.assertEqual(kept(), was)
+        self.assertEqual([n for n in os.listdir(bdir) if n.endswith('.part')], [])
+
+    def test_only_the_newest_copies_of_the_maps_are_kept(self):
+        import dmforge_io as IO
+        self.fake.maps = {'m1': b'{}'}
+        with tempfile.TemporaryDirectory() as d:
+            for i in range(5):
+                self.assertTrue(IO.maps_backup(H.State.atlas, d, 2, '20200101-00000%d' % i)['ok'])
+            self.assertEqual([n for n, _ in IO.backup_files(d, ('.tar.gz',))], ['dmatlas-20200101-000004.tar.gz', 'dmatlas-20200101-000003.tar.gz'])
+
+    def test_everything_in_one_download(self):
+        self.fake.maps = {'m1': b'{"name":"One"}'}
+        H.State.store.write('Camp/Old Tam.md', b'# Old Tam', device='t')
+        st, body, hd = self.call('GET', '/api/backup-download?kind=all')
+        self.assertEqual(st, 200)
+        self.assertIn('vdm-everything-', hd['content-disposition'])
+        with zipfile.ZipFile(io.BytesIO(body)) as z:
+            self.assertIsNone(z.testzip())
+            names = z.namelist()
+            self.assertEqual(z.read('Maps/data/maps/m1.json'), b'{"name":"One"}')
+            self.assertEqual(len(z.read('Maps/data/pictures/a.png')), 200004)
+            self.assertEqual(z.read('Notes/Camp/Old Tam.md'), b'# Old Tam')
+            self.assertIn('README.txt', names)
+            self.assertFalse([n for n in names if 'evil' in n])
+        self.fake.more = 1                       # a map that is missing: no copy at all, rather than one that only looks whole
+        self.assertEqual(self.call('GET', '/api/backup-download?kind=all')[0], 502)
+        self.fake.maps = {}
+        self.assertEqual(self.call('GET', '/api/backup-download?kind=all')[0], 502)
 
     def test_login_returns_to_dmatlas(self):
         st, _, hd = self.call('POST', '/login', b'token=%s&next=/dmatlas' % self.token.encode(), {'Content-Type': 'application/x-www-form-urlencoded'}, auth=False)

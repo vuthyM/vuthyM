@@ -19,9 +19,11 @@ import argparse
 import gzip
 import json
 import os
+import re
 import shutil
 import sqlite3
 import sys
+import tarfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -179,13 +181,13 @@ def verify_backup(path, expect_files):
     return None
 
 
-def backup_files(data_dir):
-    """Every database copy kept: [(name, bytes)], newest first by name."""
+def backup_files(data_dir, ends=('.db', '.db.gz')):
+    """Every copy kept of one kind (the notes' database, or ends=('.tar.gz',) the maps): [(name, bytes)], newest first by name."""
     bdir = os.path.join(data_dir, 'backups')
     out = []
     try:
         for n in os.listdir(bdir):
-            if n.endswith('.db') or n.endswith('.db.gz'):
+            if n.endswith(ends):
                 try:
                     out.append((n, os.path.getsize(os.path.join(bdir, n))))
                 except OSError:
@@ -195,7 +197,67 @@ def backup_files(data_dir):
     return sorted(out, reverse=True)
 
 
-def nightly(store, data_dir, export_dir=None, keep=14):
+def maps_backup(atlas, data_dir, keep=14, stamp=None):
+    """The maps' part of a backup round: DMAtlas's data folder (without map pictures and sounds, which are large and kept by DMAtlas's own backup.sh) as
+    backups/dmatlas-<when>.tar.gz beside the notes' copy. It is read through once more before it counts. The outcome is recorded like the notes' own."""
+    from dmforge_atlas import open_backup
+    bdir = os.path.join(data_dir, 'backups')
+    os.makedirs(bdir, exist_ok=True)
+    dest = os.path.join(bdir, 'dmatlas-%s.tar.gz' % (stamp or time.strftime('%Y%m%d-%H%M%S')))
+    part = dest + '.part'
+    try:
+        conn, resp, maps = open_backup(atlas)
+        try:
+            with gzip.open(part, 'wb', compresslevel=6) as out:
+                shutil.copyfileobj(resp, out, 1 << 20)
+        finally:
+            conn.close()
+        n, end = check_maps(part)
+        if not end:
+            raise RuntimeError('the copy was cut off')
+        if maps >= 0 and n < maps:
+            raise RuntimeError('the copy holds %d maps but there are %d' % (n, maps))
+        os.replace(part, dest)
+        for name, _ in backup_files(data_dir, ('.tar.gz',))[keep:] if keep > 0 else []:
+            if name.startswith('dmatlas-'):
+                try:
+                    os.unlink(os.path.join(bdir, name))
+                except OSError:
+                    pass
+        res = {'at': int(time.time() * 1000), 'ok': True, 'file': os.path.basename(dest), 'bytes': os.path.getsize(dest), 'maps': n, 'verified': True}
+    except Exception as e:
+        try:
+            os.unlink(part)
+        except OSError:
+            pass
+        res = {'at': int(time.time() * 1000), 'ok': False, 'error': str(getattr(e, 'message', '') or e)[:200]}
+    record_status(data_dir, 'maps', res)
+    return res
+
+
+def check_maps(path):
+    """Reads a maps' copy from end to end. -> (how many maps in it can be read, whether the end is there)"""
+    n = 0
+    try:
+        with gzip.open(path, 'rb') as f:
+            with tarfile.open(fileobj=f, mode='r|') as t:
+                for m in t:
+                    if m.isfile() and re.match(r'data/maps/[^/]+\.json$', m.name):
+                        json.loads(t.extractfile(m).read().decode('utf-8'))
+                        n += 1
+        with gzip.open(path, 'rb') as f:      # the last thing DMAtlas writes: two empty blocks
+            tail = b''
+            while True:
+                b = f.read(1 << 20)
+                if not b:
+                    break
+                tail = (tail + b)[-1024:]
+        return n, tail == b'\0' * 1024
+    except (OSError, EOFError, tarfile.TarError, ValueError):
+        return n, False
+
+
+def nightly(store, data_dir, export_dir=None, keep=14, atlas=None):
     """One backup round: a consistent database copy that is checked and compressed (keeping the newest `keep`), and the Markdown export.
     The outcome, good or bad, is recorded for the app's Server page."""
     res = {}
@@ -229,6 +291,8 @@ def nightly(store, data_dir, export_dir=None, keep=14):
         raise
     if export_dir:
         res['export'] = export_folder(store, export_dir)
+    if atlas is not None and atlas.configured:
+        res['maps'] = maps_backup(atlas, data_dir, keep, stamp)
     return res
 
 

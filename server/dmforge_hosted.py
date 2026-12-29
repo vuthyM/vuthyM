@@ -29,6 +29,7 @@ import re
 import secrets
 import shutil
 import sys
+import tarfile
 import tempfile
 import threading
 import time
@@ -41,7 +42,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from dmforge_db import Store, StoreError, Conflict  # noqa: E402
 import dmforge_io  # noqa: E402
-from dmforge_atlas import Atlas, AtlasError, SHA_RE, check_dest, check_png, parse_base, proxy_open, clean_rest, HOP  # noqa: E402
+from dmforge_atlas import Atlas, AtlasError, SHA_RE, check_dest, check_png, parse_base, proxy_open, clean_rest, HOP, open_backup, health as atlas_health  # noqa: E402
 
 MAX_WRITE = 20 * 1024 * 1024
 COOKIE = 'dmf_session'
@@ -99,8 +100,8 @@ button{width:100%;padding:10px;border:0;border-radius:8px;background:var(--accen
 <button type="submit">Open</button></form></html>"""
 
 
-# the addresses the apps answer at (DM Forge at / and at /dmforge, vdm at /vdm); after signing in you go back to the one you asked for
-APP_PAGES = {'/': 'DM Forge', '/dmforge': 'DM Forge', '/vdm': 'vdm', '/dmatlas': 'DMAtlas'}
+# the addresses the apps answer at (vdm at /vdm, and / goes there; the older DM Forge page at /dmforge); after signing in you go back to the one you asked for
+APP_PAGES = {'/': 'vdm', '/dmforge': 'DM Forge', '/vdm': 'vdm', '/dmatlas': 'DMAtlas'}
 
 
 def app_page_path(p):
@@ -124,6 +125,17 @@ VDM_PUBLIC = {
 }
 
 
+README_ALL = '''vdm, %s: everything in one file.
+
+Notes/   every note and picture as an ordinary file. Open this folder in Obsidian, or as a folder in vdm.
+Maps/    the maps' data folder: every map with its earlier versions, tokens, map pictures and sounds.
+
+Putting it back on a server
+  Notes: python3 dmforge_io.py import Notes --data <the data folder of the server>   (see deploy/DEPLOY-V3.md)
+  Maps:  stop DMAtlas, put Maps/data in the place of its data folder, and start it again.
+'''
+
+
 class State:
     store = None
     token = ''
@@ -139,6 +151,10 @@ class State:
     app_cache = None
     vdm_path = ''
     vdm_cache = None
+    vdm_ver = (None, '')
+    backup_lock = threading.Lock()
+    backup_keep = 14
+    export_dir = ''
     data_dir = ''
     backup_hour = 3
     started = 0.0
@@ -154,6 +170,19 @@ def app_version():
         except OSError:
             continue
     return ''
+
+
+def vdm_version():
+    """The version of the vdm page this server has (tools/build-vdm.sh writes it into the page)."""
+    try:
+        st = os.stat(State.vdm_path)
+        if State.vdm_ver[0] != (st.st_mtime_ns, st.st_size):
+            with open(State.vdm_path, 'rb') as f:
+                m = re.search(rb'<meta name="vdm-version" content="([0-9.]{1,20})"', f.read(20000))
+            State.vdm_ver = ((st.st_mtime_ns, st.st_size), m.group(1).decode() if m else '')
+        return State.vdm_ver[1]
+    except OSError:
+        return ''
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -261,6 +290,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(403, {'error': 'Forbidden'})
         try:
             if parsed.path == '/' and self.command in ('GET', 'HEAD'):
+                if os.path.exists(State.vdm_path):      # the plain address opens vdm (a server without it still has DM Forge there)
+                    return self._send(302, b'', 'text/plain', {'Location': '/vdm' + ('?' + parsed.query if parsed.query else ''), 'Cache-Control': 'no-cache'})
                 return self._serve_app()
             if parsed.path in ('/vdm', '/vdm/') and self.command in ('GET', 'HEAD'):
                 return self._serve_app(vdm=True)
@@ -350,7 +381,7 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             if vdm:
                 return self._send(404, '<!doctype html><meta charset=utf-8><body style="font-family:sans-serif;padding:2em">'
-                                       '<h3>vdm</h3><p>vdm is not installed on this server yet.</p><p><a href="/">Back to DM Forge</a></p>',
+                                       '<h3>vdm</h3><p>vdm is not installed on this server yet.</p><p><a href="/dmforge">Open DM Forge</a></p>',
                                   'text/html; charset=utf-8')
             return self._send(500, '<!doctype html><meta charset=utf-8><body style="font-family:sans-serif;padding:2em">'
                                    '<h3>DM Forge</h3><p>The app file was not found on the server (%s).</p>' % os.path.basename(State.app_path),
@@ -436,7 +467,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(401, {'error': 'Sign in again: the access token is missing or wrong.', 'auth': True})
         if not State.atlas or not State.atlas.configured:
             return self._send(503, '<!doctype html><meta charset=utf-8><body style="font-family:sans-serif;padding:2em"><h3>DMAtlas</h3>'
-                                   '<p>DMAtlas is not connected to this server (DMFORGE_DMATLAS_URL is not set).</p><p><a href="/">Back to DM Forge</a></p>',
+                                   '<p>DMAtlas is not connected to this server (DMFORGE_DMATLAS_URL is not set).</p><p><a href="/">Back</a></p>',
                               'text/html; charset=utf-8')
         rest = clean_rest(self.path[len('/dmatlas'):])
         if not rest:
@@ -539,8 +570,13 @@ class Handler(BaseHTTPRequestHandler):
             checked = int(os.path.getmtime(os.path.join(d, '.update-checked')) * 1000)
         except OSError:
             checked = 0
-        return {'version': app_version(), 'name': State.name, **st, 'disk': disk, 'db': {'bytes': dbb},
-                'backup': {'last': saved.get('backup'), 'files': len(files), 'bytes': sum(b for _, b in files), 'hour': State.backup_hour},
+        maps = dmforge_io.backup_files(d, ('.tar.gz',))
+        about = atlas_health(State.atlas)
+        return {'version': app_version(), 'vdm': vdm_version(), 'name': State.name, **st, 'disk': disk, 'db': {'bytes': dbb},
+                'backup': {'last': saved.get('backup'), 'files': len(files), 'bytes': sum(b for _, b in files), 'hour': State.backup_hour,
+                           'maps': {'last': saved.get('maps'), 'files': len(maps), 'bytes': sum(b for _, b in maps)}},
+                'maps': {'configured': bool(State.atlas and State.atlas.configured), 'version': str(about.get('version') or '') if about else '',
+                         'count': about.get('maps') if about else None, 'update': about.get('update') if about else None, 'checked_at': about.get('checked') or 0 if about else 0},
                 'update': upd, 'checked_at': checked, 'hold_until': self._hold_until() * 1000,
                 'up_hours': round((time.time() - State.started) / 3600.0, 1) if State.started else 0}
 
@@ -574,24 +610,29 @@ class Handler(BaseHTTPRequestHandler):
         return {'hold_until': self._hold_until() * 1000}
 
     def _backup_download(self):
-        """A copy made right now, for the browser or the Mac's pull script. kind=zip: every note and picture as ordinary files.
+        """A copy made right now, for the browser or the Mac's pull script. kind=all: notes, pictures, and every map with its pictures and sounds, in one zip.
+        kind=zip: every note and picture as ordinary files.
         kind=db: the database itself, compressed (with every earlier version of every note)."""
         kind = self._q1('kind', 'zip')
         stamp = time.strftime('%Y-%m-%d-%H%M')
         s = State.store
-        with tempfile.TemporaryFile() as out:
-            if kind == 'zip':
+        # kind=all can be large (map pictures and films), so it is put together on the disk that holds the data, not in the small memory disk
+        with tempfile.TemporaryFile(dir=State.data_dir if kind == 'all' else None) as out:
+            if kind in ('zip', 'all'):
                 snap = s.snapshot()
                 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-                    z.writestr('README.txt', 'DM Forge backup, %s.\nEvery note and picture as an ordinary file. Open this folder in Obsidian, or copy it back in with dmforge_io.py import.\n' % stamp)
+                    under = 'Notes/' if kind == 'all' else ''
+                    z.writestr('README.txt', README_ALL % stamp if kind == 'all' else 'DM Forge backup, %s.\nEvery note and picture as an ordinary file. Open this folder in Obsidian, or copy it back in with dmforge_io.py import.\n' % stamp)
                     for f in snap['files']:
                         try:
                             data = s.read(f['path'])[0]
                         except StoreError:
                             continue       # moved to the trash while the copy was being made
-                        z.writestr(zipfile.ZipInfo(f['path'], time.localtime(f['mtime'] / 1000.0)[:6]), data,
+                        z.writestr(zipfile.ZipInfo(under + f['path'], time.localtime(f['mtime'] / 1000.0)[:6]), data,
                                    zipfile.ZIP_STORED if f['path'].lower().endswith('.png') else zipfile.ZIP_DEFLATED)
-                name, ctype = 'DM-Forge-notes-%s.zip' % stamp, 'application/zip'
+                    if kind == 'all':
+                        self._maps_into(z)
+                name, ctype = ('vdm-everything-%s.zip' if kind == 'all' else 'DM-Forge-notes-%s.zip') % stamp, 'application/zip'
             elif kind == 'db':
                 with tempfile.TemporaryDirectory() as td:
                     plain = s.backup_to(os.path.join(td, 'dmforge.db'))
@@ -599,12 +640,36 @@ class Handler(BaseHTTPRequestHandler):
                         shutil.copyfileobj(src, gz, 1 << 20)
                 name, ctype = 'DM-Forge-database-%s.db.gz' % stamp, 'application/gzip'
             else:
-                raise StoreError(400, 'Choose kind=zip or kind=db.')
+                raise StoreError(400, 'Choose kind=all, kind=zip or kind=db.')
             size = out.tell()
             out.seek(0)
             self._send_start(200, ctype, size, {'Content-Disposition': 'attachment; filename="%s"' % name})
             if self.command != 'HEAD':
                 shutil.copyfileobj(out, self.wfile, 1 << 20)
+
+    def _maps_into(self, z):
+        """Adds DMAtlas's data folder to the zip, as Maps/data/... A copy without the maps would look complete and not be, so then there is none."""
+        if not State.atlas or not State.atlas.configured:
+            return
+        conn, resp, maps = open_backup(State.atlas, media=True)
+        n = 0
+        try:
+            with tarfile.open(fileobj=resp, mode='r|') as t:
+                for m in t:
+                    if not m.isfile() or not m.name.startswith('data/') or '..' in m.name.split('/'):
+                        continue
+                    info = zipfile.ZipInfo('Maps/' + m.name, time.localtime(max(m.mtime, 315619200))[:6])
+                    info.compress_type = zipfile.ZIP_DEFLATED if m.name.endswith('.json') else zipfile.ZIP_STORED
+                    info.file_size = m.size
+                    with z.open(info, 'w') as to:
+                        shutil.copyfileobj(t.extractfile(m), to, 1 << 20)
+                    n += bool(re.match(r'data/maps/[^/]+\.json$', m.name))
+        except (OSError, http.client.HTTPException, tarfile.TarError) as e:
+            raise StoreError(502, 'The maps could not be read to the end, so there is no copy (%s). Try again.' % str(e)[:120])
+        finally:
+            conn.close()
+        if n < maps:
+            raise StoreError(502, 'The maps could not be read to the end, so there is no copy. Try again.')
 
     def _send_start(self, status, ctype, size, extra):
         headers = {'Content-Type': ctype, 'Content-Length': str(size), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}
@@ -706,6 +771,18 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, self._hold())
         if op == 'backup-download':
             return self._backup_download()
+        if op == 'backup-now' and post:        # the same round as every night, right now
+            if not State.backup_lock.acquire(blocking=False):
+                raise StoreError(409, 'A backup is being made right now.')
+            try:
+                r = dmforge_io.nightly(s, State.data_dir, State.export_dir or None, State.backup_keep, State.atlas)
+            except StoreError:
+                raise
+            except Exception as e:
+                raise StoreError(500, 'The backup was not made: %s' % str(e)[:200])
+            finally:
+                State.backup_lock.release()
+            return self._json(200, {'ok': True, 'notes': r.get('backup'), 'maps': r.get('maps')})
         if op in ('claude-status',):
             return self._json(200, {'available': False, 'reason': 'Claude is not set up on this server yet.'})
         if op in ('claude', 'claude-check'):
@@ -811,7 +888,8 @@ def start_nightly(data_dir, export_dir, hour, keep, stop):
     def loop():
         while not stop.wait(seconds_until(hour)):
             try:
-                r = dmforge_io.nightly(State.store, data_dir, export_dir or None, keep)
+                with State.backup_lock:
+                    r = dmforge_io.nightly(State.store, data_dir, export_dir or None, keep, State.atlas)
                 print('nightly backup done: %s' % json.dumps(r), flush=True)
             except Exception as e:  # never take the server down over a backup (the failure is recorded for the Server page)
                 print('nightly backup FAILED: %s' % e, flush=True)
@@ -865,6 +943,8 @@ def main(argv=None):
         raise SystemExit(str(e))
     srv = make_server(a.data, a.app, a.bind, a.port, a.name, a.hosts.split(','), token, a.verbose, a.dmatlas_url, vdm_path=a.vdm)
     State.backup_hour = a.backup_hour % 24
+    State.backup_keep = a.backup_keep
+    State.export_dir = a.export_dir
     n = State.store.dedupe_image_versions()
     if n:
         print('dropped %d duplicate picture copies from the history (the pictures themselves are untouched)' % n, flush=True)

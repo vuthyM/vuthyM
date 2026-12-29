@@ -63,7 +63,7 @@ export function preview(data, c, to) {
     slots: b ? b.slots : null, pact: b ? b.pact : null, caster: !!b,
     conMod: mod(sc.Con), die: data.classes[c.cls].hd,
     newSub: from < 3 && to >= 3 && !!c.sub,
-    expertise: Math.max(0, expertiseDue(data, hi) - (c.expertise || []).length),
+    expertise: Math.min(expertisePending(data, hi), expertiseChoices(data, hi).length),       // never more than there are skills to choose from
   };
 }
 

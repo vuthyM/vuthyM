@@ -7,6 +7,20 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.0.0', date: '2026-12-29', title: 'One thing to look after',
+    changes: [
+      ['new', 'Notes and maps have one version number now, and the server\'s plain address opens vdm. The old DM Forge page is at /dmforge.'],
+      ['new', 'One backup every night of the notes and the maps together. Back up now, Download everything and Hold updates are in one window: click the version, top right.'],
+      ['new', 'Clocks and factions: something that is coming, slice by slice, and how each faction feels about the party. Under Notes, in the Planner and beside a map. The same note as before.'],
+      ['new', 'Magic items and spells in the Planner\'s compendium. Look one up, make one up, and add an item to the session in one press. Items you want to keep go to the Library.'],
+      ['new', 'Level up a character in the Library: hit points, ability scores or a feat, expertise and spells, with Undo.'],
+      ['new', 'Earlier versions of any note, and the notes you archived, with a button to put them back.'],
+      ['improved', 'The backup script for the Mac fetches the maps too.'],
+      ['fixed', 'A message could vanish early, with its Undo button, because an older message\'s time was up.'],
+      ['fixed', 'Level up: a wizard with no skill to choose for Scholar was stuck.'],
+    ],
+  },
+  {
     version: '2.88.0', date: '2026-12-29', title: 'Maps and notes, linked',
     changes: [
       ['new', 'vdm 0.14.0: every room and pin on a map can have a note. Click it and the note stands beside the map. Make a new one, or link one you have. (Needs DMAtlas 0.30.)'],

@@ -294,3 +294,35 @@ def proxy_open(atlas, method, rest, headers, body, incoming_host):
         atlas.host_used = host
         return conn, resp
     raise AtlasError(502, 'DMAtlas refused every host name we tried (421). Set DMFORGE_DMATLAS_HOST to its public name in .env.')
+
+
+# ---- the maps, for the backup that holds notes and maps together ----
+def open_backup(atlas, media=False):
+    """DMAtlas's whole data folder as a tar stream. -> (connection, response, how many maps it says there are); the caller closes the connection."""
+    natural = urllib.parse.urlsplit(atlas.base).netloc
+    conn, resp = proxy_open(atlas, 'GET', '/api/backup' + ('?media=1' if media else ''), {'Accept': 'application/x-tar'}, b'', natural)
+    if resp.status != 200 or 'tar' not in (resp.getheader('Content-Type') or ''):
+        conn.close()
+        raise AtlasError(502, 'The maps part is too old to be backed up from here (it answered %d). It updates itself soon.' % resp.status)
+    try:
+        maps = int(resp.getheader('X-Maps') or -1)
+    except ValueError:
+        maps = -1
+    return conn, resp, maps
+
+
+def health(atlas, timeout=4):
+    """What DMAtlas says of itself: version, how many maps, what its updater last did. None when it cannot be asked."""
+    if not atlas or not atlas.configured:
+        return None
+    quick = Atlas(atlas.base, timeout=timeout, host=atlas.host_header)
+    quick.host_used = atlas.host_used
+    try:
+        conn, resp = proxy_open(quick, 'GET', '/api/health', {'Accept': 'application/json'}, b'', urllib.parse.urlsplit(atlas.base).netloc)
+        try:
+            d = json.loads(resp.read(100000).decode('utf-8')) if resp.status == 200 else None
+        finally:
+            conn.close()
+    except (AtlasError, OSError, http.client.HTTPException, ValueError):
+        return None
+    return d if isinstance(d, dict) and d.get('ok') else None

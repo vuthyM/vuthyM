@@ -2624,8 +2624,9 @@ test('level up: preview lists new features, proficiency, spells and what must be
   assert.deepEqual(pv.levels, [4]);
   assert.equal(pv.asi.length, 1); assert.equal(pv.asi[0].lvl, 4);
   assert.equal(pv.caster, false);
-  const w = mkChar(d, 'Wizard', 1);
+  const w = mkChar(d, 'Wizard', 1, x => { x.skills = ['Arcana', 'Insight']; });
   const pw = LU.preview(d, w, 2);
+  assert.equal(LU.preview(d, mkChar(d, 'Wizard', 1, x => { x.skills = ['Insight']; x.bg = 'Soldier'; }), 2).expertise, 0, 'nothing to choose from is nothing to ask for');
   assert.ok(pw.caster); assert.equal(pw.expertise, 1, 'Scholar');
   assert.ok(pw.prepared[1] >= pw.prepared[0]);
   const r = mkChar(d, 'Rogue', 5, x => { x.skills = ['Stealth', 'Perception']; x.expertise = ['Stealth', 'Perception']; });

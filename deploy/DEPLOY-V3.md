@@ -138,14 +138,16 @@ Every night at `DMFORGE_BACKUP_HOUR` (default 3am) the server:
 - refreshes `export/` with every note as an ordinary `.md` file. A note you deleted is moved to `export/.removed/<date>/`, never erased.
   You can open `export/` in Obsidian (read-only is safest).
 
-The outcome of the last backup (and of the last update, the free disk space and the size of the database) is on **Settings, Server** in the app. If a backup fails, or the disk is
-getting full, the top bar shows **Server needs a look** so you hear about it without reading logs.
+- keeps a copy of the maps too (`data/backups/dmatlas-<date>.tar.gz`, checked, the newest 14), when the server is connected to DMAtlas.
+
+The outcome of the last backup and update, and the free disk space, are in vdm: click the version, top right. If a backup fails, or the disk is
+getting full, the version turns red and Home says what is wrong, so you hear about it without reading logs.
 
 **Everything above is on this one machine.** If its disk dies or it is stolen, the campaign and all these copies go together. So keep a copy somewhere else:
 
-- **From the app, any time:** Settings, Server, **Download notes (.zip)** (every note and picture as ordinary files, openable in Obsidian) or **Download database (.gz)**
-  (everything, with every earlier version of every note). Do it before you travel, or now and then.
-- **Automatically, on your Mac:** `tools/pull-backup.sh` downloads both copies over Tailscale and keeps the newest 14 of each. Put your access token in a private file, test it once by hand,
+- **From vdm, any time:** click the version, **Download everything**: one zip with every note and picture as ordinary files, and every map with its pictures and sounds.
+  (The old page, `/dmforge`, Settings, Server, also has the database with every earlier version of every note.) Do it before you travel, or now and then.
+- **Automatically, on your Mac:** `tools/pull-backup.sh` downloads everything (and the database with every earlier version of every note) over Tailscale and keeps the newest 14 of each. Put your access token in a private file, test it once by hand,
   then let macOS run it every day:
 
 ```
@@ -165,6 +167,14 @@ launchctl load ~/Library/LaunchAgents/com.dmforge.pull-backup.plist
 docker compose down
 rm -f data/dmforge.db data/dmforge.db-wal data/dmforge.db-shm
 gunzip -c data/backups/dmforge-YYYYMMDD-HHMMSS.db.gz > data/dmforge.db
+docker compose up -d
+```
+
+**The maps, from a nightly copy** (pictures and sounds are only in **Download everything**; there they are in `Maps/data`):
+
+```
+cd ~/dmatlas && ./backup.sh && docker compose stop
+tar -xzf ~/dmforge/data/backups/dmatlas-YYYYMMDD-HHMMSS.tar.gz -C ~/dmatlas
 docker compose up -d
 ```
 

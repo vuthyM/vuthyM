@@ -7,6 +7,17 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.1.0', date: '2026-12-29', title: 'Torchlit maps and detail by hand',
+    changes: [
+      ['new', 'A map look called Torchlit: dark stone and rough rock, lit by the torches, braziers and campfires on the map. Walls and shut doors stop the light, and a fire put out during play goes dark on every screen.'],
+      ['new', 'A Detail tool in the map editor (key Z): draw walls of broken rock or cut stone at any angle, push the edge of a room in or out, scatter rubble, darken or stain the floor. All of it can be moved, changed and removed.'],
+      ['new', 'Four new things to place on a map: a bridge, stalagmites, a waterfall and a sack.'],
+      ['improved', 'Walls drawn at an angle stop sight and light during play, on the table, on the players\' screen and on phones. Phones only get the parts the players have found.'],
+      ['improved', 'Two devices: a save now always says which version of the note it was made from, so it cannot write over what the other device has just added.'],
+      ['improved', 'The showcase cellar "Under the Goose" is now drawn by torchlight and uses the new tools.'],
+    ],
+  },
+  {
     version: '3.0.2', date: '2026-12-29', title: 'The stray box on a map',
     changes: [
       ['fixed', 'A see-through box lay across the Maps button and the name of the map when you opened one: the highlight of the bar had stayed where the button used to be.'],

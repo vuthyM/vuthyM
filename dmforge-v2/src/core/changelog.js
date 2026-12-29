@@ -7,6 +7,14 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '2.86.0', date: '2026-12-29', title: 'Maps belong to a campaign',
+    changes: [
+      ['new', 'vdm 0.12.0: the Maps page shows the maps of the campaign you have open. Put a map in a campaign with the three dots on its card, or all at once with Put all in. Maps in no campaign show in all of them, and nothing moves until you say so. (Needs DMAtlas 0.28.)'],
+      ['new', 'vdm: each campaign can have its own map of the world, and vdm comes back to the map you had open last in each campaign.'],
+      ['fixed', 'vdm: a map was loaded twice when you opened it. It opens faster now.'],
+    ],
+  },
+  {
     version: '2.85.1', date: '2026-12-29', title: 'The menu on a map',
     changes: [
       ['fixed', 'vdm 0.11.1: on a map, pointing at Maps opened vdm\'s bar sideways over the map\'s tools, and pressing Maps led to Home. The other pages now open below the button, and Maps stays where it is.'],

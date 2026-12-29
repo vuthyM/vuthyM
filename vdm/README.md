@@ -13,7 +13,7 @@ A smaller, calmer campaign notebook for game masters. Grows out of DM Forge; a s
 - tests: `node --test test/*.test.mjs` (logic), `node test/editor-e2e.mjs` and `node test/combat-e2e.mjs` (browser, need `dist/vdm.html`; also `polish-e2e`, `rich-e2e`, `monkey-e2e`)
 
 Done: page-style editor, Wiki, background picture, icon dock with arrow keys, opening a real vault (a folder, or a DM Forge server), editor, Planner, Combat, Workshop, Library, Secrets, Maps (pictures), players' side view, quick finder.
-DMAtlas maps are the Maps page (on a server). Not yet: maps belonging to a campaign, the fight beside the map, the character builder, installers that are signed, accounts for hosting outside Tailscale (see docs/).
+DMAtlas maps are the Maps page (on a server), by campaign. Not yet: the fight beside the map, the character builder, installers that are signed, accounts for hosting outside Tailscale (see docs/).
 Until vdm has its own copy, it imports DM Forge's note-reading and combat code from `../dmforge-v2/src/core`.
 
 

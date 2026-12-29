@@ -6,13 +6,14 @@ const here = path.dirname(url.fileURLToPath(import.meta.url)), root = path.join(
 const { chromium } = createRequire(path.join(root, 'test', 'x.js'))('playwright');
 const results = []; const check = (n, ok, d) => { results.push(!!ok); console.log((ok ? 'PASS ' : 'FAIL ') + n + (!ok && d !== undefined ? '  -> ' + JSON.stringify(d) : '')); };
 const A = 9181, F = 9182, TOKEN = 'vdm-maps-token-0123456789'; let old = false, there = true;
-const page = (at, body) => `<!doctype html><title>x</title><body data-at="${at}"><p style="height:120px"></p>${body}<script>const say = m => parent.postMessage({ dmatlas: m }, location.origin); say({ at: '${at}', url: location.pathname.split('/').pop() + location.search });
+let loads = 0; const page = (at, body) => `<!doctype html><title>x</title><body data-at="${at}"><p style="height:120px"></p>${body}<script>const say = m => parent.postMessage({ dmatlas: m }, location.origin); say({ at: '${at}', url: location.pathname.split('/').pop() + location.search });
   addEventListener('keydown', e => { window.keys = (window.keys || '') + e.key; if (e.ctrlKey && e.key === 'k') { e.preventDefault(); say({ key: 'find' }); } else if ('${at}' === 'list' && /^Arrow/.test(e.key)) say({ key: e.key }); });</script>`;
 const atlas = http.createServer((q, r) => {
   const p = q.url.split('?')[0];
   if (!there) { r.writeHead(500); return r.end('{}'); }
   if (p === '/api/fight/events') { r.writeHead(200, { 'content-type': 'text/event-stream' }); return void r.write(': hi\n\n'); }
   if (p === '/api/fight') { r.writeHead(200, { 'content-type': 'application/json' }); return r.end('{"id":"","list":[]}'); }
+  if (p === '/editor.html' && q.method === 'GET') loads++;
   r.writeHead(200, { 'content-type': 'text/html', 'x-frame-options': old ? 'DENY' : 'SAMEORIGIN' });
   return r.end(p === '/editor.html' ? page('map', '<h1>A map</h1><input id="name">') : page('list', '<a href="editor.html?id=m1">Crypt</a>'));
 }).listen(A, '127.0.0.1');
@@ -29,9 +30,9 @@ try {
   await pg.waitForSelector('#mode-maps'); check('Maps is in the bar once DMAtlas answers', (await pg.locator('.pill button').count()) === 7);
   old = true; await pg.click('#mode-maps'); await pg.waitForSelector('#vdmMapsNo'); check('an older DMAtlas: said in words, with its own window as the way out', (await pg.textContent('#vdmMapsNo')).includes('older version') && (await pg.locator('#vdmMapsNo a[target=dmatlas]').count()) === 1);
   there = false; await pg.click('#vdmMapsNo .go'); await pg.waitForFunction(() => /cannot be reached/.test(document.querySelector('#vdmMapsNo').textContent)); check('a server that has none just now', true);
-  old = false; there = true; await pg.click('#vdmMapsNo .go'); await fr.locator('a').waitFor(); check('Try again opens the maps', true);
+  old = false; there = true; await pg.click('#vdmMapsNo .go'); await fr.locator('a').waitFor(); check('Try again opens the maps', true); check('the maps are told which campaign is open, and which there are', await pg.waitForFunction(c => { const m = window.__vdmMaps; return m && m.campaign === c && m.campaigns && m.campaigns.includes(c); }, CAMP).then(() => true, () => false)); check('Own window names the campaign', (await pg.getAttribute('#vdmAtlas', 'href')) === '/dmatlas/?campaign=' + encodeURIComponent(CAMP));
   await fr.locator('a').click(); check('on a map the bar folds into one button at the left', await onMap(true) && await pg.waitForTimeout(900).then(() => true) && await pg.evaluate(() => { const r = document.querySelector('.pill').getBoundingClientRect(); return r.left < 20 && r.right < 140; }), await pg.evaluate(() => document.querySelector('.pill').getBoundingClientRect().toJSON()));
-  await fr.locator('h1').waitFor(); await pg.keyboard.press('b'); check('the map hears its keys without a click', (await pg.frames()[1].evaluate(() => window.keys)) === 'b');
+  await fr.locator('h1').waitFor(); await pg.waitForTimeout(400); check('and the map is loaded once', loads === 1, loads); await pg.keyboard.press('b'); check('the map hears its keys without a click', (await pg.frames()[1].evaluate(() => window.keys)) === 'b');
   await pg.keyboard.press('Control+k'); await pg.waitForSelector('#vdmFind'); await pg.keyboard.type('tam'); check('Ctrl+K on a map opens the finder', (await pg.inputValue('#vdmFind')) === 'tam'); await pg.keyboard.press('Enter'); check('and it leads to a note', await mode('notes')); await pg.waitForTimeout(700); check('the map is out of sight, and still open', !(await pg.isVisible('#vdmAtlasFrame')) && (await pg.locator('#vdmAtlasFrame').count()) === 1);
   await back(); check('Back: the map', await mode('maps') && await onMap(true)); await back(); check('Back: all maps', await onMap(false) && await mode('maps')); await back(); check('Back: the page before', await mode('home'));
   await pg.evaluate(() => { history.forward(); }); await mode('maps'); await pg.evaluate(() => { history.forward(); }); check('Forward: the map again', await onMap(true)); await pg.reload(); check('it is there after a reload', await pg.waitForSelector('.frame.inmap').then(() => true, () => false));

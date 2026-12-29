@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.0.2', date: '2026-12-29', title: 'The stray box on a map',
+    changes: [
+      ['fixed', 'A see-through box lay across the Maps button and the name of the map when you opened one: the highlight of the bar had stayed where the button used to be.'],
+    ],
+  },
+  {
     version: '3.0.1', date: '2026-12-29', title: 'A second look at 3.0',
     changes: [
       ['fixed', 'Two devices: a note archived on one while you were writing in it on the other lost what you wrote. The note comes back, with your words in it, and vdm says so.'],

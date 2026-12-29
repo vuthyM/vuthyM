@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
 import { fxOn } from './fx.js';
 
@@ -21,7 +21,7 @@ export function Dock({ modes, mode, go, hint }) {
     const on = nav && nav.querySelector('button.on'); if (!on || !el) return;
     const dt = Math.min(.034, Math.max(.001, (now - (s.last || now)) / 1000)); s.last = now;
     const tx = on.offsetLeft, tw = on.offsetWidth;
-    if (!fxOn() || !s.init || s.glue) { s.x = tx; s.w = tw; s.vx = s.vw = 0; s.init = true; }
+    if (!fxOn() || !s.init || s.glue || s.small) { s.x = tx; s.w = tw; s.vx = s.vw = 0; s.init = true; }
     else { s.vx += (420 * (tx - s.x) - 34 * s.vx) * dt; s.x += s.vx * dt; s.vw += (520 * (tw - s.w) - 40 * s.vw) * dt; s.w += s.vw * dt; }   // a little under critical damping: it glides and settles, no wobble
     el.style.width = Math.max(0, s.w).toFixed(1) + 'px'; el.style.transform = 'translateX(' + s.x.toFixed(1) + 'px)';
     nav.setAttribute('data-ready', '1');
@@ -29,6 +29,10 @@ export function Dock({ modes, mode, go, hint }) {
   };
   const follow = (ms = 800) => { const s = sp.current; s.until = performance.now() + ms; s.last = 0; if (!s.raf) s.raf = requestAnimationFrame(tick); };
   useEffect(() => { const changed = prevMode.current !== mode; prevMode.current = mode; sp.current.glue = !changed; follow(650); }, [mode, open]);   // changing page: glide. Only the bar opening or folding: stay glued to the button (its labels are moving, so chasing them would lag)
+  useLayoutEffect(() => {                                       // on a map the bar is only the Maps button: the highlight is on it from the first picture, and on its place again when the whole bar is back
+    const s = sp.current, small = !!root.current.closest('.inmap'); if (!small && !s.small) return;
+    if (small !== s.small) { s.small = small; s.glue = true; } cancelAnimationFrame(s.raf); s.raf = 0; s.last = 0; s.until = performance.now() + 650; tick(performance.now());
+  });
   useEffect(() => { const r = () => follow(300); window.addEventListener('resize', r); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => follow(300)); return () => { window.removeEventListener('resize', r); cancelAnimationFrame(sp.current.raf); sp.current.raf = 0; }; }, []);
   useEffect(() => {
     const k = e => {

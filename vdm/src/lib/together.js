@@ -9,7 +9,8 @@ export function together(base, mine, theirs) {
   if (!hm || !ht) return { text: mine + '\n\n' + theirs, both: true };                  // very long and nothing alike
   const top = a[0] === '---' ? a.indexOf('---', 1) : -1;                                 // the properties at the top hold each thing once: there mine counts
   const all = [...hm.map(h => ({ ...h, m: true })), ...ht.map(h => ({ ...h, m: false }))].sort((x, y) => x.s - y.s || x.e - y.e), groups = [];
-  for (const h of all) { const g = groups[groups.length - 1]; if (g && h.s <= g.e) { g.e = Math.max(g.e, h.e); g.list.push(h); } else groups.push({ s: h.s, e: h.e, list: [h] }); }
+  // what merely touches (a line changed, another added right after it) goes side by side; only the same lines changed twice, or two things added at one spot, belong together
+  for (const h of all) { const g = groups[groups.length - 1]; if (g && (h.s < g.e || (h.s === h.e && g.s === g.e && h.s === g.s))) { g.e = Math.max(g.e, h.e); g.list.push(h); } else groups.push({ s: h.s, e: h.e, list: [h] }); }
   const as = (g, m) => { const out = []; let at = g.s; for (const h of g.list) if (h.m === m) { for (; at < h.s; at++) out.push(a[at]); out.push(...h.lines); at = h.e; } for (; at < g.e; at++) out.push(a[at]); return out; };
   const out = []; let at = 0, both = false;
   for (const g of groups) {
@@ -19,7 +20,7 @@ export function together(base, mine, theirs) {
     else if (g.list.every(h => !h.m)) out.push(...t);
     else if (g.s === g.e) out.push(...t, ...m);                                           // both added something at one spot: one after the other
     else if (g.s <= top) out.push(...m);
-    else { const has = new Set(m), more = t.filter(l => l.trim() && !has.has(l)); if (more.length) { out.push(...more); both = both || m.length > 0; if (m.length && a.slice(g.s, g.e).every(l => !/^\s*([-*+]|\d+\.|\|)/.test(l))) out.push(''); } out.push(...m); }
+    else { const has = new Set([...m, ...a.slice(g.s, g.e)]), more = t.filter(l => l.trim() && !has.has(l)); if (more.length) { out.push(...more); both = both || m.length > 0; if (m.length && a.slice(g.s, g.e).every(l => !/^\s*([-*+]|\d+\.|\|)/.test(l))) out.push(''); } out.push(...m); }
   }
   for (; at < a.length; at++) out.push(a[at]);
   return { text: out.join('\n'), both };

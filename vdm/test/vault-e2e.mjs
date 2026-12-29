@@ -88,8 +88,8 @@ check('an edit lands in the server\'s database', apiRead.includes('(edited in vd
 await fetch(base + '/api/write?path=' + encodeURIComponent('Ashfall/NPCs/Old Tam.md'), { method: 'POST', headers: { 'X-DMF-Token': TOKEN }, body: apiRead + '\nChanged elsewhere.\n' });
 await pg.click('.blk-view >> nth=0'); await pg.waitForSelector('.rich'); await pg.keyboard.press('Control+End'); await pg.keyboard.type(' ZZTOP'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(1500);
 const after = await fetch(base + '/api/read?path=' + encodeURIComponent('Ashfall/NPCs/Old Tam.md'), { headers: { 'X-DMF-Token': TOKEN } }).then(r => r.text());
-check('a note changed elsewhere is not overwritten (the server refuses, vdm says so)', after.includes('Changed elsewhere.') && !after.includes('ZZTOP'), after.slice(-120));
-check('vdm tells you it could not save', /changed somewhere else|Could not save|Not saved/.test((await pg.textContent('.toast').catch(() => '')) + (await pg.textContent('#vdmSaved').catch(() => ''))));
+check('a note changed elsewhere: both changes are in it', after.includes('Changed elsewhere.') && after.includes('ZZTOP') && after.split('ferryman').length <= apiRead.split('ferryman').length, after.slice(-300));
+check('and vdm says it is saved, and shows both', (await pg.textContent('#vdmSaved')) === 'Saved' && (await pg.innerText('.sheet')).includes('Changed elsewhere.'));
 await pg.close();
 proc.kill();
 

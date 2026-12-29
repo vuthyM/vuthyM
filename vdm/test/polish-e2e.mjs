@@ -51,8 +51,8 @@ check('Ctrl+K still opens quick find, and the arrows do nothing to the tabs whil
 await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
 check('typing in quick find did not change tab', (await mode()) === 'home');
 
-// ---- touch: the first tap opens, the second goes ----
-const tctx = await b.newContext({ viewport: { width: 420, height: 800 }, hasTouch: true, isMobile: true });
+// ---- touch: where there is room for the names the first tap opens the bar and the second goes; on a phone a tap goes at once ----
+const tctx = await b.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true });
 const tp = await tctx.newPage(); await tp.goto(FILE); await tp.click('#vdmPractice'); await tp.waitForSelector('.home');
 await tp.waitForTimeout(500);
 await tp.tap('#mode-notes'); await tp.waitForTimeout(500);
@@ -60,6 +60,8 @@ const m1 = await tp.evaluate(() => document.querySelector('.pill button.on').id)
 check('on a touch screen the first tap only opens the bar', m1 === 'mode-home' && (await tp.locator('.pill.open').count()) === 1, m1);
 await tp.tap('#mode-notes'); await tp.waitForTimeout(400);
 check('and the second tap goes to the page', (await tp.evaluate(() => document.querySelector('.pill button.on').id)) === 'mode-notes');
+await tp.setViewportSize({ width: 420, height: 800 }); await tp.waitForTimeout(3600); await tp.tap('#mode-home'); await tp.waitForTimeout(400);
+check('on a phone the first tap goes to the page', (await tp.evaluate(() => document.querySelector('.pill button.on').id)) === 'mode-home');
 await tctx.close();
 
 // ---- reduced motion: no movement ----

@@ -26,6 +26,8 @@ test('two changes are put together, and nothing that either wrote is lost', () =
   assert.deepEqual(together(base, '# A\n\none!\n\ntwo\n', '# A\n\none\n\ntwo?\n'), { text: '# A\n\none!\n\ntwo?\n', both: false });
   assert.deepEqual(together(base, base + '\nmine\n', base + '\ntheirs\n'), { text: base + '\ntheirs\n\nmine\n', both: false });
   const t = together(base, '# A\n\nmine\n\ntwo\n', '# A\n\ntheirs\n\ntwo\n'); assert.equal(t.both, true); assert.match(t.text, /theirs\n\nmine\n\ntwo/);
+  assert.deepEqual(together('a\nb\n', 'a\nb, mine\n', 'a\nb\n\ntheirs\n'), { text: 'a\nb, mine\n\ntheirs\n', both: false }, 'one changes the last line, the other adds after it');
+  assert.deepEqual(together('a\nb\n', 'a\nb\n\nmine\n', 'a\nb, theirs\n'), { text: 'a\nb, theirs\n\nmine\n', both: false });
   assert.equal(together('---\nhp: 5\n---\nx\n', '---\nhp: 7\n---\nx\n', '---\nhp: 9\n---\nx\n').text, '---\nhp: 7\n---\nx\n', 'a property is there once');
 });
 test('two hundred made-up pairs of changes: every line either of them wrote is there', () => {

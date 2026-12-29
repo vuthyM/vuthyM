@@ -655,3 +655,4 @@ button.chip.look{color:#f0a48f}.waiting.look>button{color:#f0a48f}
 @media (max-width:640px){.frame:not(.m-maps){grid-template-rows:92px minmax(0,1fr)}.frame:not(.m-maps)>.top>.pill{top:47px}.frame:not(.m-maps)>.top>.topl{grid-column:1/3;max-width:none}.topr:empty,.frame:not(.m-maps)>.top>.topr{display:none}
   .titlerow{flex-wrap:wrap}.titlerow .tbtns{flex-wrap:wrap}.sheet h1{font-size:26px;line-height:32px}}
 @media (max-width:1400px){.top>.pill.open{background:#2b2012}}   /* the names may reach over the buttons beside it for a moment: then nothing shines through */
+@media (max-width:1000px) and (min-width:641px){.topl:has(.listbtn) .camp,.topl:has(.listbtn):has(.warn) #vdmSwitch{display:none}}   /* the list matters more there; both are on the other pages */

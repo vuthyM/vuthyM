@@ -559,7 +559,8 @@ html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,
 .m-maps>.top{pointer-events:none}.m-maps>.top>.pill,.m-maps>.top>:not(.pill)>*{pointer-events:auto}
 .inmap>.fx{display:none}
 .inmap>.top>:is(.topl,.topr){display:none}
-.inmap>.top>.pill{left:6px;translate:0 0;background:rgba(34,26,13,.92)}
+.inmap>.top>.pill{left:6px;top:9px;translate:0 0;background:#241c0f}
+@media (min-width:761px) and (max-width:1240px){.inmap>.top>.pill{top:13px}}   /* on the line of the map's own bar */
 .inmap .pill:not(.open) button:not(.on){display:none}
 .inmap .pill:not(.open) button.on::after{content:"";width:5px;height:5px;margin:-3px 1px 0 9px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);opacity:.7}
 @media (max-width:1000px){.inmap .pill:not(.open) button.on .lw{display:none}.inmap .pill:not(.open) button.on::after{display:none}}

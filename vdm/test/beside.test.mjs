@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { fromMonster, fromPlayer, fromFighter, apart, whoIs } from '../src/lib/beside.js';
-import { eyesOfNote, eyesFor, metres } from '../src/lib/eyes.js';
+import { bodyOfNote, eyesOfNote, eyesFor, metres } from '../src/lib/eyes.js';
 import { mapsFor, mapOfNote } from '../src/lib/atlasmaps.js';
 import * as E from '../../dmforge-v2/src/core/combat.js';
 
@@ -50,4 +50,12 @@ test('how far a hero sees: what the note says, else what their people have', () 
   const p = { path: 'C/Players/Mira.md', name: 'Mira', hp: 25, klass: 'Wizard', eyes: eyesOfNote({ race: 'Elf' }) };
   assert.equal(fromPlayer(p, null).dark, 18); assert.equal(fromPlayer(p, null).far, 0);
   assert.deepEqual(eyesFor([{ id: 'a', side: 'pc', name: 'mira' }, { id: 'b', side: 'foe', name: 'Mira' }, { id: 'c', side: 'pc', name: 'M', ref: 'note:' + p.path }, { id: 'd', side: 'pc', name: 'Mira', ref: 'note:other' }], [p]).map(x => x.token), ['a', 'c']);
+});
+
+test('how far a creature goes, flies and reaches, and what else it senses, in metres', async () => {
+  const { bodyOf, speedOf } = await import('../../dmforge-v2/src/core/body.js'), { loadSrd } = await import('../../dmforge-v2/src/core/monsters.js'), book = await loadSrd(), of = n => bodyOf(book.find(m => m.n === n));
+  assert.deepEqual(of('Adult Red Dragon'), { speed: 12, fly: 24, dark: 36, blindsight: 18, truesight: 0, tremor: 0, reach: 3 }); assert.deepEqual([of('Ogre').speed, of('Ogre').reach, of('Purple Worm').tremor], [12, 0, 18]);
+  assert.deepEqual([speedOf('9 m'), speedOf('9'), speedOf('10,5 m, fly 18 m'), speedOf('30 ft'), speedOf('')].map(s => [s.speed, s.fly]), [[9, 0], [9, 0], [10.5, 18], [9, 0], [0, 0]]);
+  assert.deepEqual(bodyOfNote({ race: 'Wood Elf' }), { speed: 10.5, fly: 0, blindsight: 0, truesight: 0, tremor: 0, reach: 0 }); assert.equal(bodyOfNote({}).speed, 9); assert.deepEqual([bodyOfNote({ speed: '12, fly 9', senses: 'Blindsight 3 m, truesight 36 m' })].map(b => [b.speed, b.fly, b.blindsight, b.truesight])[0], [12, 9, 3, 36]);
+  const ogre = book.find(m => m.n === 'Ogre'), told = eyesFor([{ id: 'o', side: 'foe', ref: ogre.key }, { id: 'x', side: 'foe', ref: '' }], [], book); assert.deepEqual(told.map(t => [t.token, t.speed, t.dark]), [['o', 12, undefined]]);
 });

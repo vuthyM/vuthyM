@@ -18,6 +18,7 @@ export function tableView(state, seen = 0, sizeOf = () => 1) {
     list: state.combatants.slice(0, 200).map(c => ({
       id: c.id, name: cut(c.name, 80), pc: !!c.pc, hp: int(c.hp, 0, 99999), max: int(c.maxHp, 0, 99999), temp: int(c.temp, 0, 9999),
       conds: [...new Set((c.conds || []).map(x => cut(x, 40)).filter(Boolean))].slice(0, 20), size: sizeOf(c), token: c.token || '', ref: cut(c.ref || c.mon, 300),
+      ...(c.held ? { held: int(c.held, 0, 1e9) } : {}),                                                                      // a new spell: what the one before made goes from the map
       ...(deathState(c) ? { down: deathState(c), saves: [int(c.ds && c.ds.s, 0, 3), int(c.ds && c.ds.f, 0, 3)] } : {}),       // for the player's own phone
     })),
   };

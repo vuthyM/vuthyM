@@ -1,5 +1,5 @@
 import { eyesFor } from '../lib/eyes.js';
-import { playersOf } from './panels.jsx';
+import { playersOf, useSrd } from './panels.jsx';
 import { useEffect, useImperativeHandle, useRef, useState } from 'preact/hooks';
 import { campaignFolders } from '../lib/store.js';
 import { Beside } from './beside.jsx';
@@ -40,7 +40,7 @@ export function MapsPage({ store, shown, left, atMap, onAt, onKey, handle, comba
   const tell = () => { const n = now.current; send({ vdm: 'panel', open: n.beside, tab: n.tab, fight: n.fighting }); };
   useEffect(tell, [beside, tab, fighting, there === NONE]);
   /* how far each hero sees follows their note: said again when a hero comes onto the map or a note changes */
-  const eyes = atMap && there.tokens.length ? JSON.stringify(eyesFor(there.tokens, playersOf(store))) : '';
+  const monsters = useSrd(), eyes = atMap && there.tokens.length ? JSON.stringify(eyesFor(there.tokens, playersOf(store), monsters)) : '';
   useEffect(() => { if (eyes && eyes !== '[]') send({ vdm: 'eyes', list: JSON.parse(eyes) }); }, [eyes, url]);
   const [nudge, setNudge] = useState(0), show = () => { setOpen(true); setNudge(n => n + 1); };
   /* notes for the rooms and pins of a map: made here, linked there */

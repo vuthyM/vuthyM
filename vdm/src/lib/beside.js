@@ -1,20 +1,23 @@
 /* What stands beside the map while a session runs: creatures as the map is told them, and which note or stat block belongs to a token.
    A creature: { name, side, hp, max, size, ref, look, fight, conds, temp, dark, far }. dark and far: metres. ref is what it is in vdm: a monster's key ("srd:12"), or "note:<path>". */
+import { bodyOf } from '../../../dmforge-v2/src/core/body.js';
 import { squaresOf, monsterByName } from '../../../dmforge-v2/src/core/tablelink.js';
 
 export const KIND = 'application/x-vdm-creature';
 const sizeOfKey = (key, book) => { const m = key && (book || []).find(x => x.key === key); return m ? squaresOf(m.sz) : 1; };
+const some = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v));      // what is not known, or not there, is not said
+const bodyOfKey = (key, book) => { const m = key && (book || []).find(x => x.key === key); return m ? some(bodyOf(m)) : {}; };
 export const refOf = c => c.ref || c.mon || '';
 
-export const fromMonster = m => ({ name: m.n, side: 'foe', hp: m.hp || 0, max: m.hp || 0, size: squaresOf(m.sz), ref: m.key });
+export const fromMonster = m => ({ name: m.n, side: 'foe', hp: m.hp || 0, max: m.hp || 0, size: squaresOf(m.sz), ref: m.key, ...some(bodyOf(m)) });
 const num = v => { const m = /\d+/.exec(String(v ?? '')); return m ? +m[0] : 0; };
 export const fromNpc = n => ({ name: n.name, side: 'ally', hp: num(n.fm && n.fm.hp), max: num(n.fm && n.fm.hp), size: 1, ref: 'note:' + n.path });
-export const fromFighter = (c, book) => ({ name: c.name, side: c.pc ? 'pc' : 'foe', hp: c.hp, max: c.maxHp, temp: c.temp || 0, conds: c.conds || [], size: sizeOfKey(c.mon, book), ref: refOf(c), fight: c.id });
+export const fromFighter = (c, book) => ({ name: c.name, side: c.pc ? 'pc' : 'foe', hp: c.hp, max: c.maxHp, temp: c.temp || 0, conds: c.conds || [], size: sizeOfKey(c.mon, book), ref: refOf(c), fight: c.id, ...bodyOfKey(c.mon, book) });
 /* a player: as in the fight when they are in it (with the hit points they have now), else as on their note */
 export function fromPlayer(p, state) {
   const c = state && state.combatants.find(x => x.pc && x.name.toLowerCase() === p.name.toLowerCase());
-  const it = { name: p.name, side: 'pc', hp: p.hp || 0, max: p.hp || 0, size: 1, ref: 'note:' + p.path, look: p.klass || '', ...(p.eyes ? { dark: p.eyes.dark, far: p.eyes.far || 0 } : {}) };
-  return c ? { ...fromFighter(c), ref: it.ref, look: it.look, ...(p.eyes ? { dark: it.dark, far: it.far } : {}) } : it;
+  const it = { ...p.body, name: p.name, side: 'pc', hp: p.hp || 0, max: p.hp || 0, size: 1, ref: 'note:' + p.path, look: p.klass || '', ...(p.eyes ? { dark: p.eyes.dark, far: p.eyes.far || 0 } : {}) };
+  return c ? { ...p.body, ...fromFighter(c), ref: it.ref, look: it.look, ...(p.eyes ? { dark: it.dark, far: it.far } : {}) } : it;
 }
 
 /* which of the fight is not on this map, and which of this map is not in the fight */

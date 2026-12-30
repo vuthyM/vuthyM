@@ -26,6 +26,8 @@ export const TYPES = {
       { key: 'perception', label: 'Passive Perception', kind: 'number', aliases: ['passive perception', 'pp', 'passive'] },
       { key: 'darkvision', label: 'Darkvision (m)', kind: 'number', aliases: ['dark vision'] },
       { key: 'sight', label: 'Sight in good light (m)', kind: 'number', aliases: ['vision', 'sight distance'] },
+      { key: 'speed', label: 'Speed (m)', kind: 'text', aliases: ['walking speed'] },
+      { key: 'senses', label: 'Other senses', kind: 'text', aliases: ['special senses'] },
       { key: 'resistances', label: 'Resistances', kind: 'text', aliases: ['resistance', 'damage resistances'] },
       { key: 'immunities', label: 'Immunities', kind: 'text', aliases: ['immunity', 'damage immunities'] },
       { key: 'vulnerabilities', label: 'Vulnerabilities', kind: 'text', aliases: ['vulnerability', 'damage vulnerabilities'] },

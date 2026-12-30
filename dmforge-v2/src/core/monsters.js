@@ -100,7 +100,7 @@ export function noteMonster(note) {
   const cr = parseCr(fmGet(note, ['cr', 'challenge', 'challenge rating'])) ?? (() => { const m = /\b(?:CR|Challenge)\b\**[:\s]*\**\s*(\d+(?:\/\d+)?)/i.exec(body); return m ? parseCr(m[1]) : null; })();
   const t = String(fmGet(note, ['creature', 'creature type', 'monster type']) ?? '').trim();
   const said = (word, keys) => { const m = new RegExp('^[\\s>*_-]*(?:Damage )?' + word + '\\b[*_:.\\s]*(\\S.*)$', 'im').exec(body); return String([].concat(fmGet(note, keys) ?? (m ? m[1] : '')).join(', ')).replace(/[*_]/g, '').trim(); };
-  return { src: 'note', mine: true, key: 'note:' + note.path, id: note.path, n: note.name, path: note.path, ac, hp, ini: ini ?? 0, cr, t, sz: String(fmGet(note, ['size']) ?? ''), hd: String(fmGet(note, ['hd', 'hit dice']) ?? '').trim() || undefined, text: body, uses: [], la: [], dr: said('Resistances?', ['resistances', 'damage resistances', 'resist']), di: said('Immunities', ['immunities', 'damage immunities', 'immune']), dv: said('Vulnerabilities', ['vulnerabilities', 'damage vulnerabilities', 'vulnerable']) };
+  return { src: 'note', mine: true, sp: said('Speed', ['speed']), se: said('Senses', ['senses']), key: 'note:' + note.path, id: note.path, n: note.name, path: note.path, ac, hp, ini: ini ?? 0, cr, t, sz: String(fmGet(note, ['size']) ?? ''), hd: String(fmGet(note, ['hd', 'hit dice']) ?? '').trim() || undefined, text: body, uses: [], la: [], dr: said('Resistances?', ['resistances', 'damage resistances', 'resist']), di: said('Immunities', ['immunities', 'damage immunities', 'immune']), dv: said('Vulnerabilities', ['vulnerabilities', 'damage vulnerabilities', 'vulnerable']) };
 }
 
 /* ---------- stats for the tracker ---------- */

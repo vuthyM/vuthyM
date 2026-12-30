@@ -7,7 +7,7 @@ const plain = s => String(s || '').replace(/[*_`]+/g, '').replace(/\u2212/g, '-'
 const short = s => plain(s).replace(/\s*\(.*$/, '').trim();
 /* a note's entries: every line that begins with a name and a full stop, "**Rend.** Melee Attack Roll: ..." */
 const lines = text => String(text || '').split('\n').map(l => /^\s*(?:[-*>]\s+)*[*_]{2,3}(.+?)[*_]{2,3}[.:]?\s*(.*)$/.exec(l)).filter(Boolean).map(m => [plain(m[1]).replace(/[.:]\s*$/, ''), plain(m[2])]);
-const entriesOf = m => (m.src === 'note' ? lines(m.text) : [...(m.tr || []), ...(m.ac_ || []), ...(m.ba || []), ...(m.re || [])].map(e => [plain(e[0]), plain(e[1]), e[1]]));
+export const entriesOf = m => (m.src === 'note' ? lines(m.text) : [...(m.tr || []), ...(m.ac_ || []), ...(m.ba || []), ...(m.re || [])].map(e => [plain(e[0]), plain(e[1]), e[1]]));
 
 /* -> [{ name, kind: 'day' | 'recharge', n, lair? }] */
 export function usesOf(m) {

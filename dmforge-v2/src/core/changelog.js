@@ -15,7 +15,7 @@ export const CHANGELOG = [
       ['new', 'Tap a condition to read what it does, and to be reminded when it ends: at a turn, after a minute, or by a save each turn. Effects of your own (Blessed) can be added too.'],
       ['new', 'A new concentration spell ends the one before. The spell\u2019s name can stand beside it.'],
       ['new', 'Surprised, before the fight begins: disadvantage on initiative. And Knocked out, not dead, for a monster that has just fallen.'],
-      ['changed', 'A condition is taken off with the cross on it; a tap on its name now explains it.'],
+      ['improved', 'A condition is taken off with the cross on it; a tap on its name now explains it.'],
     ],
   },
   {

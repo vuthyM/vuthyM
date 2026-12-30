@@ -225,7 +225,7 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
   const playersRef = useRef(players); playersRef.current = players;
   const [several, setSeveral] = useState(false);
   useEffect(() => { if (hit) setSeveral(true); }, [hit && hit.n]);
-  const closeSeveral = () => { setSeveral(false); if (hit) hit.done(); };
+  const closeSeveral = () => { setSeveral(false); if (hit) hit.done(); }, esc = useRef(); esc.current = () => { if (several) closeSeveral(); return several; };
   const openRef = useRef(openStat); openRef.current = openStat;
   const openStable = useCallback(id => openRef.current(id), []);
   const pickRef = useRef(onPick); pickRef.current = onPick;
@@ -247,7 +247,7 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
     let mine = false;
     const down = e => { mine = !!(root.current && root.current.contains(e.target)); };
     const k = e => {
-      const key = e.key.toLowerCase(), t = e.target; if (key === 'escape' && mine) setCondFor('');
+      const key = e.key.toLowerCase(), t = e.target; if (key === 'escape' && mine) { setCondFor(''); if (esc.current()) e.stopPropagation(); }
       if (!(e.metaKey || e.ctrlKey) || e.altKey || (key !== 'z' && key !== 'y') || !mine) return;
       if (t && t !== document.body && !(root.current && root.current.contains(t))) return;
       if (t && t.tagName === 'INPUT' && t.value && t.type !== 'checkbox') return;

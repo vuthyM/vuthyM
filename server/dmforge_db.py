@@ -144,6 +144,12 @@ CREATE TABLE IF NOT EXISTS fights (
   data TEXT,
   updated INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS party (
+  camp TEXT PRIMARY KEY,
+  version INTEGER NOT NULL,
+  data TEXT NOT NULL,
+  updated INTEGER NOT NULL
+);
 CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(path UNINDEXED, body, tokenize='unicode61 remove_diacritics 2');
 """
 
@@ -648,6 +654,7 @@ class Store:
 
     # ---- the running fight of each campaign (vdm) ----
     FIGHT_MAX = 4 * 1024 * 1024
+    PARTY_MAX = 512 * 1024
 
     def fight_get(self, camp):
         """-> {'version', 'device', 'label', 'data': the fight as text or None, 'updated'}; version 0 when there never was one."""
@@ -655,7 +662,31 @@ class Store:
             r = self.db.execute('SELECT version, device, label, data, updated FROM fights WHERE camp=?', (camp,)).fetchone()
             return dict(r) if r else {'version': 0, 'device': '', 'label': '', 'data': None, 'updated': 0}
 
-    def fight_put(self, camp, data, base=0, device='', label='', take=False):
+    def party_get(self, camp):
+        """How the heroes of a campaign are, fight or no fight: {'party_version', 'party': {name: state}}."""
+        with self.lock:
+            r = self.db.execute('SELECT version, data FROM party WHERE camp=?', (camp,)).fetchone()
+            return {'party_version': r['version'], 'party': json.loads(r['data'])} if r else {'party_version': 0, 'party': {}}
+
+    def party_put(self, camp, change):
+        """Hero by hero, so two devices that each changed another hero both count. None: as good as new, nothing is kept."""
+        if not isinstance(camp, str) or not 0 < len(camp) <= 500 or not isinstance(change, dict) or len(change) > 200 \
+                or any(not isinstance(k, str) or not 0 < len(k) <= 200 or not (v is None or isinstance(v, dict)) for k, v in change.items()):
+            raise StoreError(400, 'That request was not valid.')
+        with self._tx():
+            now = self.party_get(camp)
+            new = {k: v for k, v in dict(now['party'], **change).items() if v is not None}
+            if new == now['party']:
+                return now
+            text = json.dumps(new, ensure_ascii=False, separators=(',', ':'))
+            if len(new) > 500 or len(text) > self.PARTY_MAX:
+                raise StoreError(400, 'That is too much to keep.')
+            self.db.execute('INSERT INTO party (camp, version, data, updated) VALUES (?, ?, ?, ?) '
+                            'ON CONFLICT(camp) DO UPDATE SET version=excluded.version, data=excluded.data, updated=excluded.updated',
+                            (camp, now['party_version'] + 1, text, _now_ms()))
+            return {'party_version': now['party_version'] + 1, 'party': new}
+
+    def fight_put(self, camp, data, base=0, device='', label='', take=False, party=None):
         """One device runs the fight of a campaign. Its changes are taken when it had the newest; those of another one only when it says that it
         takes the fight over (take), and then it gets what is there: nobody writes over a fight without having seen it. -> (taken in, what is there now)"""
         if not isinstance(camp, str) or not 0 < len(camp) <= 500 or not isinstance(device, str) or not 0 < len(device) <= 80:
@@ -671,6 +702,8 @@ class Store:
             self.db.execute('INSERT INTO fights (camp, version, device, label, data, updated) VALUES (?, ?, ?, ?, ?, ?) '
                             'ON CONFLICT(camp) DO UPDATE SET version=excluded.version, device=excluded.device, label=excluded.label, data=excluded.data, updated=excluded.updated',
                             (camp, now['version'] + 1, device, str(label)[:80], data, _now_ms()))
+            if party and not take:                 # with the fight, in one piece: never the one without the other
+                self.party_put(camp, party)
             return True, self.fight_get(camp)
 
     def dedupe_image_versions(self):

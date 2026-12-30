@@ -7,6 +7,18 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.9.0', date: '2026-12-30', title: 'Pick up where you stopped',
+    changes: [
+      ['new', 'Heroes keep their hit points, death saves, Exhaustion and lasting conditions after a fight. The next fight begins with them, on any map and any device. It is all kept on the server.'],
+      ['new', 'The party now: when no fight runs, Combat shows every hero. Change anything there, or press Long rest. Undo the rest takes it back.'],
+      ['new', 'Tokens and players\u2019 phones follow outside a fight too. Hurt a hero on the map and Combat knows.'],
+      ['new', 'Players time out: a phone that is away for 10 minutes, or not touched for 2 hours, lets go of its hero. The player has the hero back on return, unless somebody else took it. Nothing about the hero is lost.'],
+      ['improved', 'Players\u2019 phones lists only those seen since yesterday. The others are one press away.'],
+      ['improved', 'A change in a fight goes to the server at once, also when the window closes in the same moment.'],
+      ['fixed', 'The Exhaustion chip on a card was cut off.'],
+    ],
+  },
+  {
     version: '3.8.1', date: '2026-12-30', title: 'Copy link for the phones',
     changes: [
       ['new', 'Players\u2019 phones has a Copy link button. The link has the code in it: whoever opens it on your home Wi-Fi is in.'],

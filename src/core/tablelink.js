@@ -46,6 +46,9 @@ function match(state, c, e, seen) {
   return changed;
 }
 
+/* the same for a hero outside a fight */
+export const matchToken = (state, c, e) => match(state, c, e, 0);
+
 /* the changes that came from the map, oldest first, except those up to `seen`. specFor(name): the stats of a known monster, or null.
    -> { seen, changed, joined: [names] } */
 export function applyEdits(state, edits, seen = 0, specFor = () => null) {

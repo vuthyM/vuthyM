@@ -771,14 +771,19 @@ class Handler(BaseHTTPRequestHandler):
         if op == 'fight':                       # the running fight of a campaign: kept here so that another device can go on with it
             if not post:
                 f = s.fight_get(self._q1('camp'))
-                return self._json(200, dict(f, data=None, same=True) if str(f['version']) == self._q1('since', '-1') else f)
+                f = dict(f, data=None, same=True) if str(f['version']) == self._q1('since', '-1') else f
+                p = s.party_get(self._q1('camp'))       # and how the heroes are, when that is news
+                return self._json(200, f if str(p['party_version']) == self._q1('pv', '-1') else dict(f, **p))
             try:
                 req = json.loads(self._body.decode('utf-8') or '{}')
             except ValueError:
                 req = None
             if not isinstance(req, dict) or not isinstance(req.get('base', 0), int):
                 raise StoreError(400, 'That request was not valid.')
-            ok, f = s.fight_put(req.get('camp'), req.get('data'), req.get('base', 0), device, req.get('label') or '', bool(req.get('take')))
+            if req.get('only') == 'party':      # outside a fight: a long rest, a potion
+                return self._json(200, s.party_put(req.get('camp'), req.get('party')))
+            ok, f = s.fight_put(req.get('camp'), req.get('data'), req.get('base', 0), device, req.get('label') or '', bool(req.get('take')), req.get('party'))
+            f = dict(f, **s.party_get(req.get('camp')))
             return self._json(200 if ok else 409, f if req.get('take') or not ok else dict(f, data=None, same=True))
         if op == 'hold' and post:
             return self._json(200, self._hold())

@@ -3,6 +3,36 @@ import { rollExpr } from './dice.js';
 
 export const CONDITIONS = ['Blinded', 'Charmed', 'Deafened', 'Exhaustion', 'Frightened', 'Grappled', 'Incapacitated', 'Invisible', 'Paralyzed', 'Petrified', 'Poisoned', 'Prone', 'Restrained', 'Stunned', 'Unconscious', 'Concentrating'];
 
+/* 2024 rules: these make a creature Incapacitated as well, and an Unconscious one falls Prone (and stays down when it wakes) */
+const OUT = ['Paralyzed', 'Petrified', 'Stunned', 'Unconscious'];
+const has = (c, k) => c.conds.includes(k);
+const add = (c, k) => { if (!has(c, k)) c.conds.push(k); };
+const drop = (c, k) => { const i = c.conds.indexOf(k); if (i >= 0) c.conds.splice(i, 1); return i >= 0; };
+/* whether what a creature has now ends its concentration: Incapacitated in any way, or dead */
+function letGo(state, c) {
+  if (!has(c, 'Concentrating') || !(has(c, 'Incapacitated') || isDown(c) || (c.pc && c.hp <= 0))) return;
+  drop(c, 'Concentrating'); delete c.saves;
+  logEvent(state, c.name + ' is no longer Concentrating');
+}
+function put(state, c, k) {
+  add(c, k);
+  if (k === 'Unconscious') add(c, 'Prone');
+  if (OUT.includes(k) && !has(c, 'Incapacitated')) { add(c, 'Incapacitated'); c.inc = true; }   // inc: it came along with the other one and goes with it
+  if (k === 'Incapacitated') delete c.inc;
+  if (k === 'Exhaustion' && !(c.exh > 0)) c.exh = 1;
+  letGo(state, c);
+}
+function takeOff(c, k) {
+  if (!drop(c, k)) return;
+  if (k === 'Exhaustion') delete c.exh;
+  if (k === 'Concentrating') delete c.saves;
+  if (k === 'Incapacitated') delete c.inc;
+  if (c.inc && !OUT.some(x => has(c, x))) { drop(c, 'Incapacitated'); delete c.inc; }
+}
+const fail = (c, n) => { const d = c.ds = Object.assign({ s: 0, f: 0 }, c.ds); if (d.s >= 3) { d.s = 0; d.f = 0; } d.f = Math.min(3, d.f + n); };
+/* the DC to keep concentrating after damage: half of it, at least 10, at most 30 */
+export const holdDC = n => Math.max(10, Math.min(30, Math.floor(n / 2)));
+
 export function newCombat() {
   return { id: uid(), startedAt: Date.now(), round: 1, turn: 0, seq: 0, combatants: [] };
 }
@@ -104,30 +134,63 @@ export function setInit(state, id, value) {
   else logEvent(state, text, { setup: true, kind: 'initset', id: c.id });
 }
 
-/* damage uses up temporary hit points first */
-export function damage(state, id, amount) {
+/* What a creature was before it was last hurt, so that taking that back on the map takes everything back that came with it */
+const before = c => { c.was = { hp: c.hp, temp: c.temp || 0, conds: [...c.conds], ds: { s: 0, f: 0, ...c.ds }, inc: c.inc, saves: c.saves }; };
+/* Damage uses up temporary hit points first. A hero who drops to 0 is Unconscious and Prone; with as much damage left over as their maximum they die at once.
+   Damage at 0 is a failed death save, two from a critical hit, and ends being stable. A monster at 0 is dead. crit: it came from a critical hit. */
+export function damage(state, id, amount, { crit = false } = {}) {
   const c = state.combatants.find(x => x.id === id);
   if (!c) return;
   let a = Math.abs(Number(amount) || 0);
   const total = a;
+  if (total) before(c);
   const t = Math.min(c.temp || 0, a);
   c.temp = (c.temp || 0) - t; a -= t;
   const was = c.hp;
   c.hp = Math.max(0, c.hp - a);
-  if (c.pc && c.hp === 0 && was > 0) c.ds = { s: 0, f: 0 };
   let text = c.name + ' took ' + total + ' (' + was + ' \u2192 ' + c.hp + ')';
   if (t) text += ', ' + t + ' absorbed by temporary hit points';
-  if (was > 0 && c.hp === 0) text += c.pc ? ': down, dying' : ': down';
-  else if (was === 0 && c.pc && total > 0) text += ': at 0 already';
+  let out = false;
+  if (was > 0 && c.hp === 0) {
+    if (c.pc) { c.ds = { s: 0, f: 0 }; out = true; if (a - was >= c.maxHp) { c.ds.f = 3; text += ': dead, ' + (a - was) + ' left over'; } else text += ': down, dying'; } else text += ': down';
+  } else if (was === 0 && c.pc && a > 0) {
+    if (deathState(c) === 'dead') text += ': at 0 already';
+    else if (a >= c.maxHp) { c.ds = { s: 0, f: 3 }; text += ': dead'; }
+    else { fail(c, crit ? 2 : 1); text += ': at 0 already, ' + (crit ? 'two failed death saves' : 'a failed death save') + ' (' + c.ds.f + ' of 3)' + (c.ds.f >= 3 ? ': dead' : ''); }
+  }
   logEvent(state, text);
+  if (out && c.ds.f < 3) put(state, c, 'Unconscious');
+  letGo(state, c);
+  if (total > 0 && has(c, 'Concentrating')) { const dc = holdDC(total); c.saves = [...(c.saves || []), dc]; logEvent(state, c.name + ' is Concentrating: Constitution save, DC ' + dc); }
 }
+/* the save to keep concentrating was made, or not */
+export function holdSave(state, id, made) {
+  const c = state.combatants.find(x => x.id === id);
+  if (!c || !c.saves || !c.saves.length) return;
+  const dc = c.saves[0];
+  logEvent(state, c.name + (made ? ' kept concentrating (DC ' : ' lost concentration (DC ') + dc + ')');
+  if (!made) return takeOff(c, 'Concentrating');
+  c.saves = c.saves.slice(1); if (!c.saves.length) delete c.saves;
+}
+const wake = c => { c.ds = { s: 0, f: 0 }; takeOff(c, 'Unconscious'); };      // awake, but still Prone
 export function heal(state, id, amount) {
   const c = state.combatants.find(x => x.id === id);
   if (!c) return;
   const was = c.hp;
   c.hp = Math.min(c.maxHp, c.hp + Math.abs(Number(amount) || 0));
-  if (was === 0 && c.hp > 0) c.ds = { s: 0, f: 0 };
+  if (was === 0 && c.hp > 0) wake(c);
   logEvent(state, c.name + ' healed ' + (c.hp - was) + ' (' + was + ' \u2192 ' + c.hp + ')' + (was === 0 && c.hp > 0 ? ': back up' : ''));
+}
+/* takes back the last damage as if it had not been: hit points, conditions, death saves and concentration. Only when that is what these numbers mean. */
+export function takeBack(state, id, hp, temp) {
+  const c = state.combatants.find(x => x.id === id), w = c && c.was;
+  if (!w || w.hp !== hp || w.temp !== temp) return false;
+  c.hp = w.hp; c.temp = w.temp; c.conds = [...w.conds]; c.ds = { ...w.ds };
+  if (w.inc) c.inc = true; else delete c.inc;
+  if (w.saves) c.saves = w.saves; else delete c.saves;
+  delete c.was;
+  logEvent(state, c.name + ': the last damage was taken back (' + c.hp + ')');
+  return true;
 }
 /* temporary hit points do not stack: you keep the larger number */
 export function setTemp(state, id, amount) {
@@ -155,21 +218,22 @@ export function deathSave(state, id, kind) {
   const c = state.combatants.find(x => x.id === id);
   if (!c || !c.pc || c.hp > 0) return;
   const d = c.ds = Object.assign({ s: 0, f: 0 }, c.ds);
-  const before = deathState(c);
+  const then = deathState(c);
   let say = '';
   if (kind === 'success') { d.s = Math.min(3, d.s + 1); say = 'death save: success'; }
   else if (kind === 'fail') { d.f = Math.min(3, d.f + 1); say = 'death save: fail'; }
   else if (kind === 'crit') { d.f = Math.min(3, d.f + 2); say = 'was hit while dying: two failures'; }
+  else if (kind === 'nat1') { d.f = Math.min(3, d.f + 2); say = 'rolled a natural 1 on a death save: two failures'; }
   else if (kind === 'undo-success') d.s = Math.max(0, d.s - 1);
   else if (kind === 'undo-fail') d.f = Math.max(0, d.f - 1);
-  else if (kind === 'nat20') { c.hp = 1; c.ds = { s: 0, f: 0 }; say = 'rolled a natural 20 on a death save: back up with 1 hit point'; }
+  else if (kind === 'nat20') { c.hp = 1; wake(c); say = 'rolled a natural 20 on a death save: back up with 1 hit point'; }
   else if (kind === 'reset') { c.ds = { s: 0, f: 0 }; say = 'death saves reset'; }
   if (!say) return;
   let text = c.name + ' ' + say;
   const after = deathState(c);
   if (c.hp === 0 && kind !== 'reset') text += ' (' + c.ds.s + ' successes, ' + c.ds.f + ' failures)';
-  if (after !== before && after === 'dead') text += ': dead';
-  else if (after !== before && after === 'stable') text += ': stable';
+  if (after !== then && after === 'dead') text += ': dead';
+  else if (after !== then && after === 'stable') text += ': stable';
   logEvent(state, text);
 }
 export function toggleReaction(state, id) { const c = state.combatants.find(x => x.id === id); if (!c) return; c.reaction = !c.reaction; if (c.reaction) logEvent(state, c.name + ' used its reaction'); }
@@ -204,17 +268,33 @@ export function rollRecharge(state, id, i, roll = () => 1 + Math.floor(Math.rand
 export function toggleCondition(state, id, cond) {
   const c = state.combatants.find(x => x.id === id);
   if (!c) return;
-  const i = c.conds.indexOf(cond);
-  if (i >= 0) c.conds.splice(i, 1); else c.conds.push(cond);
-  logEvent(state, c.name + (i >= 0 ? ' is no longer ' : ' is now ') + cond);
+  const on = has(c, cond);
+  logEvent(state, c.name + (on ? ' is no longer ' : ' is now ') + cond);
+  if (on) takeOff(c, cond); else put(state, c, cond);
 }
+/* Exhaustion has levels: each is -2 on every d20 roll and -1.5 m speed, and the sixth is death */
+export const exhaustion = c => (has(c, 'Exhaustion') ? Math.max(1, c.exh || 1) : 0);
+export function setExhaustion(state, id, level) {
+  const c = state.combatants.find(x => x.id === id);
+  if (!c) return;
+  const n = Math.max(0, Math.min(6, Math.round(Number(level) || 0)));
+  if (n === exhaustion(c)) return;
+  if (n) { add(c, 'Exhaustion'); c.exh = n; } else takeOff(c, 'Exhaustion');
+  if (n === 6) { c.hp = 0; if (c.pc) c.ds = { s: 0, f: 3 }; }
+  logEvent(state, c.name + (n ? ' has Exhaustion ' + n + (n === 6 ? ': dead' : '') : ' is no longer Exhausted'));
+  letGo(state, c);
+}
+/* When the one whose turn it is leaves, the turn goes to whoever comes next and is still up; past the end of the order that is a new round */
 export function removeCombatant(state, id) {
   const i = state.combatants.findIndex(c => c.id === id);
   if (i < 0) return;
-  logEvent(state, state.combatants[i].name + ' left the fight', { setup: true });
+  const c = state.combatants[i];
+  logEvent(state, c.name + ' left the fight', { setup: true });
+  if (state.opened && !isDown(c)) state.left = [...(state.left || []), c.name];
   state.combatants.splice(i, 1);
   if (i < state.turn) state.turn--;
-  if (state.turn >= state.combatants.length) state.turn = 0;
+  else if (i === state.turn && state.opened && state.combatants.length) { state.turn = i - 1; nextTurn(state); }
+  if (state.turn >= state.combatants.length || state.turn < 0) state.turn = 0;
 }
 
 /* the fight begins: the first in the order is up, and nobody is skipped */
@@ -286,8 +366,10 @@ export function summaryMarkdown(state, date) {
   const down = foes.filter(isDown);
   const up = foes.filter(c => !isDown(c));
   const lines = ['### Combat — ' + date + ' (' + state.round + ' round' + (state.round === 1 ? '' : 's') + ')'];
-  if (party.length) lines.push('- **Party:** ' + party.map(c => c.name + ' ' + c.hp + '/' + c.maxHp + (c.temp ? ' +' + c.temp + ' temp' : '') + (deathState(c) ? ' (' + deathState(c) + ')' : '') + (c.conds.length ? ' (' + c.conds.join(', ') + ')' : '')).join(', '));
+  const how = c => { const d = deathState(c), rest = c.conds.filter(k => !d || !['Unconscious', 'Incapacitated', 'Prone'].includes(k)).map(k => (k === 'Exhaustion' ? k + ' ' + exhaustion(c) : k)); return [d === 'dead' ? 'dead' : d ? 'unconscious, ' + d : '', ...rest].filter(Boolean).join(', '); };
+  if (party.length) lines.push('- **Party:** ' + party.map(c => c.name + ' ' + c.hp + '/' + c.maxHp + (c.temp ? ' +' + c.temp + ' temp' : '') + (how(c) ? ' (' + how(c) + ')' : '')).join(', '));
   if (down.length) lines.push('- **Defeated:** ' + down.map(c => c.name).join(', '));
   if (up.length) lines.push('- **Still standing:** ' + up.map(c => c.name + ' ' + c.hp + '/' + c.maxHp).join(', '));
+  if (state.left && state.left.length) lines.push('- **Left the fight:** ' + state.left.join(', '));
   return lines.join('\n');
 }

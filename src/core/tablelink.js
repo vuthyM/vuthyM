@@ -1,6 +1,6 @@
 /* The fight and the tokens on a DMAtlas map are the same creatures. This says what DMAtlas is told about the fight, and what a change made on
    a token means for it. No page code in here, so it can be tested; ui/tablelink.js does the talking. */
-import { addCombatant, damage, goOn, heal, logEvent, toggleCondition } from './combat.js';
+import { addCombatant, damage, deathState, goOn, heal, logEvent, takeBack, toggleCondition } from './combat.js';
 
 const SQUARES = { tiny: 0.5, small: 1, medium: 1, large: 2, huge: 3, gargantuan: 4 };
 /* a size in words ("Large", "Medium or Small") as squares on the map */
@@ -18,25 +18,30 @@ export function tableView(state, seen = 0, sizeOf = () => 1) {
     list: state.combatants.slice(0, 200).map(c => ({
       id: c.id, name: cut(c.name, 80), pc: !!c.pc, hp: int(c.hp, 0, 99999), max: int(c.maxHp, 0, 99999), temp: int(c.temp, 0, 9999),
       conds: [...new Set((c.conds || []).map(x => cut(x, 40)).filter(Boolean))].slice(0, 20), size: sizeOf(c), token: c.token || '', ref: cut(c.ref || c.mon, 300),
+      ...(deathState(c) ? { down: deathState(c), saves: [int(c.ds && c.ds.s, 0, 3), int(c.ds && c.ds.f, 0, 3)] } : {}),       // for the player's own phone
     })),
   };
 }
 
-/* one creature's hit points, temporary hit points and conditions become what they are on its token; the log says it as if it was done here */
-function match(state, c, e) {
-  const was = { hp: c.hp, temp: c.temp || 0 };
-  const hp = int(e.hp, 0, 99999), temp = int(e.temp, 0, 9999), max = int(e.max, 0, 99999);
+/* one creature's hit points, temporary hit points and conditions become what they are on its token; the log says it as if it was done here.
+   e.hits: the damage as it was dealt, which the hit points alone do not say (how much was left over, or that somebody at 0 was hit); each counts once.
+   e.back: it was an Undo on the map */
+function match(state, c, e, seen) {
+  const was = { hp: c.hp, temp: c.temp || 0, conds: c.conds.map(x => cut(x, 40)) };
+  const hp = int(e.hp, 0, 99999), temp = int(e.temp, 0, 9999), max = int(e.max, 0, 99999), hits = (Array.isArray(e.hits) ? e.hits : []).filter(h => h && h.n > seen && h.hit > 0);
+  const want = [...new Set((e.conds || []).map(x => cut(x, 40)).filter(Boolean))];
   let changed = false;
   if (max && max !== c.maxHp) { c.maxHp = max; changed = true; }
-  const lost = Math.max(0, was.hp - hp) + Math.max(0, was.temp - temp);
-  if (lost && (hp === was.hp || temp === 0 || temp >= was.temp)) { if (temp >= was.temp) c.temp = 0; damage(state, c.id, lost); changed = true; }
-  else if (hp > was.hp) { heal(state, c.id, hp - was.hp); changed = true; }
+  if (e.back && takeBack(state, c.id, hp, temp)) return true;
+  for (const h of hits) { damage(state, c.id, int(h.hit, 0, 99999)); changed = true; }
+  const lost = Math.max(0, c.hp - hp) + Math.max(0, (c.temp || 0) - temp), up = c.hp, soft = c.temp || 0;
+  if (lost && (hp === up || temp === 0 || temp >= soft)) { if (temp >= soft) c.temp = 0; damage(state, c.id, lost); changed = true; }
+  else if (hp > up) { heal(state, c.id, hp - up); changed = true; }
   if (c.hp !== hp) { c.hp = hp; changed = true; }
-  if ((c.temp || 0) !== temp) { if (temp > was.temp) logEvent(state, c.name + ' has ' + temp + ' temporary hit points'); c.temp = temp; }
-  if (temp !== was.temp) changed = true;
-  const want = new Set((e.conds || []).map(x => cut(x, 40)).filter(Boolean));
-  for (const k of [...c.conds]) if (!want.has(cut(k, 40))) { toggleCondition(state, c.id, k); changed = true; }
-  for (const k of want) if (!c.conds.some(x => cut(x, 40) === k)) { toggleCondition(state, c.id, k); changed = true; }
+  if ((c.temp || 0) !== temp) { if (temp > soft) logEvent(state, c.name + ' has ' + temp + ' temporary hit points'); c.temp = temp; changed = true; }
+  // what was put on or taken off there, and not what the rules added here meanwhile
+  for (const k of was.conds) if (!want.includes(k) && c.conds.some(x => cut(x, 40) === k)) { toggleCondition(state, c.id, c.conds.find(x => cut(x, 40) === k)); changed = true; }
+  for (const k of want) if (!was.conds.includes(k) && !c.conds.some(x => cut(x, 40) === k)) { toggleCondition(state, c.id, k); changed = true; }
   return changed;
 }
 
@@ -48,12 +53,12 @@ export function applyEdits(state, edits, seen = 0, specFor = () => null) {
     out.seen = e.n;
     if (e.step) {                                                // Next turn, pressed on the map or on a phone: only if it still is the turn that was seen there, so two presses never skip somebody
       const cur = state.combatants[state.turn];
-      if (cur && (state.opened ? cur.id === e.turn && state.round === e.round : !e.turn)) { goOn(state); out.changed = true; }
+      if (cur && (state.opened ? cur.id === e.turn && state.round === e.round : !e.turn)) { goOn(state); out.changed = true; out.stepped = true; }
       continue;
     }
     if (!e.join) {
       const c = state.combatants.find(x => x.id === e.id);
-      if (c && match(state, c, e)) out.changed = true;
+      if (c && match(state, c, e, seen)) out.changed = true;
       continue;
     }
     if (!e.token || state.combatants.some(c => c.token === e.token)) continue;

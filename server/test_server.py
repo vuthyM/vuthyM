@@ -208,6 +208,21 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.s.read('a.md')[1], 1)
         self.assertIsNone(self.s.undo_info()['available'])
 
+    def test_the_fight_of_a_campaign_has_one_owner(self):
+        s = self.s
+        self.assertEqual(s.fight_get('Ashfall')['version'], 0)
+        ok, f = s.fight_put('Ashfall', '{"round":1}', 0, 'mac', 'Brave on Mac')
+        self.assertEqual((ok, f['version'], f['label']), (True, 1, 'Brave on Mac'))
+        self.assertIsNone(s.fight_get('Saltmere')['data'])                                       # nothing crosses to another campaign
+        ok, f = s.fight_put('Ashfall', '{"round":9}', 1, 'pc', 'Edge')                           # it knows the newest, but the fight is not run from there
+        self.assertEqual((ok, f['device'], f['data']), (False, 'mac', '{"round":1}'))
+        self.assertFalse(s.fight_put('Ashfall', '{"round":9}', 0, 'mac')[0])                     # an old window of the same device
+        ok, f = s.fight_put('Ashfall', '{"round":9}', 0, 'pc', 'Edge', take=True)
+        self.assertEqual((ok, f['data'], f['device']), (True, '{"round":1}', 'pc'))              # taking over never brings an own version along
+        self.assertFalse(s.fight_put('Ashfall', '{"round":2}', 1, 'mac')[0])
+        self.assertTrue(s.fight_put('Ashfall', None, f['version'], 'pc')[0])                     # it is over
+        self.assertTrue(s.fight_put('Ashfall', '{"round":1}', f['version'] + 1, 'mac')[0])       # so anybody can begin the next one
+
 
 class DiskTests(unittest.TestCase):
     def test_survives_reopen_and_backup_is_a_real_database(self):
@@ -698,6 +713,18 @@ class HttpTests(unittest.TestCase):
         finally:
             H.State.store.health = real
         self.assertEqual(self.req('GET', '/healthz', token=False)[0], 200)
+
+    def test_the_fight_over_http(self):
+        put = lambda dev, **b: self.js('POST', '/api/fight?device=' + dev, json.dumps(dict({'camp': 'Ash fall', 'base': 0}, **b)))
+        self.assertEqual(self.js('GET', '/api/fight?camp=Ash%20fall')[1]['version'], 0)
+        st, j, _ = put('mac', data='{"a":1}', label='Mac')
+        self.assertEqual((st, j['version'], j['data']), (200, 1, None))
+        st, j, _ = put('pc', data='{"a":2}', base=1)
+        self.assertEqual((st, j['data'], j['label']), (409, '{"a":1}', 'Mac'))
+        self.assertTrue(self.js('GET', '/api/fight?camp=Ash%20fall&since=1')[1]['same'])          # asking again costs nothing when it is the same
+        self.assertEqual(put('pc', take=True)[1]['data'], '{"a":1}')
+        self.assertEqual(self.req('POST', '/api/fight', 'x')[0], 400)
+        self.assertEqual(self.req('GET', '/api/fight?camp=Ash%20fall', token=False)[0], 401)
 
     def test_preferences_over_http_and_the_script_that_loads_them_first(self):
         H.State.store.db.execute('DELETE FROM prefs')

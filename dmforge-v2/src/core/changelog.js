@@ -25,6 +25,7 @@ export const CHANGELOG = [
       ['fixed', 'Blinded and unconscious heroes no longer see for the party.'],
       ['fixed', 'Pressing Next on two devices at the same moment skipped somebody, removing the creature whose turn it was lost the turn, and the recap could be saved twice.'],
       ['fixed', 'The turn order did not follow the creature whose turn it is.'],
+      ['fixed', 'When two devices changed the players\' map at the same moment, the DM\'s window could show the wrong one as shown. A print for players no longer has a faint joint where a secret door is.'],
     ],
   },
   {

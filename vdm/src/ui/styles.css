@@ -211,7 +211,7 @@ input.bad{border-color:#e07a5f!important}
 .cond.on{background:rgba(224,122,95,.22);color:#ffd0c4;border-color:rgba(224,122,95,.5)}.cond.react.on{background:rgba(255,255,255,.14);color:var(--text)}
 .cond.add{width:24px;padding:0}
 .cond.is{display:inline-flex;align-items:center;border-color:transparent;padding:0 2px;color:#ff9d86}
-.cond.lev{display:inline-flex;align-items:center;gap:4px;padding:0 3px}.cond.lev button{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.12);color:inherit;font:700 12px/1 var(--ui)}
+.cond.lev{display:inline-flex;align-items:center;gap:4px;padding:0 3px}.cond.lev button{appearance:none;border:0;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.12);color:inherit;font:700 12px/1 var(--ui)}
 .condpop{position:absolute;left:0;top:26px;z-index:12;width:240px;display:flex;flex-wrap:wrap;gap:4px;padding:8px;background:rgba(30,22,10,.97);border:1px solid rgba(255,255,255,.16);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.6)}
 .condpop button{height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--glass-line);background:rgba(255,255,255,.06);font:700 10.5px var(--ui)}.condpop button.on{background:rgba(224,122,95,.3);border-color:rgba(224,122,95,.6)}
 .death{display:flex;align-items:center;gap:6px;font-size:12px}.death strong{color:#ffb4a2}.death.stable strong{color:var(--ok)}

@@ -14,6 +14,8 @@ export const CHANGELOG = [
       ['new', 'An area can be Darkness or Fog that nobody sees through, with darkvision neither. Shadow and Mist are so by themselves.'],
       ['new', 'Blindsight, truesight and tremorsense, from the stat block, from the character\u2019s note, or set on the token under Eyes.'],
       ['new', 'Concentration on an area: it goes from the map when the concentration ends or another such spell begins.'],
+      ['improved', 'Maps on a picture: players\u2019 phones are sent only the squares that are uncovered, never the whole picture.'],
+      ['improved', 'On a phone the Walk button says what the walk costs and when it needs Dash.'],
     ],
   },
   {

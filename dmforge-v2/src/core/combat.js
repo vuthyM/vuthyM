@@ -1,5 +1,6 @@
 import { uid } from './util.js';
 import { rollExpr } from './dice.js';
+import { takes, withStance } from './defence.js';
 
 export const CONDITIONS = ['Blinded', 'Charmed', 'Deafened', 'Exhaustion', 'Frightened', 'Grappled', 'Incapacitated', 'Invisible', 'Paralyzed', 'Petrified', 'Poisoned', 'Prone', 'Restrained', 'Stunned', 'Unconscious', 'Concentrating'];
 
@@ -81,7 +82,7 @@ function sortKeepTurn(state) {
 }
 
 /* init: a number, or 'roll' to roll d20 + bonus separately for every creature added */
-export function addCombatant(state, { name, init, hp = 1, maxHp, ac = null, pc = false, count = 1, bonus = 0, mon = '', legendary = 0, uses = [] }) {
+export function addCombatant(state, { name, init, hp = 1, maxHp, ac = null, pc = false, count = 1, bonus = 0, mon = '', legendary = 0, uses = [], def = null }) {
   const n = Math.max(1, Math.min(30, count));
   const b = Number(bonus) || 0;
   const made = [];
@@ -94,7 +95,7 @@ export function addCombatant(state, { name, init, hp = 1, maxHp, ac = null, pc =
       init: init === 'roll' ? rollInit(b) : Number(init) || 0,
       bonus: b,
       hp: Number(hp) || 0, maxHp: Number(maxHp ?? hp) || Number(hp) || 0, ac, pc: !!pc, conds: [], order: state.seq++,
-      temp: 0, ds: { s: 0, f: 0 }, reaction: false, note: '', mon: mon || '',
+      temp: 0, ds: { s: 0, f: 0 }, reaction: false, note: '', mon: mon || '', def: def || null,
       leg: legendary > 0 ? { n: legendary, max: legendary } : null,
       uses: (uses || []).map(u => ({ name: u.name, kind: u.kind === 'day' ? 'day' : 'recharge', n: Number(u.n) || 0, left: u.kind === 'day' ? Number(u.n) || 0 : 1 })),
     });
@@ -137,18 +138,24 @@ export function setInit(state, id, value) {
 /* What a creature was before it was last hurt, so that taking that back on the map takes everything back that came with it */
 const before = c => { c.was = { hp: c.hp, temp: c.temp || 0, conds: [...c.conds], ds: { s: 0, f: 0, ...c.ds }, inc: c.inc, saves: c.saves }; };
 /* Damage uses up temporary hit points first. A hero who drops to 0 is Unconscious and Prone; with as much damage left over as their maximum they die at once.
-   Damage at 0 is a failed death save, two from a critical hit, and ends being stable. A monster at 0 is dead. crit: it came from a critical hit. */
-export function damage(state, id, amount, { crit = false } = {}) {
+   Damage at 0 is a failed death save, two from a critical hit, and ends being stable. A monster at 0 is dead. crit: it came from a critical hit.
+   type and save ('half') say what of it gets through: half on a save, then immunity, resistance and vulnerability. Without them the number counts as it stands (the DM has
+   worked it out, or it comes from the map); rules: look at what the creature is even when no type is said (a Petrified one resists everything). */
+export function damage(state, id, amount, { crit = false, type = '', save = 'full', rules = false } = {}) {
   const c = state.combatants.find(x => x.id === id);
   if (!c) return;
-  let a = Math.abs(Number(amount) || 0);
+  const got = !type && save !== 'half' && !rules ? { n: Math.abs(Number(amount) || 0), heal: 0, why: [] } : takes(c, Math.abs(Number(amount) || 0), { type, save });
+  if (got.heal) { logEvent(state, c.name + ' ' + got.why[got.why.length - 1]); return heal(state, id, got.heal); }
+  let a = got.n;
   const total = a;
   if (total) before(c);
   const t = Math.min(c.temp || 0, a);
   c.temp = (c.temp || 0) - t; a -= t;
   const was = c.hp;
   c.hp = Math.max(0, c.hp - a);
-  let text = c.name + ' took ' + total + ' (' + was + ' \u2192 ' + c.hp + ')';
+  const how = got.why.length ? ' [' + Math.abs(Number(amount) || 0) + (type ? ' ' + type : '') + ', ' + got.why.join(', ') + ']' : '';
+  if (!total && how) { logEvent(state, c.name + ' takes nothing' + how); return; }
+  let text = c.name + ' took ' + total + (type && !how ? ' ' + type : '') + how + ' (' + was + ' \u2192 ' + c.hp + ')';
   if (t) text += ', ' + t + ' absorbed by temporary hit points';
   let out = false;
   if (was > 0 && c.hp === 0) {
@@ -162,6 +169,16 @@ export function damage(state, id, amount, { crit = false } = {}) {
   if (out && c.ds.f < 3) put(state, c, 'Unconscious');
   letGo(state, c);
   if (total > 0 && has(c, 'Concentrating')) { const dc = holdDC(total); c.saves = [...(c.saves || []), dc]; logEvent(state, c.name + ' is Concentrating: Constitution save, DC ' + dc); }
+}
+/* one spell or breath on several at once. who: [{ id, save: 'full' | 'half' }] */
+export function damageAll(state, who, amount, { type = '' } = {}) {
+  for (const w of who) damage(state, w.id, amount, { type, save: w.save, rules: true });
+}
+/* what a creature does with a type of damage, set by hand: 'r', 'i', 'v' or '' */
+export function setStance(state, id, type, kind) {
+  const c = state.combatants.find(x => x.id === id);
+  if (!c) return;
+  c.def = withStance(c.def, type, kind);
 }
 /* the save to keep concentrating was made, or not */
 export function holdSave(state, id, made) {

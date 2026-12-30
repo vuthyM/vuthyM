@@ -80,3 +80,11 @@ test('the files of the maps page are fetched ahead once per version, and never w
     assert.equal(await warmMaps({ fetcher, storage: store }), 0); assert.equal(got.length, 4); html = html.replaceAll(v, 'v-ba9876543210'); assert.equal(await warmMaps({ fetcher, storage: store }), 2);
   } finally { for (const [k, d] of had) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
 });
+
+test('what is typed for hit points: a type, a save that was made; and what a hero\'s note says of resistances', async () => {
+  const { parseHpEntry: p, applyHp, E: C } = await import('../src/lib/combatx.js'), { defenceOfNote: d } = await import('../src/lib/heroes.js'), { tableView } = await import('../../dmforge-v2/src/core/tablelink.js');
+  assert.deepEqual(p('27 fire half'), { kind: 'damage', n: 27, type: 'fire', half: true }); assert.deepEqual(p('-27/2'), { kind: 'damage', n: 27, half: true }); assert.deepEqual(p('7! sl'), { kind: 'damage', n: 7, crit: true, type: 'slashing' }); for (const t of ['+5 fire', '27 foo', 't3 half', '27 f']) assert.equal(p(t), null, t);
+  assert.deepEqual(d({ race: 'Hill Dwarf' }).r, ['poison']); assert.equal(d({ race: 'Tiefling' }), null, 'which legacy is not said'); assert.deepEqual(d({ race: 'Dwarf', Resistances: 'cold, fire' }).r, ['cold', 'fire'], 'the note counts first'); assert.deepEqual(d({ immunities: ['fire'] }).i, ['fire']);
+  const st = C.newCombat(); C.addCombatant(st, { name: 'Hana', init: 1, hp: 40, pc: true, def: d({ resistances: 'fire' }) }); const c = st.combatants[0]; applyHp(st, c.id, p('27 fire half')); assert.equal(c.hp, 34); applyHp(st, c.id, p('27')); assert.equal(c.hp, 7);
+  assert.ok(!/fire|"def"/.test(JSON.stringify(tableView(st))), 'the maps, and so the players, are told nothing of it');
+});

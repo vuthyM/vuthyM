@@ -4,6 +4,9 @@ import { memo, shallowSame } from './memo.js';
 import { CONDITIONS, isDown, isBloodied, deathState, groupsOf, moveInit, parseHpEntry, applyHp, hpTone, initials, hue, E } from '../lib/combatx.js';
 import { searchMonsters, combatSpec, crLabel } from '../../../dmforge-v2/src/core/monsters.js';
 import { useSrd } from './panels.jsx';
+import { Several, Defence } from './several.jsx';
+import { heroSpec } from '../lib/heroes.js';
+import { monsterByKey } from '../lib/monsterbook.js';
 import { parseEncounters, resolveItems } from '../../../dmforge-v2/src/core/encounters.js';
 
 /* Combat, made to be read at a glance and run with one hand:
@@ -36,29 +39,31 @@ function HpInput({ c, act, inputRef }) {
   };
   return (
     <form class="hpform" onSubmit={go}>
-      <input ref={inputRef} data-hp-in={c.id} class={bad ? 'bad' : ''} value={v} onInput={e => { setV(e.currentTarget.value); setBad(false); }} placeholder="-7  +5  t3" aria-label={'Hit points for ' + c.name + ': minus to hurt, with ! for a critical hit, plus to heal, t for temporary'} title="-7 hurts, -7! is a critical hit, +5 heals, t3 gives temporary hit points" inputMode="text" autocomplete="off" />
+      <input ref={inputRef} data-hp-in={c.id} class={bad ? 'bad' : ''} value={v} onInput={e => { setV(e.currentTarget.value); setBad(false); }} placeholder="-7  +5  t3" aria-label={'Hit points for ' + c.name + ': minus to hurt, with ! for a critical hit, plus to heal, t for temporary'} title="-7 hurts, -7! is a critical hit, -7 fire looks at resistances, -7 half is a save made, +5 heals, t3 gives temporary hit points" inputMode="text" autocomplete="off" />
       <button type="button" class="q" title="Take 1" onClick={() => act(st => E.damage(st, c.id, 1))}>−1</button>
       <button type="button" class="q" title="Heal 1" onClick={() => act(st => E.heal(st, c.id, 1))}>+1</button>
     </form>
   );
 }
 
-function Conds({ c, act, open, setOpen }) {
-  return (
+function Conds({ c, act, open, setOpen, line = true }) {
+  return (<>
     <div class="conds">
       {isBloodied(c) && <span class="cond is" title="Half the hit points or fewer">Bloodied</span>}
       {c.conds.map(k => (k === 'Exhaustion' ? <span key={k} class="cond on lev" title={'Level ' + E.exhaustion(c) + ' of 6: −' + 2 * E.exhaustion(c) + ' on every d20 roll, −' + 1.5 * E.exhaustion(c) + ' m speed. The sixth is death.'}>
         <button aria-label="One level of Exhaustion less" onClick={() => act(st => E.setExhaustion(st, c.id, E.exhaustion(c) - 1))}>−</button>Exhaustion {E.exhaustion(c)}<button aria-label="One level of Exhaustion more" onClick={() => act(st => E.setExhaustion(st, c.id, E.exhaustion(c) + 1))}>+</button></span>
         : <button key={k} class="cond on" title={'Remove ' + k} onClick={() => act(st => E.toggleCondition(st, c.id, k))}>{k}</button>))}
-      <button class={'cond add' + (open ? ' on' : '')} aria-label={'Add a condition to ' + c.name} aria-expanded={open} onClick={() => setOpen(open ? '' : c.id)}>＋</button>
+      <button class={'cond add' + (open ? ' on' : '')} aria-label={'Add a condition to ' + c.name} aria-expanded={open === true} onClick={() => setOpen(open === true ? '' : c.id)}>＋</button>
       <button class={'cond react' + (c.reaction ? ' on' : '')} title="Reaction used" onClick={() => act(st => E.toggleReaction(st, c.id))}>↺ Reaction</button>
-      {open && (
+      {open === true && (
         <div class="condpop" role="menu">
           {CONDITIONS.map(k => <button key={k} role="menuitemcheckbox" aria-checked={c.conds.includes(k)} class={c.conds.includes(k) ? 'on' : ''} onClick={() => act(st => E.toggleCondition(st, c.id, k))}>{k}</button>)}
+          <button class="more" data-defs onClick={() => setOpen('def:' + c.id)}>Resistances…</button>
         </div>
       )}
     </div>
-  );
+    <Defence c={c} act={act} open={open === 'def'} setOpen={setOpen} line={line} />
+  </>);
 }
 
 /* damage to somebody who is concentrating: the save that is due, with its DC */
@@ -88,6 +93,9 @@ function Death({ c, act }) {
   );
 }
 
+/* what a creature resists, for one that was in the fight before 3.6.0; undefined as long as the monster book is not there yet */
+const defFor = (c, players) => { const m = c.mon && monsterByKey(c.mon), p = c.pc && players.find(x => x.name === c.name); return m ? combatSpec(m).def : p ? p.def || null : c.mon ? undefined : null; };
+const openOf = (at, id) => (at === id ? true : at === 'def:' + id ? 'def' : false);
 const Card = memo(function Card({ c, now, act, open, setCondFor, openStat, refs, onPick, picked }) {
   return (
     <article class={'cc' + (now ? ' now' : '') + (picked ? ' picked' : '') + (isDown(c) ? ' down' : '') + (c.pc ? ' pc' : '')} data-cid={c.id}>
@@ -108,7 +116,7 @@ const Card = memo(function Card({ c, now, act, open, setCondFor, openStat, refs,
 const Stack = memo(function Stack({ g, curId, act, condFor, setCondFor, openStat, refs, onPick, picked }) {
   const [open, setOpen] = useState(true);
   const up = g.members.filter(m => !isDown(m)).length;
-  const cur = curId ? { id: curId } : null;
+  const cur = curId ? { id: curId } : null, same = g.members.every(m => JSON.stringify(m.def) === JSON.stringify(g.members[0].def));      // told once for all of a kind
   return (
     <article class={'cc stack' + (g.members.some(m => cur && m.id === cur.id) ? ' now' : '')} data-stack={g.mon}>
       <header>
@@ -117,13 +125,14 @@ const Stack = memo(function Stack({ g, curId, act, condFor, setCondFor, openStat
         <button class="x" aria-label={open ? 'Fold the stack' : 'Open the stack'} onClick={() => setOpen(!open)}>{open ? '▾' : '▸'}</button>
       </header>
       <div class="pipsrow" aria-hidden="true">{g.members.map(m => <i key={m.id} class={hpTone(m)} title={m.name + ' ' + m.hp + '/' + m.maxHp} />)}</div>
+      {open && same && <Defence c={g.members[0]} ids={g.members.map(m => m.id)} at={'def:' + g.mon} act={act} open={condFor === 'def:' + g.mon} setOpen={setCondFor} />}
       {open && g.members.map(m => (
         <div key={m.id} class={'mem' + (cur && m.id === cur.id ? ' now' : '') + (picked === m.id ? ' picked' : '') + (isDown(m) ? ' down' : '')} data-cid={m.id}>
           <div class="mem-top">{onPick ? <button class="mem-n who" title="Show it, here and on the map" onClick={() => onPick(m)}>{m.name}</button> : <span class="mem-n">{m.name}</span>}{m.ac != null && <span class="ac sm">{m.ac}</span>}<button class="x" aria-label={'Remove ' + m.name} onClick={() => act(st => E.removeCombatant(st, m.id))}>×</button></div>
           <Bar c={m} onFocus={() => refs.current[m.id] && refs.current[m.id].focus()} />
           <HpInput c={m} act={act} inputRef={el => { refs.current[m.id] = el; }} />
           <Hold c={m} act={act} />
-          <Conds c={m} act={act} open={condFor === m.id} setOpen={setCondFor} />
+          <Conds c={m} act={act} open={openOf(condFor, m.id)} setOpen={setCondFor} line={!same} />
         </div>
       ))}
     </article>
@@ -188,7 +197,7 @@ export function AddCreature({ act, players }) {
   );
 }
 
-export function CombatPanel({ combat, players, openStat, session, onRan, onRecap, say, onPick, picked = '' }) {
+export function CombatPanel({ combat, players, openStat, session, onRan, onRecap, say, onPick, picked = '', hit = null }) {
   const srdList = useSrd();
   const encs = session ? parseEncounters(session.body).filter(e => e.items.length) : [];
   const loadEnc = enc => {
@@ -210,8 +219,13 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
   );
   const [, tick] = useState(0);
   useEffect(() => combat.subscribe(() => tick(x => x + 1)), [combat]);
-  const state = combat.get();
-  const act = useCallback(fn => combat.act(fn), [combat]);
+  const raw = combat.get(), state = raw && raw.combatants.some(c => c.def === undefined) ? { ...raw, combatants: raw.combatants.map(c => (c.def === undefined ? { ...c, def: defFor(c, players) } : c)) } : raw;
+  /* a fight from before 3.6.0 does not say yet what its creatures resist */
+  const act = useCallback(fn => combat.act(st => { st.combatants.forEach(c => { if (c.def === undefined) c.def = defFor(c, playersRef.current); }); fn(st); }), [combat]);
+  const playersRef = useRef(players); playersRef.current = players;
+  const [several, setSeveral] = useState(false);
+  useEffect(() => { if (hit) setSeveral(true); }, [hit && hit.n]);
+  const closeSeveral = () => { setSeveral(false); if (hit) hit.done(); };
   const openRef = useRef(openStat); openRef.current = openStat;
   const openStable = useCallback(id => openRef.current(id), []);
   const pickRef = useRef(onPick); pickRef.current = onPick;
@@ -227,7 +241,22 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
     };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   }, [combat]);
-  const addParty = () => act(st => { for (const p of players) if (!st.combatants.some(c => c.pc && c.name === p.name)) E.addCombatant(st, { name: p.name, init: 0, hp: p.hp ?? 10, maxHp: p.hp ?? 10, ac: p.ac ?? null, pc: true }); });
+  /* Ctrl/Cmd+Z after something was done in Combat takes that back; after a click elsewhere it belongs to the note again. In a box with something typed in it, it is the box's own. */
+  const root = useRef();
+  useEffect(() => {
+    let mine = false;
+    const down = e => { mine = !!(root.current && root.current.contains(e.target)); };
+    const k = e => {
+      const key = e.key.toLowerCase(), t = e.target; if (key === 'escape' && mine) setCondFor('');
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || (key !== 'z' && key !== 'y') || !mine) return;
+      if (t && t !== document.body && !(root.current && root.current.contains(t))) return;
+      if (t && t.tagName === 'INPUT' && t.value && t.type !== 'checkbox') return;
+      e.preventDefault(); if (key === 'y' || e.shiftKey) combat.redo(); else combat.undo();
+    };
+    window.addEventListener('pointerdown', down, true); window.addEventListener('focusin', down, true); window.addEventListener('keydown', k, true);
+    return () => { window.removeEventListener('pointerdown', down, true); window.removeEventListener('focusin', down, true); window.removeEventListener('keydown', k, true); };
+  }, [combat]);
+  const addParty = () => act(st => { for (const p of players) if (!st.combatants.some(c => c.pc && c.name === p.name)) E.addCombatant(st, heroSpec(p)); });
   if (combat.away) {
     const { who, round, up } = combat.away;
     return (
@@ -240,7 +269,7 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
   }
   if (!state) {
     return (
-      <div class="cb cb-empty">
+      <div class="cb cb-empty" ref={root}>
         <h3>No fight running</h3>
         <p>Start with your party, then add the creatures.</p>
         {encBar}
@@ -253,28 +282,30 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
   const groups = groupsOf(state);
   const noInit = state.combatants.some(c => c.pc && !c.init);
   return (
-    <div class="cb" onClick={e => { if (!e.target.closest('.conds')) setCondFor(''); }}>
+    <div class="cb" ref={root} onClick={e => { if (!e.composedPath().some(n => n.classList && n.classList.contains('conds'))) setCondFor(''); }}>
       <div class="cb-top">
         <div class="round"><small>Round</small><b id="cbRound" key={state.round}>{state.round}</b></div>
         <div class="up"><small>{state.opened ? 'Up now' : 'First up'}</small><b key={cur ? cur.id : ''}>{cur ? cur.name : '—'}</b></div>
         <button class="big next" id="cbNext" disabled={!state.combatants.length} onClick={() => combat.next()} title={state.opened ? 'Next turn (N)' : 'Everyone has their initiative: begin with the first (N)'}>{state.opened ? 'Next turn ▶' : 'Begin ▶'}</button>
         <div class="tools">
-          <button id="cbUndo" disabled={!can.undo} onClick={() => combat.undo()} title="Undo the last change">↶ Undo</button>
+          <button id="cbUndo" disabled={!can.undo} onClick={() => combat.undo()} title="Undo the last change (Ctrl or Cmd+Z)">↶ Undo</button>
           <button id="cbRedo" disabled={!can.redo} onClick={() => combat.redo()} title="Redo">↷</button>
+          <button id="cbSeveral" class={several ? 'on' : ''} aria-expanded={several} disabled={!state.combatants.length} onClick={() => (several ? closeSeveral() : setSeveral(true))} title="One spell on several creatures: all of it, half or none for each">Hit several</button>
           <button id="cbRollFoes" onClick={() => act(st => E.rollEnemies(st))} title="Roll initiative for every creature that isn't a player">🎲 Roll enemies</button>
           {players.length > 0 && <button id="cbAddParty" onClick={addParty}>+ Party</button>}
           {onRecap && <button id="cbRecap" onClick={async () => { const md = E.summaryMarkdown(state, new Date().toISOString().slice(0, 10)); if (await onRecap(md, state.recap) === true) combat.mark('recap', md); }} title="Write who is up and who fell into the session notes">Save recap</button>}
           <button id="cbEnd" class="end" onClick={() => combat.end()} title="End the fight (Undo brings it back)">End</button>
         </div>
       </div>
+      {several && <Several state={state} act={act} hit={hit} say={say} onClose={closeSeveral} />}
       {encBar}
       <AddCreature act={act} players={players} />
       {noInit && <div class="hint">Ask the players for their initiative, then click <b>init?</b> on their card to type it in.</div>}
       <Ribbon state={state} act={act} />
       <div class="cards">
         {groups.map(g => g.kind === 'solo'
-          ? <Card key={g.c.id} c={g.c} now={!!cur && g.c.id === cur.id} act={act} open={condFor === g.c.id} setCondFor={setCondFor} openStat={openStable} refs={refs} onPick={pick} picked={picked === g.c.id} />
-          : <Stack key={g.mon} g={g} curId={cur && g.members.some(m => m.id === cur.id) ? cur.id : ''} act={act} condFor={g.members.some(m => m.id === condFor) ? condFor : ''} setCondFor={setCondFor} openStat={openStable} refs={refs} onPick={pick} picked={g.members.some(m => m.id === picked) ? picked : ''} />)}
+          ? <Card key={g.c.id} c={g.c} now={!!cur && g.c.id === cur.id} act={act} open={openOf(condFor, g.c.id)} setCondFor={setCondFor} openStat={openStable} refs={refs} onPick={pick} picked={picked === g.c.id} />
+          : <Stack key={g.mon} g={g} curId={cur && g.members.some(m => m.id === cur.id) ? cur.id : ''} act={act} condFor={condFor === 'def:' + g.mon || g.members.some(m => openOf(condFor, m.id)) ? condFor : ''} setCondFor={setCondFor} openStat={openStable} refs={refs} onPick={pick} picked={g.members.some(m => m.id === picked) ? picked : ''} />)}
       </div>
       {state.log && state.log.length > 0 && <div class="clog" aria-label="What just happened">{state.log.filter(l => l.text).slice(-3).reverse().map((l, i) => <div key={i}><small>R{l.r}</small> {l.text}</div>)}</div>}
     </div>

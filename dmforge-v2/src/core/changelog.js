@@ -7,6 +7,17 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.6.0', date: '2026-12-30', title: 'One spell on several creatures',
+    changes: [
+      ['new', 'Hit several, in Combat: one spell on as many creatures as you like, with all of it, half or none for each. You see what it comes to before you deal it, and one Undo takes it back. Dice such as 8d6 are rolled for you.'],
+      ['new', 'Resistances, immunities and vulnerabilities count. Monsters bring theirs along; for heroes there are three new fields in their note, and dwarves, aasimar and some others have theirs by themselves. Click the line on a card to change it.'],
+      ['new', 'In the box for hit points: "27 fire" looks at resistances, "27 half" is a save that was made.'],
+      ['new', 'Hit… on the map: an area or the picked tokens go straight into Hit several.'],
+      ['fixed', '37 stat blocks lacked resistances, immunities or vulnerabilities, among them Skeleton, Ghost, Mummy and all swarms. They now say what the official rules say.'],
+      ['fixed', 'Ctrl or Cmd+Z in Combat takes back the last change of the fight. Until now only the Undo button did.'],
+    ],
+  },
+  {
     version: '3.5.0', date: '2026-12-30', title: 'Combat by the rules, and nothing given away',
     changes: [
       ['new', 'Your fight is kept on the server, one for each campaign. Open vdm on another device and press "Carry on here" to run it there.'],

@@ -8,7 +8,7 @@ import { atlasPlaces } from '../lib/atlasmaps.js';
 
 /* The Maps page: DMAtlas (a program of its own on the same server, at /dmatlas/) shown in vdm's window. It is opened the first time you come here and then stays as it was
    while you are on other pages, so sound goes on and Undo is still there when you come back. DMAtlas says whether it shows the list of maps or a map, passes on the keys that
-   are vdm's, and on a map says what stands there: { dmatlas: { at: 'list' | 'map', url } }, { dmatlas: { key } }, { dmatlas: { tokens, picked, place } }, { dmatlas: { panel } }, and what is
+   are vdm's, and on a map says what stands there: { dmatlas: { at: 'list' | 'map', url } }, { dmatlas: { key } }, { dmatlas: { tokens, picked, place } }, { dmatlas: { panel } }, { dmatlas: { hit } } (who a spell catches), and what is
    wanted of a room's or a pin's note: { dmatlas: { open: 'note' | 'make' } }, { dmatlas: { makeAll: { name, rooms } } }.
    It reads which campaign is open, and which there are, from window.__vdmMaps. On a map the session can stand beside it (beside.jsx). */
 const BASE = '/dmatlas/', AT = 'vdm:maps:at', NONE = { tokens: [], picked: '', place: null };
@@ -35,7 +35,7 @@ export function MapsPage({ store, shown, left, atMap, onAt, onKey, handle, comba
     if (frame.current) frame.current.contentWindow.postMessage(m, location.origin);
     if (m.vdm === 'notes') for (const ms of [1300, 3600]) setTimeout(() => atlasPlaces({ fresh: true }), ms);   // the map saves itself within a few seconds: the notes and the finder hear of it
   };
-  const beside = atMap && open;
+  const beside = atMap && open, hits = useRef(0), [hit, setHit] = useState(null);      // who a spell caught on the map, until it is dealt or put away
   const now = useRef({}); Object.assign(now.current, { url, open, beside, tab, fighting });
   const tell = () => { const n = now.current; send({ vdm: 'panel', open: n.beside, tab: n.tab, fight: n.fighting }); };
   useEffect(tell, [beside, tab, fighting, there === NONE]);
@@ -75,6 +75,7 @@ export function MapsPage({ store, shown, left, atMap, onAt, onKey, handle, comba
       else if (m.open === 'make') now.current.make(now.current.there.place);
       else if (m.open) now.current.show();
       else if (m.makeAll) now.current.makeAll(m.makeAll);
+      else if (Array.isArray(m.hit)) { setOpen(true); setTab('fight'); setHit({ n: ++hits.current, tokens: m.hit.map(String), done: () => setHit(null) }); }
       else if (m.panel) setOpen(!now.current.open);
       else if (m.key) cb.current.onKey(m.key);
     };
@@ -102,6 +103,6 @@ export function MapsPage({ store, shown, left, atMap, onAt, onKey, handle, comba
   ) : null;
   return <div class={'atlas' + (shown ? '' : left ? ' away left' : ' away') + (atMap ? ' map' : '') + (beside ? ' two' : '')}>
     <iframe id="vdmAtlasFrame" ref={frame} title="Maps" src={first.current} allow="fullscreen; autoplay; clipboard-write" />
-    {beside && shown && <Beside store={store} combat={combat} toast={toast} nudge={nudge} talk={{ ...there, send, make }} tab={tab} setTab={setTab} onClose={() => { setOpen(false); frame.current.contentWindow.focus(); }} sessionPath={sessionPath} setSessionPath={setSessionPath} go={go} here={idOf(url)} />}
+    {beside && shown && <Beside store={store} combat={combat} toast={toast} nudge={nudge} talk={{ ...there, send, make, hit }} tab={tab} setTab={setTab} onClose={() => { setOpen(false); frame.current.contentWindow.focus(); }} sessionPath={sessionPath} setSessionPath={setSessionPath} go={go} here={idOf(url)} />}
   </div>;
 }

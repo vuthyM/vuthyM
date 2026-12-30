@@ -1,6 +1,8 @@
 /* vdm's combat: the fight is kept in one small store (with Undo and Redo for every change, and saved so a refresh never loses it),
    on top of DM Forge's tested rules (initiative, damage with temporary hit points, death saves, conditions, rounds). */
 import * as E from '../../../dmforge-v2/src/core/combat.js';
+import { damageType } from '../../../dmforge-v2/src/core/defence.js';
+export { DAMAGE, damageType, stanceOf, nextStance, takes } from '../../../dmforge-v2/src/core/defence.js';
 export const { CONDITIONS, isDown, deathState } = E;
 
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -77,18 +79,21 @@ export function createCombatStore(storage) {
   return api;
 }
 
-/* what you type in the hit-point box: "7" or "-7" hurts, "7!" is a critical hit, "+7" heals, "t5" gives temporary hit points */
+/* what you type in the hit-point box: "7" or "-7" hurts, "7!" is a critical hit, "+7" heals, "t5" gives temporary hit points.
+   "27 fire" (two letters do) looks at resistances, "27 half" or "27 fire half" is a save that was made */
 export function parseHpEntry(text) {
-  const m = /^\s*([+\-−tT]?)\s*(\d{1,4})\s*(!?)\s*$/.exec(String(text || ''));
+  const m = /^\s*([+\-−tT]?)\s*(\d{1,4})\s*(!?)\s*(?:\/\s*2|([a-z]{2,}))?\s*(half|\/\s*2)?\s*$/i.exec(String(text || ''));
   if (!m) return null;
-  const n = parseInt(m[2], 10), s = m[1];
+  const n = parseInt(m[2], 10), s = m[1], word = (m[4] || '').toLowerCase(), half = !!m[5] || word === 'half' || /\/\s*2/.test(text), type = word && word !== 'half' ? damageType(word) : '';
+  if (word && word !== 'half' && !type) return null;
+  if ((s === '+' || s === 't' || s === 'T') && (word || half || m[3])) return null;
   if (s === '+') return { kind: 'heal', n };
   if (s === 't' || s === 'T') return { kind: 'temp', n };
-  return m[3] ? { kind: 'damage', n, crit: true } : { kind: 'damage', n };
+  return { kind: 'damage', n, ...(m[3] ? { crit: true } : {}), ...(type ? { type } : {}), ...(half ? { half } : {}) };
 }
 export function applyHp(state, id, entry) {
   if (!entry) return;
-  if (entry.kind === 'damage') E.damage(state, id, entry.n, { crit: !!entry.crit });
+  if (entry.kind === 'damage') E.damage(state, id, entry.n, { crit: !!entry.crit, type: entry.type || '', save: entry.half ? 'half' : 'full' });
   else if (entry.kind === 'heal') E.heal(state, id, entry.n);
   else E.setTemp(state, id, entry.n);
 }

@@ -65,7 +65,7 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
     else if (id && id !== now.id) return;
     const next = now ? JSON.parse(JSON.stringify(now)) : E.newCombat();
     const r = applyEdits(next, edits, lastSeen(), (name, e) => { const all = known() || srd, m = (e.ref && all.find(x => x.key === e.ref)) || monsterByName(all, name); return m ? combatSpec(m) : null; });
-    for (const c of next.combatants) if (c.pc && c.ac == null && api.player) { const p = api.player(c.name); if (p && p.ac != null) c.ac = p.ac; }   // a player who joined from the map: what the map does not know
+    for (const c of next.combatants) if (c.pc && c.ac == null && api.player) { const p = api.player(c.name); if (p && p.ac != null) c.ac = p.ac; if (p && p.def && !c.def) c.def = p.def; }   // a player who joined from the map: what the map does not know
     seen = r.seen; seenOf = next.id; next.seen = r.seen;
     if (r.stepped) combat.stepped();
     if (r.changed) combat.act(st => { for (const k of Object.keys(st)) delete st[k]; Object.assign(st, next); });     // one step for Undo

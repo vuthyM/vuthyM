@@ -6,7 +6,7 @@ import { Editor } from './editor.jsx';
 import { useSrd, playersOf } from './panels.jsx';
 import { renderBlock } from '../lib/render.js';
 import { E } from '../lib/combatx.js';
-import { KIND, refOf, fromMonster, fromNpc, fromPlayer, fromFighter, apart, whoIs } from '../lib/beside.js';
+import { caughtOf, KIND, refOf, fromMonster, fromNpc, fromPlayer, fromFighter, apart, whoIs } from '../lib/beside.js';
 import { atlasMaps, mapsNow, mapsFor, mapOfNote } from '../lib/atlasmaps.js';
 import { searchMonsters, statBlockMarkdown, combatSpec, crLabel, SRD_CREDIT } from '../../../dmforge-v2/src/core/monsters.js';
 import { placeName, noteOf } from '../lib/mapnotes.js';
@@ -41,7 +41,7 @@ function Fight({ combat, players, store, note, toast, talk, look, picked }) {
       {can.length > 0 && <div class="bs-off">{st
         ? <p>On the map, not in the fight: {names(can)}. <button class="link" id="bsJoin" onClick={() => send({ vdm: 'join', tokens: can.map(t => t.id) })}>Add {can.length === 1 ? 'it' : 'them'}</button></p>
         : <p>{can.length === 1 ? 'One creature stands' : can.length + ' creatures stand'} on the map: {names(can)}. <button class="link" id="bsJoin" onClick={() => send({ vdm: 'join', tokens: can.map(t => t.id) })}>Start the fight with {can.length === 1 ? 'it' : 'them'}</button></p>}</div>}
-      <CombatPanel combat={combat} players={players} session={note} onRan={ran} onRecap={recap} say={toast} picked={cid || ''} openStat={k => look({ name: '', ref: k })} onPick={c => { look({ name: c.name, ref: refOf(c), side: c.pc ? 'pc' : 'foe' }); send({ vdm: 'go', fight: c.id, token: c.token }); }} />
+      <CombatPanel combat={combat} players={players} session={note} onRan={ran} onRecap={recap} say={toast} picked={cid || ''} hit={talk.hit && { ...talk.hit, ids: caughtOf(st, talk.tokens, talk.hit.tokens) }} openStat={k => look({ name: '', ref: k })} onPick={c => { look({ name: c.name, ref: refOf(c), side: c.pc ? 'pc' : 'foe' }); send({ vdm: 'go', fight: c.id, token: c.token }); }} />
     </div>
   );
 }

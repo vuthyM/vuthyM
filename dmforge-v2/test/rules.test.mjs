@@ -85,3 +85,28 @@ test('P15: the table is told who is down and how the death saves stand', () => {
   const [s, h] = hana(1); C.damage(s, h.id, 1); C.deathSave(s, h.id, 'fail');
   const [a, b] = tableView(s).list; assert.deepEqual([a.down, a.saves, 'down' in b], ['dying', [0, 1], false]);
 });
+
+test('one spell on several: half on a save, then immunity, resistance and vulnerability, each rounded down (C18, C19)', async () => {
+  const { damageAll, setStance, newCombat, addCombatant, damage } = C, { takes } = await import('../src/core/defence.js'), { loadSrd, combatSpec } = await import('../src/core/monsters.js');
+  const book = await loadSrd(), of = n => combatSpec(book.find(m => m.n === n)), st = newCombat(); addCombatant(st, { ...of('Ogre'), init: 9 }); addCombatant(st, { ...of('Goblin Warrior'), init: 5, count: 3 });
+  const [o, ...g] = st.combatants; damageAll(st, [{ id: o.id, save: 'half' }, ...g.map(c => ({ id: c.id, save: 'full' }))], 27, { type: 'fire' }); assert.equal(o.hp, 55); assert.deepEqual(g.map(c => c.hp), [0, 0, 0]);
+  const c = { conds: [], def: { r: ['fire'], i: ['poison'], v: ['cold'], a: ['acid'], notes: [] } };
+  assert.equal(takes(c, 27).n, 27); assert.equal(takes({ conds: [] }, 27, { type: 'fire', save: 'half' }).n, 13); assert.equal(takes(c, 27, { type: 'fire', save: 'half' }).n, 6);
+  assert.equal(takes(c, 27, { type: 'poison' }).n, 0); assert.equal(takes(c, 27, { type: 'cold', save: 'half' }).n, 26); assert.equal(takes(c, 27, { type: 'acid', save: 'half' }).heal, 13); assert.equal(takes({ conds: ['Petrified'] }, 27, {}).n, 13);
+  assert.equal(takes({ conds: [], def: { r: ['fire'], i: [], v: ['fire'], a: [], notes: [] } }, 27, { type: 'fire' }).n, 26, 'both: first half, then double');
+  const h = newCombat(); addCombatant(h, { name: 'Brok', init: 1, hp: 0, maxHp: 10, pc: true, def: { r: [], i: ['fire'], v: [], a: [], notes: [] } }); const b = h.combatants[0];
+  damage(h, b.id, 9, { type: 'fire' }); assert.equal(b.ds.f, 0, 'nothing got through: no failed death save'); damage(h, b.id, 9, { type: 'cold' }); assert.equal(b.ds.f, 1);
+  const w = newCombat(); addCombatant(w, { name: 'Sel', init: 1, hp: 60, maxHp: 60, pc: true }); const s = w.combatants[0]; s.conds = ['Concentrating']; setStance(w, s.id, 'fire', 'r');
+  damage(w, s.id, 44, { type: 'fire' }); assert.equal(s.hp, 38); assert.deepEqual(s.saves, [11], 'the DC follows what got through'); damage(w, s.id, 10); assert.equal(s.hp, 28, 'without a type a number counts as it stands');
+  setStance(w, s.id, 'fire', ''); damage(w, s.id, 10, { type: 'fire' }); assert.equal(s.hp, 18);
+});
+
+test('resistances as they are written: conditions of the rules are not counted, the 2024 line of both immunities is, and the monster book has what the SRD says', async () => {
+  const { readTypes, damageType, DAMAGE } = await import('../src/core/defence.js'), { loadSrd, combatSpec, noteMonster } = await import('../src/core/monsters.js'), { SRD_DEFENCES } = await import('../src/data/srd-defences.js');
+  assert.deepEqual(readTypes('cold; bludgeoning, piercing, and slashing from nonmagical attacks'), { types: ['cold'], notes: ['bludgeoning, piercing, and slashing from nonmagical attacks'] });
+  assert.deepEqual(readTypes('Fire, Poison; Charmed, Poisoned').types, ['fire', 'poison']); assert.deepEqual(readTypes('all damage').types, ['all']); assert.deepEqual(readTypes('').types, []);
+  assert.equal(new Set(DAMAGE.map(t => t.slice(0, 2))).size, 13); assert.equal(damageType('fi'), 'fire'); assert.equal(damageType('f'), ''); assert.equal(damageType('sword'), '');
+  const book = await loadSrd(), of = n => combatSpec(book.find(m => m.n === n)).def; assert.ok(Object.keys(SRD_DEFENCES).every(id => book.some(m => m.id === id)), 'every correction finds its creature');
+  assert.deepEqual(of('Skeleton'), { r: [], i: ['poison'], v: ['bludgeoning'], a: [], notes: [] }); assert.ok(of('Ghost').r.includes('slashing') && of('Mummy').v.includes('fire') && of('Swarm of Rats').r.length === 3); assert.equal(of('Ogre'), null); assert.deepEqual(of('Iron Golem').a, ['fire']); assert.equal(of('Rakshasa').v.length, 0);
+  const own = combatSpec(noteMonster({ name: 'Bog Thing', path: 'x', fm: {}, body: '**AC** 12\n\n**Damage Resistances** cold, acid  \n**Damage Immunities** poison  \n**Condition Immunities** charmed' })).def; assert.deepEqual([own.r, own.i], [['cold', 'acid'], ['poison']]);
+});

@@ -37,3 +37,6 @@ export function whoIs(t, { note, byName, book }) {
   const m = book && monsterByName(book, t.name);
   return m ? (m.src === 'note' ? { note: note(m.path) || null, mon: m } : { mon: m }) : null;
 }
+
+/* who of the fight stands on the map as these tokens: one put there from here says whose it is (fight), one that joined from there is known by its token */
+export const caughtOf = (state, tokens, ids) => (state ? state.combatants : []).filter(c => ids.includes(c.token) || tokens.some(t => t.fight === c.id && ids.includes(t.id))).map(c => c.id);

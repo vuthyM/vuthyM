@@ -1,11 +1,20 @@
 # Combat in vdm: what it counts, and this table's own rules
 
-vdm follows the 2024 rules for what it works out by itself. Everything can be changed by hand and undone (Ctrl/Cmd+Z).
+vdm follows the 2024 rules for what it works out by itself. Everything can be changed by hand and undone (Undo, or Ctrl/Cmd+Z after you clicked or typed in Combat).
 
 ## Hit points
 - In the box of a creature: `7` or `-7` is damage, `+5` heals, `t5` gives temporary hit points, `7!` is damage from a critical hit. On the map `12` sets the hit points and `-7` is damage.
 - Temporary hit points go first and do not add up: the larger number stays.
 - **Bloodied** shows at half the hit points or fewer.
+
+## One spell on several, half damage, resistances
+- **Hit several:** how much (a number, or dice such as `8d6`), of what, and for each creature Full, Half (it made its save) or None. What it comes to stands beside each before you deal it. One Undo takes all of it back.
+- **From the map:** pick an area or several tokens and press **Hit…**; whoever is caught is in the list. Whoever is not in the fight yet has to be added first (Add them, above the fight).
+- The order is the rules' own: half on the save, then immunity, resistance (half), vulnerability (double), rounded down each time. 27 fire on a creature that resists fire and made its save: 27, 13, 6.
+- For one creature: `27 fire`, `27 half`, `27 fire half` in its box (two letters of the type do). **A number without a type counts as it stands:** nothing is halved that you did not ask for. In Hit several a Petrified creature resists everything, also without a type.
+- Monsters bring theirs along. A hero's come from the note (Resistances, Immunities, Vulnerabilities), else from the race where that is certain: dwarves, aasimar, dragonborn with a colour, tieflings with a legacy.
+- Click the line on a card, or + and Resistances…, to change it in this fight. A golem that absorbs a type is healed by it.
+- What holds only under a condition ("from nonmagical attacks") is shown and not counted. On the map `-27/2` is half; types count only in vdm. Players never see what a creature resists.
 
 ## At 0 hit points
 - A hero falls Unconscious and Prone. When what is left over of the damage is as much as the hero's maximum, the hero dies at once. A monster at 0 is out.
@@ -30,4 +39,4 @@ vdm follows the 2024 rules for what it works out by itself. Everything can be ch
 - **Diagonals** count as one square, as in the rules' own basic way.
 
 ## What vdm leaves to the DM
-Surprise, resistances and immunities, half damage for a whole group in the fight list, Legendary Actions and Resistance, recharge, limited uses, when a condition ends, and a second concentration spell. It shows what the stat block says and counts nothing of it.
+Surprise, traits such as Evasion (use None), Legendary Actions and Resistance, recharge, limited uses, when a condition ends, and a second concentration spell. It shows what the stat block says and counts nothing of it.

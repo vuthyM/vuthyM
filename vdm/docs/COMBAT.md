@@ -52,5 +52,16 @@ vdm follows the 2024 rules for what it works out by itself. Everything can be ch
 - **Surprised** (before Begin): monsters are rolled again and keep the lower number; players roll twice.
 - **Knocked out, not dead** is on a monster that has just fallen: Unconscious at 1 hit point.
 
+## Moving on the map
+- Drag a token in a fight: the label says how far, how far it counts, and turns red when it is more than the speed (needs Dash) or than twice the speed (too far). Moves earlier in the turn count; undone ones do not.
+- It also names whose reach is left without Disengage, and says why somebody's speed is 0. The map only tells you. It never stops a move.
+- Rubble, mud, swamp, snow, ice and water count twice. Play, Rough ground changes that for a map; an area can be rough too. Flying creatures are not slowed.
+- Speeds, reach and senses come from the stat block, and from Speed and Other senses in a character's note. Type others in the token's box.
+
+## Darkness, fog and other senses
+- An area can be Darkness or Fog: nobody sees into it or through it, darkvision neither. Choosing the look Shadow or Mist sets it for you; Seen through turns it off.
+- Truesight sees through darkness, blindsight through both, but not through walls. Tremorsense feels who stands on the ground. For Devil's Sight, give the token Truesight.
+- Concentration… on an area names who keeps it there. It goes when their concentration ends or they begin another such spell.
+
 ## What vdm leaves to the DM
 Traits such as Evasion (use None in Hit several) and abilities no stat block line describes.

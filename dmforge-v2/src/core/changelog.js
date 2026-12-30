@@ -7,6 +7,16 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.8.0', date: '2026-12-30', title: 'Moving and seeing',
+    changes: [
+      ['new', 'Drag a token in a fight and the map says when it is farther than its speed, whose reach it leaves, and why it cannot move at all. It never stops the move.'],
+      ['new', 'Rubble, mud, swamp, snow, ice and water count twice. Play, Rough ground changes that for a map, and an area can be rough as well.'],
+      ['new', 'An area can be Darkness or Fog that nobody sees through, with darkvision neither. Shadow and Mist are so by themselves.'],
+      ['new', 'Blindsight, truesight and tremorsense, from the stat block, from the character\u2019s note, or set on the token under Eyes.'],
+      ['new', 'Concentration on an area: it goes from the map when the concentration ends or another such spell begins.'],
+    ],
+  },
+  {
     version: '3.7.0', date: '2026-12-30', title: 'Boss fights',
     changes: [
       ['new', 'Legendary actions by name: on the others\u2019 turns Combat shows who can still take one. Legendary Resistance, uses a day (spells too) and the lair are counted on the card.'],

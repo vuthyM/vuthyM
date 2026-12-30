@@ -15,5 +15,11 @@ version="$(tr -d '\n' < dmforge-v2/VERSION)"
 git branch -D dmforge-release-tmp >/dev/null 2>&1 || true
 git subtree split --prefix=dmforge-v2 -b dmforge-release-tmp >/dev/null
 trap 'git branch -D dmforge-release-tmp >/dev/null 2>&1 || true' EXIT
+# Build and start it from a clean copy of exactly what is published, the way the server does (Dockerfile). A file that exists only on this
+# machine passes every test here and still stops the server from installing: 3.6.0 to 3.8.0 went out like that.
+clean="$(mktemp -d)"
+trap 'rm -rf "$clean"; git branch -D dmforge-release-tmp >/dev/null 2>&1 || true' EXIT
+git archive dmforge-release-tmp | tar -x -C "$clean"
+bash "$clean/tools/check-install.sh" "$clean" || { echo "NOT released: $version does not install from a clean copy."; exit 1; }
 git push origin dmforge-release-tmp:refs/heads/dmforge-release
 echo "Released $version to dmforge-release. The server installs it within about a minute."

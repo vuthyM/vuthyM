@@ -12,6 +12,7 @@ export const CHANGELOG = [
       ['new', 'Present can follow the turn: it goes to each hero in turn, says whose turn it is, and shows only what that hero sees. The eye beside Present switches it: the party, whose turn it is, or one hero.'],
       ['new', 'On a creature\u2019s turn, or when the hero is unconscious, Present shows the party\u2019s view.'],
       ['improved', 'The map\u2019s toolbar has room for all its buttons on every laptop, also inside vdm.'],
+      ['fixed', 'On a slow computer the first letters of a new pin\u2019s, room\u2019s or label\u2019s name could be taken for shortcuts.'],
     ],
   },
   {

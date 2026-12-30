@@ -7,6 +7,21 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.4.0', date: '2026-12-30', title: 'Softer light, and how far each hero sees',
+    changes: [
+      ['new', 'Heroes see 18 m in good light instead of the whole map. Change it for a map with "Sees 18 m" under Light, or for one hero.'],
+      ['new', 'Two new fields on a player note: Darkvision (m) and Sight in good light (m). Left empty, darkvision follows from the race. The same settings are on the token, under Eyes.'],
+      ['new', 'The players\' screen has an End turn button too, when players may end their own turn.'],
+      ['improved', 'The edges of light, sight and fog of war fade softly instead of stopping in squares, on every screen.'],
+      ['improved', 'The laser is drawn much faster.'],
+      ['fixed', 'End turn was missing for heroes that stood on the map before the fight began.'],
+      ['fixed', 'The laser and the ruler did not reach the players\' phones.'],
+      ['fixed', 'Light and sight went into solid rock beside water and grass.'],
+      ['fixed', 'A hero dropped in the rock was stuck there. It now comes to the nearest floor (hold Alt to put it anywhere), and one already in the rock can walk out.'],
+      ['fixed', 'A faint strip of unexplored map showed along the edge of the Table screen.'],
+    ],
+  },
+  {
     version: '3.3.0', date: '2026-12-30', title: 'Redraw a picture as a map',
     changes: [
       ['new', 'Redraw it: choose a painted battle map under "From a picture" and get a second map that DMAtlas draws itself, with walls, doors, water, torchlight, stairs and most furniture. Everything in it can be moved and changed. The picture stays as its own map.'],

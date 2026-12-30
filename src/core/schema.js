@@ -24,6 +24,8 @@ export const TYPES = {
       { key: 'ac', label: 'AC', kind: 'number', aliases: ['armor class'] },
       { key: 'init', label: 'Initiative bonus', kind: 'number', aliases: ['initiative', 'initiative bonus'] },
       { key: 'perception', label: 'Passive Perception', kind: 'number', aliases: ['passive perception', 'pp', 'passive'] },
+      { key: 'darkvision', label: 'Darkvision (m)', kind: 'number', aliases: ['dark vision'] },
+      { key: 'sight', label: 'Sight in good light (m)', kind: 'number', aliases: ['vision', 'sight distance'] },
       { key: 'gold', label: 'Gold', kind: 'number', aliases: ['gp'] },
       { key: 'xp', label: 'XP', kind: 'number', aliases: ['experience'] },
     ],

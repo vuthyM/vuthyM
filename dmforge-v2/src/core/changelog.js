@@ -7,6 +7,14 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.3.0', date: '2026-12-30', title: 'Redraw a picture as a map',
+    changes: [
+      ['new', 'Redraw it: choose a painted battle map under "From a picture" and get a second map that DMAtlas draws itself, with walls, doors, water, torchlight, stairs and most furniture. Everything in it can be moved and changed. The picture stays as its own map.'],
+      ['new', 'Also in the map editor, under Map, on every map made from a picture. There you can say whether it is a cave or built rooms.'],
+      ['new', 'When the grid of a picture is hard to see, it asks how many squares wide the picture is.'],
+    ],
+  },
+  {
     version: '3.2.0', date: '2026-12-29', title: 'Furniture you can stretch, and bones',
     changes: [
       ['new', 'Three new things to place on a map: bones (two skeletons, a heap, a skull), an armchair and a sofa.'],

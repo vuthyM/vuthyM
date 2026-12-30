@@ -38,5 +38,19 @@ vdm follows the 2024 rules for what it works out by itself. Everything can be ch
 - **Sight in good light ends at 18 m.** The rules set no such limit. Decided by the owner on 30 December 2026. Change it for a map ("Sees 18 m") or for one hero; a lit place in the dark is seen from farther away.
 - **Diagonals** count as one square, as in the rules' own basic way.
 
+## Bosses, and what is counted
+- **Legendary actions** stand by name above the fight while others have their turn; those that can be taken once until its next turn are greyed after that. They are back when its own turn starts. The dots on the card work too: a full one uses, an empty one gives back.
+- **Legendary Resistance and uses a day**, spells of the stat block included, are dots as well. **In its lair** adds one legendary action and one Legendary Resistance.
+- **Recharge:** used up, it is rolled for when its turn starts, and the number is shown. Ready / Used can be changed by hand.
+- Anything else: + on the card, *Attacks and uses...*, then `Fire Breath 5-6`, `Misty Step 3` or `Legendary actions 3`. The same is read from the text of your own monster notes.
+- **Attacks** are on the card on its turn (else under *Attacks and uses...*). Roll the d20 or type the number from the table; with a natural 20 the dice are rolled twice. Damage that only comes with advantage is added by a button.
+
+## Conditions
+- Tap the name: what it does, and *Remind me when it ends*. "Its next turn" or the turn of whoever is up now. Nothing is taken off by itself: when it is time, you are asked.
+- *Something else* takes any text, such as Blessed.
+- **Concentrating:** write the spell beside it. *New spell* ends the one before.
+- **Surprised** (before Begin): monsters are rolled again and keep the lower number; players roll twice.
+- **Knocked out, not dead** is on a monster that has just fallen: Unconscious at 1 hit point.
+
 ## What vdm leaves to the DM
-Surprise, traits such as Evasion (use None), Legendary Actions and Resistance, recharge, limited uses, when a condition ends, and a second concentration spell. It shows what the stat block says and counts nothing of it.
+Traits such as Evasion (use None in Hit several) and abilities no stat block line describes.

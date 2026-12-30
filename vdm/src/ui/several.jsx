@@ -8,7 +8,7 @@ export const STANCE = { r: 'resists', i: 'immune', v: 'vulnerable', a: 'absorbs'
 const up1 = s => s[0].toUpperCase() + s.slice(1);
 const PARTS = [['', 'None'], ['half', 'Half'], ['full', 'Full']];
 
-export function Several({ state, act, hit, onClose, say }) {
+export function Several({ state, act, hit, pre, onClose, say }) {
   const [text, setText] = useState(''), [type, setType] = useState(''), [who, setWho] = useState({}), [rolled, setRolled] = useState('');
   const box = useRef(), met = useRef({ n: 0, ids: new Set() });
   const list = state.combatants.filter(c => !isDown(c)), here = list.filter(c => who[c.id]);
@@ -20,6 +20,7 @@ export function Several({ state, act, hit, onClose, say }) {
     const fresh = !m.ids.size; add.forEach(c => m.ids.add(c.id));
     setWho(w => ({ ...(fresh ? {} : w), ...Object.fromEntries(add.map(c => [c.id, 'full'])) }));
   }, [hit && hit.n, hit && hit.ids.join()]);
+  useEffect(() => { if (pre) { setText(pre.text); setType(pre.type); setRolled(''); setWho({}); } }, [pre && pre.n]);
   const n = /^\s*\d{1,4}\s*$/.test(text) ? +text : 0, dice = !n && rollable(text);
   const set = (ids, v) => setWho(w => { const o = { ...w }; for (const id of ids) if (v) o[id] = v; else delete o[id]; return o; });
   const roll = () => { const r = rollExpr(text); if (r) { setRolled(text.trim() + ' = ' + r.total); setText(String(r.total)); } };
@@ -28,7 +29,10 @@ export function Several({ state, act, hit, onClose, say }) {
     if (dice) return roll();
     if (!n || !here.length) return;
     const told = here.map(c => { const t = takes(c, n, { type, save: who[c.id] }); return c.name + ' ' + (t.heal ? '+' + t.heal : '−' + t.n); });
-    act(st => E.damageAll(st, here.map(c => ({ id: c.id, save: who[c.id] })), n, { type }));
+    act(st => {
+      E.damageAll(st, here.map(c => ({ id: c.id, save: who[c.id] })), n, { type });
+      const by = pre && st.combatants.find(c => c.id === pre.id), i = by ? (by.uses || []).findIndex(u => u.name === pre.name && u.left > 0) : -1; if (i >= 0) E.useAbility(st, by.id, i);      // the breath is used
+    });
     if (say) say(n + (type ? ' ' + type : '') + ' damage. ' + told.slice(0, 6).join(', ') + (told.length > 6 ? ' and ' + (told.length - 6) + ' more' : '') + '.');
     onClose();
   };
@@ -41,6 +45,7 @@ export function Several({ state, act, hit, onClose, say }) {
         {rolled && <small class="muted">{rolled}</small>}
         <button type="button" class="x" aria-label="Close" onClick={onClose}>×</button>
       </div>
+      {pre && <p class="sv-pre" id="svPre"><b>{pre.who}: {pre.name}</b> {pre.save} save, DC {pre.dc}{pre.half ? ', half if they make it' : ', nothing if they make it'}{pre.more.length ? '. Then deal ' + pre.more.map(p => (p.dice || p.n) + ' ' + p.type).join(' and ') + ' as well' : ''}</p>}
       <div class="sv-types" role="group" aria-label="Type of damage">{DAMAGE.map(t => <button key={t} type="button" data-type={t} aria-pressed={type === t} class={type === t ? 'on' : ''} onClick={() => setType(type === t ? '' : t)}>{up1(t)}</button>)}</div>
       <div class="sv-quick">
         {foes.length > 0 && <button type="button" id="svFoes" aria-pressed={all(foes)} class={all(foes) ? 'on' : ''} onClick={() => set(foes, all(foes) ? '' : 'full')}>All enemies</button>}

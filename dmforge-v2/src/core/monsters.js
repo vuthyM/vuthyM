@@ -4,6 +4,7 @@
    This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at
    https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License,
    available at https://creativecommons.org/licenses/by/4.0/legalcode. */
+import { legendaryOf, usesOf } from './powers.js';
 import { SRD_DEFENCES } from '../data/srd-defences.js';
 import { defencesOf } from './defence.js';
 import { SRD_GZ_B64 } from '../data/srd-monsters.js';
@@ -107,11 +108,12 @@ export function hpOf(m, rolled) {
   if (rolled && m.hd) { const r = rollExpr(String(m.hd)); if (r && r.total > 0) return r.total; }
   return m.hp ?? 1;
 }
+const plainList = s => String(s || '').split(/[,;]/).map(x => x.trim()).filter(Boolean);
 /* what the combat tracker is given for one creature of this kind */
 export function combatSpec(m, { roll = false } = {}) {
   const hp = Math.max(1, hpOf(m, roll));
-  const la = (m.la || []).length ? 3 : 0;
-  return { name: m.n, hp, maxHp: hp, ac: m.ac ?? null, bonus: m.ini ?? 0, mon: m.key, legendary: la, def: defencesOf(m), uses: (m.uses || []).map(u => ({ name: u[0], kind: u[1], n: u[2] })) };
+  const la = legendaryOf(m);
+  return { name: m.n, hp, maxHp: hp, ac: m.ac ?? null, bonus: m.ini ?? 0, mon: m.key, legendary: la ? la.n : 0, leg: la, def: defencesOf(m), uses: usesOf(m), ...(m.ci ? { ci: plainList(m.ci) } : {}) };
 }
 
 /* ---------- the stat block as markdown ---------- */

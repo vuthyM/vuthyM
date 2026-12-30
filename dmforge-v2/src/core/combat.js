@@ -12,7 +12,7 @@ const drop = (c, k) => { const i = c.conds.indexOf(k); if (i >= 0) c.conds.splic
 /* whether what a creature has now ends its concentration: Incapacitated in any way, or dead */
 function letGo(state, c) {
   if (!has(c, 'Concentrating') || !(has(c, 'Incapacitated') || isDown(c) || (c.pc && c.hp <= 0))) return;
-  drop(c, 'Concentrating'); delete c.saves;
+  takeOff(c, 'Concentrating');
   logEvent(state, c.name + ' is no longer Concentrating');
 }
 function put(state, c, k) {
@@ -26,7 +26,8 @@ function put(state, c, k) {
 function takeOff(c, k) {
   if (!drop(c, k)) return;
   if (k === 'Exhaustion') delete c.exh;
-  if (k === 'Concentrating') delete c.saves;
+  if (k === 'Concentrating') { delete c.saves; delete c.spell; }
+  if (c.ends) delete c.ends[k];
   if (k === 'Incapacitated') delete c.inc;
   if (c.inc && !OUT.some(x => has(c, x))) { drop(c, 'Incapacitated'); delete c.inc; }
 }
@@ -82,7 +83,7 @@ function sortKeepTurn(state) {
 }
 
 /* init: a number, or 'roll' to roll d20 + bonus separately for every creature added */
-export function addCombatant(state, { name, init, hp = 1, maxHp, ac = null, pc = false, count = 1, bonus = 0, mon = '', legendary = 0, uses = [], def = null }) {
+export function addCombatant(state, { name, init, hp = 1, maxHp, ac = null, pc = false, count = 1, bonus = 0, mon = '', legendary = 0, leg = null, uses = [], def = null, ci = null }) {
   const n = Math.max(1, Math.min(30, count));
   const b = Number(bonus) || 0;
   const made = [];
@@ -96,8 +97,8 @@ export function addCombatant(state, { name, init, hp = 1, maxHp, ac = null, pc =
       bonus: b,
       hp: Number(hp) || 0, maxHp: Number(maxHp ?? hp) || Number(hp) || 0, ac, pc: !!pc, conds: [], order: state.seq++,
       temp: 0, ds: { s: 0, f: 0 }, reaction: false, note: '', mon: mon || '', def: def || null,
-      leg: legendary > 0 ? { n: legendary, max: legendary } : null,
-      uses: (uses || []).map(u => ({ name: u.name, kind: u.kind === 'day' ? 'day' : 'recharge', n: Number(u.n) || 0, left: u.kind === 'day' ? Number(u.n) || 0 : 1 })),
+      leg: legendary > 0 ? { n: legendary, max: legendary, ...(leg ? { lair: leg.lair || 0, acts: leg.acts || [], did: [] } : {}) } : null, ...(ci && ci.length ? { ci } : {}),
+      uses: (uses || []).map(u => ({ name: u.name, kind: u.kind === 'day' ? 'day' : 'recharge', n: Number(u.n) || 0, left: u.kind === 'day' ? Number(u.n) || 0 : 1, ...(u.lair ? { lair: u.lair } : {}) })),
     });
   }
   state.combatants.push(...made);
@@ -105,11 +106,22 @@ export function addCombatant(state, { name, init, hp = 1, maxHp, ac = null, pc =
   for (const c of made) logEvent(state, c.name + ' joined the fight (initiative ' + c.init + ')', { setup: true });
 }
 
+/* a surprised creature rolls its initiative with disadvantage; once: what it would have been, so that taking the surprise back takes that back too */
+const first = c => { const a = rollInit(c.bonus || 0); if (!c.sur) { delete c.once; return a; } c.once = a; return Math.min(a, rollInit(c.bonus || 0)); };
+export function setSurprised(state, id, on) {
+  const c = state.combatants.find(x => x.id === id);
+  if (!c || !!c.sur === !!on) return;
+  if (on) { c.sur = true; if (!c.pc) { c.once = c.init; c.init = Math.min(c.init, rollInit(c.bonus || 0)); } }
+  else { delete c.sur; if (c.once !== undefined) c.init = c.once; delete c.once; }
+  sortKeepTurn(state);
+  logEvent(state, c.name + (on ? ' is surprised (disadvantage on initiative): ' : ' is not surprised: ') + c.init, { setup: true });
+}
+
 /* rolls (or re-rolls) one creature's initiative; returns the new value */
 export function rollFor(state, id) {
   const c = state.combatants.find(x => x.id === id);
   if (!c) return null;
-  const v = rollInit(c.bonus || 0);
+  const v = first(c);
   c.init = v;
   sortKeepTurn(state);
   logEvent(state, c.name + ' rolled initiative: ' + v, { setup: true });
@@ -118,7 +130,7 @@ export function rollFor(state, id) {
 /* rolls initiative for every creature that is not a player character */
 export function rollEnemies(state) {
   let n = 0;
-  for (const c of state.combatants) if (!c.pc) { c.init = rollInit(c.bonus || 0); n++; }
+  for (const c of state.combatants) if (!c.pc) { c.init = first(c); n++; }
   sortKeepTurn(state);
   logEvent(state, 'Rolled initiative for ' + n + ' enem' + (n === 1 ? 'y' : 'ies') + '. ' + initLine(state), { setup: true });
   return n;
@@ -169,6 +181,16 @@ export function damage(state, id, amount, { crit = false, type = '', save = 'ful
   if (out && c.ds.f < 3) put(state, c, 'Unconscious');
   letGo(state, c);
   if (total > 0 && has(c, 'Concentrating')) { const dc = holdDC(total); c.saves = [...(c.saves || []), dc]; logEvent(state, c.name + ' is Concentrating: Constitution save, DC ' + dc); }
+}
+/* one hit with damage of one or more types: it is one hit, so one failed death save and one save to concentrate. parts: [{ n, type }]; by: "Ogre, Greatclub" */
+export function hitWith(state, id, list, { crit = false, by = '' } = {}) {
+  const c = state.combatants.find(x => x.id === id);
+  if (!c) return;
+  const got = list.map(p => ({ ...p, ...takes(c, p.n, { type: p.type }) }));
+  const total = got.reduce((a, g) => a + g.n, 0), up = got.reduce((a, g) => a + g.heal, 0);
+  logEvent(state, (by ? by + ': ' : '') + (crit ? 'critical hit on ' : 'hits ') + c.name + ', ' + list.map((p, i) => p.n + (p.type ? ' ' + p.type : '') + (got[i].why.length ? ' (' + got[i].why.join(', ') + ')' : '')).join(' + '));
+  if (up) heal(state, id, up);
+  if (total) damage(state, id, total, { crit });
 }
 /* one spell or breath on several at once. who: [{ id, save: 'full' | 'half' }] */
 export function damageAll(state, who, amount, { type = '' } = {}) {
@@ -263,13 +285,43 @@ export function legendary(state, id, delta) {
   if (c.leg.n < before) logEvent(state, c.name + ' used a legendary action (' + c.leg.n + '/' + c.leg.max + ' left)');
   else if (c.leg.n > before) logEvent(state, c.name + ' got a legendary action back (' + c.leg.n + '/' + c.leg.max + ')');
 }
+/* one of its legendary actions by name; it costs one or more, and some can be taken only once until its next turn */
+export function legendaryAct(state, id, name) {
+  const c = state.combatants.find(x => x.id === id), a = c && c.leg && (c.leg.acts || []).find(x => x.name === name);
+  if (!a || c.leg.n < a.cost || (a.once && (c.leg.did || []).includes(name))) return;
+  c.leg.n -= a.cost; c.leg.did = [...(c.leg.did || []), name];
+  logEvent(state, c.name + ' took the legendary action ' + name + ' (' + c.leg.n + '/' + c.leg.max + ' left)');
+}
+/* in its lair a creature has one legendary action and one Legendary Resistance more */
+export function setLair(state, id, on) {
+  const c = state.combatants.find(x => x.id === id);
+  if (!c || !!c.lair === !!on) return;
+  const by = on ? 1 : -1, more = u => { const d = (u.lair - (u.base ?? u.n)) * by; if (on) u.base = u.n; u.n += d; u.left = Math.max(0, u.left + d); if (!on) delete u.base; };
+  if (c.leg && c.leg.lair) { const d = on ? c.leg.lair - c.leg.max : (c.leg.base ?? c.leg.max) - c.leg.max; if (on) c.leg.base = c.leg.max; else delete c.leg.base; c.leg.max += d; c.leg.n = Math.max(0, Math.min(c.leg.max, c.leg.n + d)); }
+  for (const u of c.uses || []) if (u.lair) more(u);
+  if (on) c.lair = true; else delete c.lair;
+  logEvent(state, c.name + (on ? ' is in its lair' : ' is not in its lair'), { setup: true });
+}
+/* counted by hand: "Fire Breath 5-6" recharges, "Misty Step 3" is three a day, "Legendary actions 3" are legendary actions. Returns whether it could be read */
+export function addUse(state, id, text) {
+  const c = state.combatants.find(x => x.id === id), m = /^\s*(\S.*?)[\s(]+(?:recharge\s*)?(\d{1,2})(\s*[-\u2013]\s*6)?(?:\s*\/\s*day)?\)?\s*$/i.exec(String(text || ''));
+  if (!c || !m || !+m[2]) return false;
+  const name = m[1].replace(/\s*\($/, '').slice(0, 60), n = +m[2];
+  if (/^legendary actions?$/i.test(name)) c.leg = { ...(c.leg || { acts: [], did: [], lair: 0 }), n, max: n };
+  else c.uses = [...(c.uses || []).filter(u => u.name.toLowerCase() !== name.toLowerCase()), { name, kind: m[3] ? 'recharge' : 'day', n: m[3] ? Math.min(6, n) : n, left: m[3] ? 1 : n }];
+  return true;
+}
+export function dropUse(state, id, i) {
+  const c = state.combatants.find(x => x.id === id); if (!c) return;
+  if (i === 'leg') c.leg = null; else c.uses = (c.uses || []).filter((u, j) => j !== i);
+}
 /* a recharge ability is ready or spent; a "per day" one counts down (dir -1) or back up (dir +1) */
 export function useAbility(state, id, i, dir = -1) {
   const c = state.combatants.find(x => x.id === id);
   const u = c && c.uses && c.uses[i];
   if (!u) return;
   const short = u.name.replace(/\s*\(.*$/, '');
-  if (u.kind === 'recharge') { u.left = u.left ? 0 : 1; logEvent(state, c.name + '\u2019s ' + short + (u.left ? ' is ready again' : ' is spent')); }
+  if (u.kind === 'recharge') { u.left = u.left ? 0 : 1; delete u.rolled; logEvent(state, c.name + '\u2019s ' + short + (u.left ? ' is ready again' : ' is spent')); }
   else { const before = u.left; u.left = Math.max(0, Math.min(u.n, u.left + dir)); if (u.left !== before) logEvent(state, c.name + (u.left < before ? ' used ' : ' got back ') + short + ' (' + u.left + '/' + u.n + ' left)'); }
 }
 /* rolls a d6 for a spent recharge ability; returns the roll, or null */
@@ -279,6 +331,7 @@ export function rollRecharge(state, id, i, roll = () => 1 + Math.floor(Math.rand
   if (!u || u.kind !== 'recharge') return null;
   const r = roll();
   if (r >= u.n) u.left = 1;
+  u.rolled = r;
   logEvent(state, c.name + ' rolled ' + r + ' to recharge ' + u.name.replace(/\s*\(.*$/, '') + ': ' + (r >= u.n ? 'recharged' : 'still spent'));
   return r;
 }
@@ -288,6 +341,52 @@ export function toggleCondition(state, id, cond) {
   const on = has(c, cond);
   logEvent(state, c.name + (on ? ' is no longer ' : ' is now ') + cond);
   if (on) takeOff(c, cond); else put(state, c, cond);
+}
+/* a new spell to concentrate on ends the one before. spell: its name, or '' */
+export function concentrate(state, id, spell = '') {
+  const c = state.combatants.find(x => x.id === id), name = String(spell || '').trim().slice(0, 60);
+  if (!c) return;
+  if (has(c, 'Concentrating')) { logEvent(state, c.name + ' stops concentrating' + (c.spell ? ' on ' + c.spell : '') + ' for a new spell' + (name ? ': ' + name : '')); takeOff(c, 'Concentrating'); }
+  else logEvent(state, c.name + ' is now Concentrating' + (name ? ' on ' + name : ''));
+  put(state, c, 'Concentrating');
+  if (has(c, 'Concentrating')) { c.held = (c.held || 0) + 1; if (name) c.spell = name; }
+}
+export function nameSpell(state, id, spell) { const c = state.combatants.find(x => x.id === id), s = String(spell || '').trim().slice(0, 60); if (c && has(c, 'Concentrating')) { if (s) c.spell = s; else delete c.spell; } }
+
+/* When a condition ends: at the start or the end of somebody's turn (who), after so many of these (left), or by a save at the end of each of its turns (save: "DC 15").
+   Nothing is taken off by itself: when the time comes it stands in state.due, and the DM says whether it ended. */
+export function setEnd(state, id, k, end) {
+  const c = state.combatants.find(x => x.id === id);
+  if (!c || !has(c, k)) return;
+  c.ends = { ...(c.ends || {}) };
+  if (!end) { delete c.ends[k]; return; }
+  const who = end.who || c.id, cur = state.opened ? currentId(state) : '';
+  c.ends[k] = { when: end.when === 'start' ? 'start' : 'end', who, left: Math.max(1, Math.round(Number(end.left) || 1)), ...(end.save !== undefined ? { save: String(end.save).slice(0, 20) } : {}), ...(end.save === undefined && end.when !== 'start' && who === cur ? { skip: true } : {}) };   // "the end of its next turn" said during its turn is not the end of this one
+}
+function tick(state, who, when) {
+  for (const c of state.combatants) for (const [k, e] of Object.entries(c.ends || {})) {
+    if (e.who !== who || e.when !== when || !has(c, k) || isDown(c)) continue;
+    if (e.skip) { delete e.skip; continue; }
+    if (e.save === undefined && --e.left > 0) continue;
+    if (e.save === undefined) delete c.ends[k];
+    if (!(state.due || []).some(d => d.id === c.id && d.k === k)) state.due = [...(state.due || []), { id: c.id, k, ...(e.save !== undefined ? { save: e.save } : {}) }];
+  }
+}
+/* what is due and still stands */
+export const dueOf = state => (state.due || []).filter(d => { const c = state.combatants.find(x => x.id === d.id); return c && has(c, d.k) && !isDown(c); });
+export function settle(state, id, k, off) {
+  const c = state.combatants.find(x => x.id === id), d = (state.due || []).find(x => x.id === id && x.k === k);
+  state.due = (state.due || []).filter(x => x !== d);
+  if (!c || !d || !has(c, k)) return;
+  logEvent(state, c.name + (d.save !== undefined ? (off ? ' made the save: no longer ' : ' failed the save: still ') : off ? ' is no longer ' : ' is still ') + k);
+  if (off) takeOff(c, k);
+}
+/* a creature that was brought to 0 with a melee attack may be knocked out instead: 1 hit point and Unconscious */
+export function knockOut(state, id) {
+  const c = state.combatants.find(x => x.id === id);
+  if (!c || c.pc || c.hp > 0) return;
+  c.hp = 1; logEvent(state, c.name + ' is knocked out, not dead (1 hit point)');
+  put(state, c, 'Unconscious');
 }
 /* Exhaustion has levels: each is -2 on every d20 roll and -1.5 m speed, and the sixth is death */
 export const exhaustion = c => (has(c, 'Exhaustion') ? Math.max(1, c.exh || 1) : 0);
@@ -308,9 +407,12 @@ export function removeCombatant(state, id) {
   const c = state.combatants[i];
   logEvent(state, c.name + ' left the fight', { setup: true });
   if (state.opened && !isDown(c)) state.left = [...(state.left || []), c.name];
+  // what was to end on its turn ends on the turn of whoever comes after it
+  const heir = state.combatants[(i + 1) % state.combatants.length];
+  for (const x of state.combatants) for (const e of Object.values(x.ends || {})) if (e.who === id && heir) e.who = heir.id;
   state.combatants.splice(i, 1);
   if (i < state.turn) state.turn--;
-  else if (i === state.turn && state.opened && state.combatants.length) { state.turn = i - 1; nextTurn(state); }
+  else if (i === state.turn && state.opened && state.combatants.length) { state.turn = i - 1; nextTurn(state, { gone: true }); }
   if (state.turn >= state.combatants.length || state.turn < 0) state.turn = 0;
 }
 
@@ -324,21 +426,25 @@ export function beginFight(state) {
 export function goOn(state) { if (state.opened) nextTurn(state); else beginFight(state); }
 
 /* advances to the next combatant that is still up; wrapping bumps the round */
-export function nextTurn(state) {
+export function nextTurn(state, { gone = false, roll } = {}) {
   const n = state.combatants.length;
   if (!n) return;
   openLog(state);
+  if (!gone && state.combatants[state.turn]) tick(state, state.combatants[state.turn].id, 'end');
   for (let step = 0; step < n; step++) {
     state.turn++;
     if (state.turn >= n) { state.turn = 0; state.round++; }
     if (!isDown(state.combatants[state.turn])) {
       const c = state.combatants[state.turn];
       c.reaction = false;                                   // a turn begins: the reaction is back, and so are legendary actions
-      if (c.leg) c.leg.n = c.leg.max;
+      if (c.leg) { c.leg.n = c.leg.max; if (c.leg.did) c.leg.did = []; }
       if (!state.log) state.log = [];
       state.log.push({ kind: 'turn', r: state.round, t: c.name, text: '' });
+      (c.uses || []).forEach((u, i) => { if (u.kind === 'recharge' && !u.left) rollRecharge(state, c.id, i, roll); });
+      tick(state, c.id, 'start');
       return;
     }
+    tick(state, state.combatants[state.turn].id, 'start'); tick(state, state.combatants[state.turn].id, 'end');      // the turn of a dead one passes too
   }
 }
 

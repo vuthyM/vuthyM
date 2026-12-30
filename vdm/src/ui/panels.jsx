@@ -1,3 +1,4 @@
+import { eyesOfNote } from '../lib/eyes.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fxLevel, pulse, sparks } from './fx.js';
 import { searchMonsters, statBlockMarkdown, crLabel, combatSpec, SRD_CREDIT } from '../../../dmforge-v2/src/core/monsters.js';
@@ -14,7 +15,7 @@ export function useSrd() {
 }
 
 const num = v => { const m = /-?\d+/.exec(String(v ?? '')); return m ? +m[0] : null; };
-export const playersOf = store => store.all().filter(n => n.type === 'player').map(n => ({ path: n.path, name: n.name, hp: num(n.fm.hp), ac: num(n.fm.ac), level: num(n.fm.level), klass: String(n.fm.class || '') }));
+export const playersOf = store => store.all().filter(n => n.type === 'player').map(n => ({ path: n.path, name: n.name, hp: num(n.fm.hp), ac: num(n.fm.ac), level: num(n.fm.level), klass: String(n.fm.class || ''), eyes: eyesOfNote(n.fm) }));
 
 export function PartyPanel({ players, combat }) {
   const add = p => combat.act(st => { if (!st.combatants.some(c => c.pc && c.name === p.name)) E.addCombatant(st, { name: p.name, init: 0, hp: p.hp ?? 10, maxHp: p.hp ?? 10, ac: p.ac ?? null, pc: true }); });

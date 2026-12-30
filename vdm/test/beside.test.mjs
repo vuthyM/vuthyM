@@ -1,5 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { fromMonster, fromPlayer, fromFighter, apart, whoIs } from '../src/lib/beside.js';
+import { eyesOfNote, eyesFor, metres } from '../src/lib/eyes.js';
 import { mapsFor, mapOfNote } from '../src/lib/atlasmaps.js';
 import * as E from '../../dmforge-v2/src/core/combat.js';
 
@@ -39,4 +40,14 @@ test('the map of a session: by its id, else by its name', () => {
   assert.deepEqual(mapsFor(maps, 'C').map(m => m.id), ['a', 'b']);
   assert.equal(mapOfNote({ fm: { map: 'Old name', mapid: 'a' } }, maps).id, 'a'); assert.equal(mapOfNote({ fm: { map: 'mill', mapid: 'gone' } }, maps).id, 'b');
   assert.equal(mapOfNote({ fm: {} }, maps), null); assert.equal(mapOfNote(null, maps), null); assert.equal(mapOfNote({ fm: { map: 'Nowhere' } }, maps), null);
+});
+
+test('how far a hero sees: what the note says, else what their people have', () => {
+  const dark = fm => eyesOfNote(fm).dark;
+  for (const [race, m] of [['Human', 0], ['High Elf', 18], ['Half-Elf', 18], ['Drow', 36], ['Mountain Dwarf', 36], ['Half-Orc', 18], ['Orc', 36], ['Tiefling', 18], ['Rock Gnome', 18], ['Deep Gnome', 36], ['Halfling', 0], ['Goliath', 0], ['', 0], ['Elfin fox', 0]]) assert.equal(dark({ race }), m, race);
+  assert.equal(dark({ species: 'Dwarf' }), 36); assert.equal(dark({ race: 'Dwarf', darkvision: 0 }), 0, 'the note counts first'); assert.equal(dark({ Darkvision: '60 ft' }), 18);
+  assert.deepEqual(eyesOfNote({ race: 'Elf', sight: 9 }), { dark: 18, far: 9, guess: true }); assert.equal(eyesOfNote({ darkvision: 27 }).guess, false); assert.equal(metres('18 m'), 18); assert.equal(metres(''), null); assert.equal(metres('120 feet'), 36);
+  const p = { path: 'C/Players/Mira.md', name: 'Mira', hp: 25, klass: 'Wizard', eyes: eyesOfNote({ race: 'Elf' }) };
+  assert.equal(fromPlayer(p, null).dark, 18); assert.equal(fromPlayer(p, null).far, 0);
+  assert.deepEqual(eyesFor([{ id: 'a', side: 'pc', name: 'mira' }, { id: 'b', side: 'foe', name: 'Mira' }, { id: 'c', side: 'pc', name: 'M', ref: 'note:' + p.path }, { id: 'd', side: 'pc', name: 'Mira', ref: 'note:other' }], [p]).map(x => x.token), ['a', 'c']);
 });

@@ -7,6 +7,13 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.8.1', date: '2026-12-30', title: 'Copy link for the phones',
+    changes: [
+      ['new', 'Players\u2019 phones has a Copy link button. The link has the code in it: whoever opens it on your home Wi-Fi is in.'],
+      ['fixed', 'Versions 3.6.0 to 3.8.0 could not be installed by the server, because a file was missing. Every release is now installed from a clean copy as a check before it goes out.'],
+    ],
+  },
+  {
     version: '3.8.0', date: '2026-12-30', title: 'Moving and seeing',
     changes: [
       ['new', 'Drag a token in a fight and the map says when it is farther than its speed, whose reach it leaves, and why it cannot move at all. It never stops the move.'],

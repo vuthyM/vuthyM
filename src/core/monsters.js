@@ -4,6 +4,8 @@
    This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at
    https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License,
    available at https://creativecommons.org/licenses/by/4.0/legalcode. */
+import { SRD_DEFENCES } from '../data/srd-defences.js';
+import { defencesOf } from './defence.js';
 import { SRD_GZ_B64 } from '../data/srd-monsters.js';
 import { rollExpr } from './dice.js';
 import { metricize } from './units.js';
@@ -22,7 +24,7 @@ export function loadSrd() {
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-      srd = JSON.parse(text).map(r => Object.assign(r, { src: 'srd', key: 'srd:' + r.id }));
+      srd = JSON.parse(text).map(r => Object.assign(r, SRD_DEFENCES[r.id], { src: 'srd', key: 'srd:' + r.id }));
       return srd;
     })().catch(e => { loading = null; throw e; });
   }
@@ -96,7 +98,8 @@ export function noteMonster(note) {
   if (ini === null) ini = find(/\bInitiative\b\**[:\s]*\**\s*([+\-−]?\d+)/i);
   const cr = parseCr(fmGet(note, ['cr', 'challenge', 'challenge rating'])) ?? (() => { const m = /\b(?:CR|Challenge)\b\**[:\s]*\**\s*(\d+(?:\/\d+)?)/i.exec(body); return m ? parseCr(m[1]) : null; })();
   const t = String(fmGet(note, ['creature', 'creature type', 'monster type']) ?? '').trim();
-  return { src: 'note', mine: true, key: 'note:' + note.path, id: note.path, n: note.name, path: note.path, ac, hp, ini: ini ?? 0, cr, t, sz: String(fmGet(note, ['size']) ?? ''), hd: String(fmGet(note, ['hd', 'hit dice']) ?? '').trim() || undefined, text: body, uses: [], la: [] };
+  const said = (word, keys) => { const m = new RegExp('^[\\s>*_-]*(?:Damage )?' + word + '\\b[*_:.\\s]*(\\S.*)$', 'im').exec(body); return String([].concat(fmGet(note, keys) ?? (m ? m[1] : '')).join(', ')).replace(/[*_]/g, '').trim(); };
+  return { src: 'note', mine: true, key: 'note:' + note.path, id: note.path, n: note.name, path: note.path, ac, hp, ini: ini ?? 0, cr, t, sz: String(fmGet(note, ['size']) ?? ''), hd: String(fmGet(note, ['hd', 'hit dice']) ?? '').trim() || undefined, text: body, uses: [], la: [], dr: said('Resistances?', ['resistances', 'damage resistances', 'resist']), di: said('Immunities', ['immunities', 'damage immunities', 'immune']), dv: said('Vulnerabilities', ['vulnerabilities', 'damage vulnerabilities', 'vulnerable']) };
 }
 
 /* ---------- stats for the tracker ---------- */
@@ -108,7 +111,7 @@ export function hpOf(m, rolled) {
 export function combatSpec(m, { roll = false } = {}) {
   const hp = Math.max(1, hpOf(m, roll));
   const la = (m.la || []).length ? 3 : 0;
-  return { name: m.n, hp, maxHp: hp, ac: m.ac ?? null, bonus: m.ini ?? 0, mon: m.key, legendary: la, uses: (m.uses || []).map(u => ({ name: u[0], kind: u[1], n: u[2] })) };
+  return { name: m.n, hp, maxHp: hp, ac: m.ac ?? null, bonus: m.ini ?? 0, mon: m.key, legendary: la, def: defencesOf(m), uses: (m.uses || []).map(u => ({ name: u[0], kind: u[1], n: u[2] })) };
 }
 
 /* ---------- the stat block as markdown ---------- */

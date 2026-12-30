@@ -15,6 +15,8 @@ import { slideAway } from './carousel.js';
 import { startEmbers, startLight, settle } from './fx.js';
 import { Wiki } from './wiki.jsx';
 import { createCombatStore } from '../lib/combatx.js';
+import { createFightKeeper } from '../lib/fightkeep.js';
+import { deviceId } from '../../../dmforge-v2/src/core/vault.js';
 import { createTableLink } from '../lib/tablelink.js';
 import { stillToSave } from '../lib/together.js';
 import { MapsPage } from './maps.jsx';
@@ -34,10 +36,15 @@ const MAPS = ['maps', 'Maps', 'maps'];   // DMAtlas, only on a server that has i
 const lsGet = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage off */ } };
 const combat = createCombatStore();
+const server = () => { const i = window.__DMF_SERVER__; return i && i.hosted ? i : null; };
+const keeper = createFightKeeper(combat, { device: deviceId(), call: typeof window !== 'undefined' && server() ? async (method, query, body) => { const r = await fetch('/api/fight?' + query + '&device=' + encodeURIComponent(deviceId()), { method, credentials: 'same-origin', headers: { 'X-DMF-Token': server().token || '', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }); return { ok: r.ok, status: r.status, json: await r.json().catch(() => ({})) }; } : null });
+combat.take_ = () => keeper.take();
+let keeping = false, tellNow = () => {};
 const table = createTableLink(combat);   // the fight and the tokens on the DMAtlas maps
 
 export function App({ store, onSwitch }) {
   const [, tick] = useState(0);
+  useMemo(() => { keeper.open((store.vaultName && !server() ? store.vaultName + '|' : '') + store.name); }, [store.name]);                    // every campaign has its own fight
   setOwn(store.index); const storeNow = useRef(); storeNow.current = store;
   const hosted = !!(window.__DMF_SERVER__ && window.__DMF_SERVER__.hosted), maps = hosted && (table.on || (!table.missing && lsGet('vdm:maps', '') === '1'));
   const modes = useMemo(() => (maps ? [MODES[0], MODES[1], MAPS, ...MODES.slice(2)] : MODES), [maps]);
@@ -102,6 +109,7 @@ export function App({ store, onSwitch }) {
   const toastT = useRef(0);      // one timer for all of them, or an older message's timer takes a newer one away early
   const toast = (msg, action) => { setToast({ msg, action }); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(null), action ? 8000 : 6000); };
   useEffect(() => { const info = window.__DMF_SERVER__; if (info && info.hosted) { table.player = name => playersOf(storeNow.current).find(p => p.name.toLowerCase() === name.toLowerCase()); table.start(m => { if (!document.querySelector('.beside')) toast(m); }); } return table.subscribe(() => tick(x => x + 1)); }, []);
+  useEffect(() => { tellNow = toast; if (!keeping) { keeping = true; combat.tell(m => tellNow(m)); keeper.start(m => tellNow(m)); } }, []);
   const open = name => {
     const n = store.byName(name);
     if (n) setPath(n.path);

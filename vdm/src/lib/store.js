@@ -105,6 +105,11 @@ export async function openCampaignStore(vault, campaignPath, { editing = false, 
     follow: opts => (vault.hosted && vault.changes ? follow(vault, upTo, () => [{ owns: own, has: p => (isNote(p) ? keep.has(p) : undefined), take }, ...api.beside], opts) : () => {}),
     /* adds text to a note: a line under one of the session headings, or a block at the end */
     addTo: (path, { heading, line, markdown }) => keep.editBody(path, body => { const bs = parseBlocks(body); return serializeBlocks(heading ? fileUnder(bs, heading, line).blocks : [...bs, ...parseBlocks(markdown)]); }),
+    /* what was written before (old) is replaced by what it says now; when it is not there any more, or never was, it goes at the end */
+    addOnce: (path, markdown, old) => keep.editBody(path, body => {
+      const plain = t => serializeBlocks(parseBlocks(t)).trim(), now = plain(body), was = old && plain(old), i = was ? now.indexOf(was) : -1;
+      return i >= 0 ? now.slice(0, i) + plain(markdown) + now.slice(i + was.length) : serializeBlocks([...parseBlocks(body), ...parseBlocks(markdown)]);
+    }),
     /* the next session: its number is one more than the highest so far, and it is named the way your sessions are ("Session 5", "Episode 5") */
     nextSession() {
       const list = idx().byType.session || [];

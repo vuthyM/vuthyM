@@ -27,10 +27,10 @@ export function MapsPage({ store, shown, left, atMap, onAt, onKey, handle, comba
   const frame = useRef(), asking = useRef(false), cb = useRef({}); cb.current = { onAt, onKey };
   const first = useRef(''); if (!first.current) first.current = BASE + kept(store.name);   // where the frame begins; from then on it finds its own way (a changed address here would load the map again)
   const [url, setUrl] = useState(''), [there, setThere] = useState(NONE);
-  const [open, setOpen0] = useState(() => lsGet('vdm:beside', '') === '1' || !!combat.get()), [tab, setTab0] = useState(() => lsGet('vdm:beside:tab', 'fight'));
+  const [open, setOpen0] = useState(() => lsGet('vdm:beside', '') === '1' || !!(combat.get() || combat.away)), [tab, setTab0] = useState(() => lsGet('vdm:beside:tab', 'fight'));
   const setOpen = v => { setOpen0(v); lsSet('vdm:beside', v ? '1' : ''); }, setTab = t => { setTab0(t); lsSet('vdm:beside:tab', t); };
-  const [fighting, setFighting] = useState(!!combat.get());
-  useEffect(() => combat.subscribe(() => setFighting(!!combat.get())), [combat]);
+  const [fighting, setFighting] = useState(!!(combat.get() || combat.away));
+  useEffect(() => combat.subscribe(() => setFighting(!!(combat.get() || combat.away))), [combat]);
   const send = m => {
     if (frame.current) frame.current.contentWindow.postMessage(m, location.origin);
     if (m.vdm === 'notes') for (const ms of [1300, 3600]) setTimeout(() => atlasPlaces({ fresh: true }), ms);   // the map saves itself within a few seconds: the notes and the finder hear of it
@@ -85,7 +85,7 @@ export function MapsPage({ store, shown, left, atMap, onAt, onKey, handle, comba
     focus: () => { if (frame.current) frame.current.contentWindow.focus(); },
     /* a map by its id, with the session beside it */
     start: id => {
-      setOpen(true); setTab(combat.get() ? 'fight' : 'notes'); if (!id) return;
+      setOpen(true); setTab(combat.get() || combat.away ? 'fight' : 'notes'); if (!id) return;
       const to = 'editor.html?id=' + id;
       if (!frame.current) first.current = BASE + to; else if (idOf(now.current.url) !== id) frame.current.contentWindow.location.href = BASE + to;
     },

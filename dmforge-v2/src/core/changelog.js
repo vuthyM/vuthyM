@@ -7,6 +7,27 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.5.0', date: '2026-12-30', title: 'Combat by the rules, and nothing given away',
+    changes: [
+      ['new', 'Your fight is kept on the server, one for each campaign. Open vdm on another device and press "Carry on here" to run it there.'],
+      ['new', 'Damage at 0 hit points is a failed death save, massive damage kills, and there are buttons for a natural 1 and a natural 20. Type 7! for damage from a critical hit.'],
+      ['new', 'Exhaustion has levels 1 to 6. After damage a concentrating creature shows the DC of its save, with Kept and Lost.'],
+      ['new', 'Bloodied shows at half the hit points.'],
+      ['new', 'A player whose hero is down sees it on their phone, with the death saves and when the next is due.'],
+      ['new', 'Before a map made from a picture goes to the players\' phones with parts covered, you are told that the phones get the whole picture.'],
+      ['improved', 'Heroes at 0 fall Unconscious and Prone; healing wakes them. Paralyzed, Petrified, Stunned and Unconscious bring Incapacitated along.'],
+      ['improved', 'A torch far off in the dark can be seen from anywhere with a clear view of it.'],
+      ['improved', 'The ruler measures from the edge of a big creature.'],
+      ['fixed', 'The players\' screen received room names, secret doors and unexplored floor in its data, though it did not draw them. It now gets only what the players know.'],
+      ['fixed', 'Combat could run in two windows at once and undo each other.'],
+      ['fixed', 'Undo after ending a fight by mistake now links every monster on the map again.'],
+      ['fixed', 'Undo of a walk also covers again what was found on it.'],
+      ['fixed', 'Blinded and unconscious heroes no longer see for the party.'],
+      ['fixed', 'Pressing Next on two devices at the same moment skipped somebody, removing the creature whose turn it was lost the turn, and the recap could be saved twice.'],
+      ['fixed', 'The turn order did not follow the creature whose turn it is.'],
+    ],
+  },
+  {
     version: '3.4.0', date: '2026-12-30', title: 'Softer light, and how far each hero sees',
     changes: [
       ['new', 'Heroes see 18 m in good light instead of the whole map. Change it for a map with "Sees 18 m" under Light, or for one hero.'],

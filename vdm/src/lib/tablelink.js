@@ -9,10 +9,11 @@ import { book, loadBook } from './monsterbook.js';
 const AT = '/dmatlas/api/fight', MINE = 'vdm:table:fight';
 
 export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Stream = typeof EventSource === 'undefined' ? null : EventSource, storage = typeof localStorage === 'undefined' ? null : localStorage, monsters = loadBook, known = book, hidden = () => document.hidden, wait = 40 } = {}) {
-  let missing = false, started = false, over = false, on = false, stream = null, timer = 0, retry = 0, busy = false, last = '', tries = 0, seen = 0, seenOf = '', srd = [], say = () => {};
+  let missing = false, started = false, over = false, on = false, stream = null, timer = 0, retry = 0, busy = false, last = '', tries = 0, seen = 0, seenOf = '', other = '', srd = [], say = () => {};
   const subs = new Set();
   const kept = () => { try { return storage.getItem(MINE) || ''; } catch (e) { return ''; } };
   const keep = id => { try { if (id) storage.setItem(MINE, id); else storage.removeItem(MINE); } catch (e) { /* storage off */ } };
+  const over_ = () => !combat.away && kept() === combat.ended;     // the fight the maps have was ended here; not: it is run from another device, or another campaign is open
   const sizeOf = c => { const m = c.mon && (known() || srd).find(x => x.key === c.mon); return m ? squaresOf(m.sz) : 1; };
   const lastSeen = () => { const s = combat.get(); return s ? Math.max(s.seen || 0, seenOf === s.id ? seen : 0) : 0; };
   const turnOn = v => { if (on !== v) { on = v; subs.forEach(f => f()); } };
@@ -29,8 +30,8 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
     if (!r || !r.ok) { later(none ? 600000 : soon()); return; }     // DMAtlas is not set up here: hardly ever ask again
     const there = await r.json().catch(() => ({}));
     try { srd = await monsters() || []; } catch (e) { srd = []; }
-    retry = 0; last = '';
-    if (!combat.get() && there.id && there.id === kept()) await put(tableView(null));                     // it was ended while DMAtlas could not hear it
+    retry = 0; last = ''; other = there.id && there.id !== kept() ? there.id : '';
+    if (!combat.get() && there.id && there.id === kept() && over_()) await put(tableView(null));                     // it was ended while DMAtlas could not hear it
     if (stream) stream.close();
     stream = new Stream(AT + '/events');
     stream.addEventListener('edits', e => hear(JSON.parse(e.data)));
@@ -45,11 +46,13 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
   async function send() {
     if (busy || !on) return;
     const st = combat.get();
-    if (!st && !kept()) return;                                   // no fight here: another device may be running one
+    if (!st && (!kept() || !over_())) return;                     // no fight here: another device may be running one, or it belongs to another campaign
     const view = tableView(st, lastSeen(), sizeOf), text = JSON.stringify(view);
     if (text === last) return;
     busy = true;
     const ok = await put(view);
+    if (ok && other && view.id && view.id !== other) say('The maps follow this fight now. They had another one until now.');
+    other = '';
     busy = false;
     if (ok) { tries = 0; last = text; keep(view.id); send(); } else later(soon());
   }
@@ -57,12 +60,14 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
   function hear({ id, edits }) {
     if (!edits || !edits.length) return;
     const now = combat.get();
+    if (combat.away) return;
     if (!now) { if (id || hidden() || !edits.some(e => e.join)) return; }   // a fight on another device, or nothing to start one for; a page nobody looks at does not start one
     else if (id && id !== now.id) return;
     const next = now ? JSON.parse(JSON.stringify(now)) : E.newCombat();
     const r = applyEdits(next, edits, lastSeen(), (name, e) => { const all = known() || srd, m = (e.ref && all.find(x => x.key === e.ref)) || monsterByName(all, name); return m ? combatSpec(m) : null; });
     for (const c of next.combatants) if (c.pc && c.ac == null && api.player) { const p = api.player(c.name); if (p && p.ac != null) c.ac = p.ac; }   // a player who joined from the map: what the map does not know
     seen = r.seen; seenOf = next.id; next.seen = r.seen;
+    if (r.stepped) combat.stepped();
     if (r.changed) combat.act(st => { for (const k of Object.keys(st)) delete st[k]; Object.assign(st, next); });     // one step for Undo
     send();                                                       // at once: a page in the background is slow with its timers
     if (r.joined.length) say((r.joined.length === 1 ? r.joined[0] + ' joined' : r.joined.length + ' creatures joined') + ' the fight from the map.');

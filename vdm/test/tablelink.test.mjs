@@ -46,7 +46,18 @@ test('somebody joins from the map; a page nobody looks at starts no fight, and a
 });
 test('without DMAtlas it is quiet; a fight ended while it was away is ended there', async () => {
   const off = await setup({ fight: true, status: 404 }); off.combat.act(E.goOn); await wait(10); assert.equal(off.t.tries, 1); assert.equal(off.t.puts.length, 0); assert.ok(!off.link.on);
-  const storage = mem(); storage.setItem('vdm:table:fight', 'old'); const e = await setup({ storage, there: { id: 'old' } }); assert.deepEqual(e.t.puts[0].list, []); assert.equal(e.t.puts[0].id, '');
+  const storage = mem(); storage.setItem('vdm:table:fight', 'old'); storage.setItem('vdm:combat:ended', 'old'); const e = await setup({ storage, there: { id: 'old' } }); assert.deepEqual(e.t.puts[0].list, []); assert.equal(e.t.puts[0].id, '');
+});
+test('I14: opening another campaign leaves the fight on the maps alone, and coming back goes on with it', async () => {
+  const { combat, t } = await setup({ fight: true }); combat.open('Ashfall'); combat.act(E.goOn); await wait(10); const id = combat.get().id, n = t.puts.length;
+  combat.open('Saltmere'); await wait(10); assert.equal(combat.get(), null); assert.equal(t.puts.length, n, 'nothing is ended there');
+  t.edits(id, [{ n: 1, id: 'x', hp: 1, max: 7, temp: 0, conds: [] }]); assert.equal(combat.get(), null);
+  combat.open('Ashfall'); await wait(10); assert.equal(combat.get().id, id); combat.end(); await wait(10); assert.equal(t.puts.at(-1).id, '');
+});
+test('I5: Next pressed here in the moment a player ended their turn moves the fight on once', async () => {
+  const { combat, t } = await setup({ fight: true }), told = []; combat.tell(x => told.push(x)); combat.next(); await wait(5); const st = combat.get(), [m] = st.combatants;
+  t.edits(st.id, [{ n: 1, step: true, turn: m.id, round: 1 }]); assert.equal(combat.get().turn, 1); combat.next(); assert.equal(combat.get().turn, 1); assert.equal(told.length, 1);
+  combat.next(); assert.deepEqual([combat.get().turn, combat.get().round], [0, 2], 'pressed again it does go on');
 });
 test('the maps go away and come back: what changed meanwhile is sent, within seconds and by itself', async () => {
   const { combat, t, link } = await setup({ fight: true }); combat.act(E.goOn); await wait(10);

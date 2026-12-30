@@ -136,6 +136,14 @@ CREATE TABLE IF NOT EXISTS prefs_history (
   version INTEGER NOT NULL,
   replaced INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS fights (
+  camp TEXT PRIMARY KEY,
+  version INTEGER NOT NULL,
+  device TEXT NOT NULL,
+  label TEXT NOT NULL,
+  data TEXT,
+  updated INTEGER NOT NULL
+);
 CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(path UNINDEXED, body, tokenize='unicode61 remove_diacritics 2');
 """
 
@@ -637,6 +645,33 @@ class Store:
                 keep = self.PREF_HISTORY_KEEP
                 self.db.execute('DELETE FROM prefs_history WHERE id <= (SELECT COALESCE(MAX(id), 0) - ? FROM prefs_history)', (keep,))
             return {'version': version, 'changed': changed, 'rejected': rejected}
+
+    # ---- the running fight of each campaign (vdm) ----
+    FIGHT_MAX = 4 * 1024 * 1024
+
+    def fight_get(self, camp):
+        """-> {'version', 'device', 'label', 'data': the fight as text or None, 'updated'}; version 0 when there never was one."""
+        with self.lock:
+            r = self.db.execute('SELECT version, device, label, data, updated FROM fights WHERE camp=?', (camp,)).fetchone()
+            return dict(r) if r else {'version': 0, 'device': '', 'label': '', 'data': None, 'updated': 0}
+
+    def fight_put(self, camp, data, base=0, device='', label='', take=False):
+        """One device runs the fight of a campaign. Its changes are taken when it had the newest; those of another one only when it says that it
+        takes the fight over (take), and then it gets what is there: nobody writes over a fight without having seen it. -> (taken in, what is there now)"""
+        if not isinstance(camp, str) or not 0 < len(camp) <= 500 or not isinstance(device, str) or not 0 < len(device) <= 80:
+            raise StoreError(400, 'That request was not valid.')
+        if data is not None and (not isinstance(data, str) or len(data) > self.FIGHT_MAX):
+            raise StoreError(400, 'That fight is too big to keep.')
+        with self._tx():
+            now = self.fight_get(camp)
+            if take:
+                data = now['data']
+            elif now['version'] and (now['version'] != base or (now['data'] is not None and now['device'] != device)):
+                return False, now
+            self.db.execute('INSERT INTO fights (camp, version, device, label, data, updated) VALUES (?, ?, ?, ?, ?, ?) '
+                            'ON CONFLICT(camp) DO UPDATE SET version=excluded.version, device=excluded.device, label=excluded.label, data=excluded.data, updated=excluded.updated',
+                            (camp, now['version'] + 1, device, str(label)[:80], data, _now_ms()))
+            return True, self.fight_get(camp)
 
     def dedupe_image_versions(self):
         """Pictures used to be kept twice (the file and a history copy). Drops the history copies: the picture itself stays in `files`,

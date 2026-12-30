@@ -24,43 +24,71 @@ function sane(st) {
   return st;
 }
 
+/* One fight per campaign. open(camp) goes to that campaign's; without a campaign (tests) there is one. away: { who, round, up } when another device or window runs
+   this fight; then get() is null and nothing can be changed here until it is taken over (lib/fightkeep.js does that). */
 export function createCombatStore(storage) {
   const ls = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
-  let state = null, past = [], future = [];
-  const subs = new Set();
-  try { const raw = ls && ls.getItem(KEY); if (raw) state = sane(JSON.parse(raw)); } catch (e) { state = null; }
-  const save = () => { try { if (ls) { if (state) ls.setItem(KEY, JSON.stringify(state)); else ls.removeItem(KEY); } } catch (e) { /* storage full or off */ } };
-  const emit = () => { save(); subs.forEach(f => f()); };
+  let state = null, past = [], future = [], camp = '', away = null, told = () => {}, moved = 0;
+  const subs = new Set(), kept = new Map(), at = c => (c ? KEY + '|' + c : KEY);
+  const read = k => { try { const raw = ls && ls.getItem(k); return raw ? sane(JSON.parse(raw)) : null; } catch (e) { return null; } };
+  const write = (k, v) => { try { if (ls) { if (v == null) ls.removeItem(k); else ls.setItem(k, v); } } catch (e) { /* storage full or off */ } };
+  state = read(KEY);
+  const say = () => subs.forEach(f => f());
+  const emit = () => { write(at(camp), state && JSON.stringify(state)); say(); };
+  const locked = () => { if (away) told('The fight is run from ' + away.who + '. Press “Carry on here” in Combat to run it from here.'); return !!away; };
   const api = {
-    get: () => state,
-    can: () => ({ undo: past.length > 0, redo: future.length > 0 }),
+    take_: () => {},                      // set by whoever keeps the fight (lib/fightkeep.js)
+    get: () => (away ? null : state),
+    get camp() { return camp; },
+    get away() { return away; },
+    can: () => ({ undo: !away && past.length > 0, redo: !away && future.length > 0 }),
     subscribe: f => { subs.add(f); return () => subs.delete(f); },
+    tell(f) { told = f; },
+    open(c) {
+      if (c === camp) return;
+      kept.set(camp, { past, future }); ({ past, future } = kept.get(c) || { past: [], future: [] });
+      camp = c; away = null; state = read(at(c));
+      const old = !state && read(KEY);                                      // the one fight there was before every campaign had its own: it belongs to the campaign that is opened first
+      let done = '1'; try { done = ls && ls.getItem(KEY + ':moved'); } catch (e) { /* storage off */ }
+      if (!done) { write(KEY + ':moved', '1'); if (old) { state = old; write(at(c), JSON.stringify(old)); } }
+      Promise.resolve().then(say);
+    },
+    /* another device or window runs it (who), or it is here again with what it says now */
+    leave(who, st) { away = { who, round: (st && st.round) || 0, up: st && st.opened && st.combatants && st.combatants[st.turn] ? st.combatants[st.turn].name : '' }; past = []; future = []; say(); },
+    take(st) { away = null; state = sane(st); past = []; future = []; emit(); },
     /* every change goes through here, so every change can be undone. A state is never altered in place: the change is made on a copy */
     act(fn) {
+      if (locked()) return;
       if (!state) state = E.newCombat();
       past.push(state); if (past.length > 150) past.shift(); future = [];
       const next = clone(state); fn(next); state = share(state, next); emit();
     },
-    undo() { if (!past.length) return; future.push(state); state = share(state, past.pop()); emit(); },
-    redo() { if (!future.length) return; past.push(state); state = share(state, future.pop()); emit(); },
-    end() { past.push(state); state = null; future = []; emit(); },
-    restoreEnded() { /* Undo after ending the fight brings it back */ },
+    /* Next turn, as pressed here. When a player ended the turn on their phone in the same moment, that was this press: the turn moves on once. */
+    next() { if (Date.now() - moved < 900) { moved = 0; told('That turn had just been ended on the map or a phone. Press Next again to go on.'); return; } api.act(E.goOn); },
+    stepped() { moved = Date.now(); },
+    /* something about the fight that is no change to it (its recap was saved): no step for Undo, and Undo does not lose it */
+    mark(key, value) { if (!state || away) return; const id = state.id, put = s => (s && s.id === id ? { ...s, [key]: value } : s); state = put(state); past = past.map(put); future = future.map(put); emit(); },
+    undo() { if (!past.length || locked()) return; future.push(state); state = share(state, past.pop()); if (state) write(KEY + ':ended', null); emit(); },
+    redo() { if (!future.length || locked()) return; past.push(state); const was = state; state = share(state, future.pop()); if (!state && was) write(KEY + ':ended', was.id); emit(); },
+    end() { if (locked()) return; if (state) write(KEY + ':ended', state.id); past.push(state); state = null; future = []; emit(); },
+    /* the fight that was ended here last, which is something else than a campaign without one */
+    get ended() { try { return (ls && ls.getItem(KEY + ':ended')) || ''; } catch (e) { return ''; } },
   };
   return api;
 }
 
-/* what you type in the hit-point box: "7" or "-7" hurts, "+7" heals, "t5" gives temporary hit points */
+/* what you type in the hit-point box: "7" or "-7" hurts, "7!" is a critical hit, "+7" heals, "t5" gives temporary hit points */
 export function parseHpEntry(text) {
-  const m = /^\s*([+\-−tT]?)\s*(\d{1,4})\s*$/.exec(String(text || ''));
+  const m = /^\s*([+\-−tT]?)\s*(\d{1,4})\s*(!?)\s*$/.exec(String(text || ''));
   if (!m) return null;
   const n = parseInt(m[2], 10), s = m[1];
   if (s === '+') return { kind: 'heal', n };
   if (s === 't' || s === 'T') return { kind: 'temp', n };
-  return { kind: 'damage', n };
+  return m[3] ? { kind: 'damage', n, crit: true } : { kind: 'damage', n };
 }
 export function applyHp(state, id, entry) {
   if (!entry) return;
-  if (entry.kind === 'damage') E.damage(state, id, entry.n);
+  if (entry.kind === 'damage') E.damage(state, id, entry.n, { crit: !!entry.crit });
   else if (entry.kind === 'heal') E.heal(state, id, entry.n);
   else E.setTemp(state, id, entry.n);
 }
@@ -96,6 +124,8 @@ export function moveInit(state, id, toIndex) {
   if (above && below && above.init === below.init) { const cc = state.combatants.find(x => x.id === id); cc.order = above.order + 0.5; state.combatants.sort((a, b) => (b.init - a.init) || (a.order - b.order)); }
 }
 
+/* 2024: half the hit points or fewer, and still up */
+export const isBloodied = c => c.hp > 0 && c.maxHp > 0 && c.hp * 2 <= c.maxHp;
 export const hpTone = c => { const r = c.maxHp ? c.hp / c.maxHp : 0; return r <= 0 ? 'down' : r <= 0.25 ? 'low' : r <= 0.5 ? 'mid' : 'ok'; };
 export const initials = n => String(n).replace(/\s+\d+$/, '').split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
 export const hue = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };

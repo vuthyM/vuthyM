@@ -34,7 +34,7 @@ export function Planner({ store, combat, sessionPath, setSessionPath, toast, onO
   const itemNote = async it => { if (!store.editing) { toast('Turn editing on to make a note.'); return null; } try { return await store.create('item', itemFileName(it), campaignItem(it)); } catch (e) { toast('Could not make it: ' + e.message); return null; } };
   const makeItem = async it => { const had = haveItem(it), n = await itemNote(it); if (n) toast('“' + n.name + (had ? '” is a note already.' : '” is a note now.'), { label: 'Open', run: () => go('notes', n.path) }); };
   const giveItem = async it => { if (!need()) return; const n = await itemNote(it); if (!n) return; try { await store.addTo(note.path, { heading: 'Subjects', line: '- [[' + n.name + ']], ' + typeLineOf(it).toLowerCase() }); toast('“' + n.name + '” is a note, and named in ' + note.name + '.'); } catch (e) { toast('Could not save: ' + e.message); } };
-  const recap = async md => { if (!need()) return; try { await store.addTo(note.path, { markdown: md }); toast('Saved the fight to ' + note.name + '.'); } catch (e) { toast('Could not save: ' + e.message); } };
+  const recap = async (md, old) => { if (!need()) return false; try { await store.addOnce(note.path, md, old); toast((old ? 'The recap in ' : 'Saved the fight to ') + note.name + (old ? ' says it as it is now.' : '.')); return true; } catch (e) { toast('Could not save: ' + e.message); return false; } };
   const ran = async enc => { if (!store.editing || !note) return; try { await store.writeBody(note.path, markRan(note.body, enc, new Date().toISOString().slice(0, 10)), { base: note.body }); } catch (e) { /* the fight still runs */ } };
   return (
     <div class="planner">

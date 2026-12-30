@@ -1683,7 +1683,7 @@ test('combat: death saves for a player at 0, healing and a natural 20 bring them
   assert.equal(combat.deathState(bram), '');
   combat.deathSave(c, bram.id, 'fail');                      // not at 0 yet: nothing happens
   assert.equal(bram.ds.f, 0);
-  combat.damage(c, bram.id, 50);
+  combat.damage(c, bram.id, 15);                            // 3 left over: less than the maximum, which would be death at once
   assert.equal(combat.deathState(bram), 'dying');
   combat.deathSave(c, bram.id, 'success'); combat.deathSave(c, bram.id, 'fail');
   assert.deepEqual([bram.ds.s, bram.ds.f], [1, 1]);
@@ -1917,7 +1917,7 @@ test('combat log: what each change says', () => {
   combat.addCombatant(c, { name: 'Dragon', init: 24, hp: 100, legendary: 3, uses: [{ name: 'Fire Breath (Recharge 5–6)', kind: 'recharge', n: 5 }, { name: 'Dominate (2/Day)', kind: 'day', n: 2 }] });
   combat.addCombatant(c, { name: 'Tyler', init: 17, hp: 10, pc: true });
   const [d, t] = c.combatants;
-  combat.setTemp(c, t.id, 4); combat.damage(c, t.id, 6); combat.damage(c, t.id, 99);
+  combat.setTemp(c, t.id, 4); combat.damage(c, t.id, 6); combat.damage(c, t.id, 12);
   combat.deathSave(c, t.id, 'fail'); combat.deathSave(c, t.id, 'crit');
   combat.heal(c, t.id, 3);
   combat.toggleCondition(c, d.id, 'Frightened'); combat.toggleCondition(c, d.id, 'Frightened');
@@ -1929,7 +1929,7 @@ test('combat log: what each change says', () => {
   assert.deepEqual(text, [
     'Tyler gained 4 temporary hit points',
     'Tyler took 6 (10 → 8), 4 absorbed by temporary hit points',
-    'Tyler took 99 (8 → 0): down, dying',
+    'Tyler took 12 (8 → 0): down, dying',
     'Tyler death save: fail (0 successes, 1 failures)',
     'Tyler was hit while dying: two failures (0 successes, 3 failures): dead',
     'Tyler healed 3 (0 → 3): back up',

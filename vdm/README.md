@@ -19,4 +19,4 @@ DMAtlas maps are the Maps page (on a server), by campaign, with the fight, party
 Until vdm has its own copy, it imports DM Forge's note-reading and combat code from `../dmforge-v2/src/core`.
 
 
-Docs: `docs/PACKAGING.md` (Mac and Windows apps), `docs/HOSTING.md` (the server, on and off Tailscale).
+Docs: `docs/COMBAT.md` (what combat counts, and the house rules), `docs/PACKAGING.md` (Mac and Windows apps), `docs/HOSTING.md` (the server, on and off Tailscale).

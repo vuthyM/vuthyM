@@ -413,7 +413,7 @@ export class ServerVault extends HttpVault {
   async updateInfo() { return { current: '', available: null, downloads: '' }; }
 }
 
-function deviceId() {
+export function deviceId() {
   try {
     let id = localStorage.getItem('dmforge:device');
     if (!id) { id = Math.random().toString(36).slice(2, 8); localStorage.setItem('dmforge:device', id); }

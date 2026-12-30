@@ -99,6 +99,7 @@ test('one spell on several: half on a save, then immunity, resistance and vulner
   const w = newCombat(); addCombatant(w, { name: 'Sel', init: 1, hp: 60, maxHp: 60, pc: true }); const s = w.combatants[0]; s.conds = ['Concentrating']; setStance(w, s.id, 'fire', 'r');
   damage(w, s.id, 44, { type: 'fire' }); assert.equal(s.hp, 38); assert.deepEqual(s.saves, [11], 'the DC follows what got through'); damage(w, s.id, 10); assert.equal(s.hp, 28, 'without a type a number counts as it stands');
   setStance(w, s.id, 'fire', ''); damage(w, s.id, 10, { type: 'fire' }); assert.equal(s.hp, 18);
+  setStance(w, s.id, 'all', 'r'); damageAll(w, [{ id: s.id, save: 'full' }], 9); assert.equal(s.hp, 14, 'all damage, also without a type'); setStance(w, s.id, 'all', ''); damageAll(w, [{ id: s.id, save: 'full' }], 4); assert.equal(s.hp, 10);
 });
 
 test('resistances as they are written: conditions of the rules are not counted, the 2024 line of both immunities is, and the monster book has what the SRD says', async () => {

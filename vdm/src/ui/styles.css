@@ -228,6 +228,7 @@ input.bad{border-color:#e07a5f!important}
 .sv-who{appearance:none;border:0;background:none;padding:3px 0;text-align:left;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px}.sv-who b{font:600 13.5px/1.25 var(--ui);color:var(--text-3)}.on>.sv-who b{color:var(--text)}.sv-who .st{font:700 10.5px var(--ui);color:#ffd9a0}.sv-who .st.v{color:#ff9d86}
 .sv-seg{display:inline-flex}.sv-seg button{border-radius:0;margin-left:-1px}.sv-seg button:first-child{border-radius:999px 0 0 999px}.sv-seg button:last-child{border-radius:0 999px 999px 0}.sv-seg button.on:first-child{background:rgba(255,255,255,.18);color:var(--text)}
 .sv-res{text-align:right;line-height:1.15;font-variant-numeric:tabular-nums}.sv-res b{display:block;font:700 14px var(--ui);color:#ffb4a2}.sv-res b.up{color:var(--ok)}.sv-res small{font-size:11px;color:var(--text-3);white-space:nowrap}
+.several{container-type:inline-size}@container (max-width:310px){.sv-list li{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:6px}.sv-who{grid-column:1/-1}.sv-res{white-space:nowrap}.sv-res b{display:inline;margin-right:5px}}
 .several .big{justify-self:stretch}.several .big:disabled{opacity:.45}
 @media (pointer:coarse){.sv-types button,.sv-quick button,.sv-seg button{height:34px;padding:0 12px}}
 .death{display:flex;align-items:center;gap:6px;font-size:12px}.death strong{color:#ffb4a2}.death.stable strong{color:var(--ok)}

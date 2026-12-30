@@ -48,7 +48,7 @@ export function Several({ state, act, hit, onClose, say }) {
         {here.length > 1 && <><span class="grow" /><button type="button" onClick={() => set(here.map(c => c.id), 'full')}>All full</button><button type="button" onClick={() => set(here.map(c => c.id), 'half')}>All half</button></>}
       </div>
       <ul class="sv-list">{list.map(c => {
-        const save = who[c.id] || '', t = save ? takes(c, n, { type, save }) : null, s = stanceOf(c.def, type) || (c.conds.includes('Petrified') ? 'r' : ''), left = t && Math.max(0, c.hp - Math.max(0, t.n - (c.temp || 0)));
+        const save = who[c.id] || '', t = save ? takes(c, n, { type, save }) : null, s = stanceOf(c.def, type) || stanceOf(c.def, 'all') || (c.conds.includes('Petrified') ? 'r' : ''), left = t && Math.max(0, c.hp - Math.max(0, t.n - (c.temp || 0)));
         return (
           <li key={c.id} data-sv={c.id} class={save ? 'on' : ''}>
             <button type="button" class="sv-who" onClick={() => set([c.id], save ? '' : 'full')} title={save ? 'Leave it out' : 'It is hit'}><b>{c.name}</b>{s && <small class={'st ' + s}>{STANCE[s]}</small>}</button>
@@ -66,14 +66,14 @@ const rollable = s => /^\s*\d{0,2}d\d{1,3}\s*([+-]\s*\d+)?\s*$/i.test(s);
 /* what a creature does with damage, in one line, and a small list to change it by hand */
 export function Defence({ c, open, setOpen, act, ids, at = 'def:' + c.id, line = true }) {
   const d = c.def, of = k => (d && d[k]) || [];
-  const says = [['a', 'Absorbs'], ['i', 'Immune'], ['r', 'Resists'], ['v', 'Vulnerable']].map(([k, w]) => { const l = of(k).filter(t => k !== 'i' || !of('a').includes(t)); return l.length ? w + ': ' + l.join(', ') : ''; }).filter(Boolean).concat((d && d.notes) || []);
+  const says = [['a', 'Absorbs'], ['i', 'Immune'], ['r', 'Resists'], ['v', 'Vulnerable']].map(([k, w]) => { const l = of(k).filter(t => k !== 'i' || !of('a').includes(t)); return l.length ? w + ': ' + l.map(t => (t === 'all' ? 'all damage' : t)).join(', ') : ''; }).filter(Boolean).concat((d && d.notes) || []);
   if (!open && !(line && says.length)) return null;
   return (
     <div class="conds defs">
       {line && says.length > 0 && <button class="defline" aria-expanded={open} title="Click to change it" onClick={() => setOpen(open ? '' : at)}>{says.map((s, i) => <span key={i} class={'d-' + s[0].toLowerCase()}>{s}</span>)}</button>}
       {open && <div class="condpop deff" role="group" aria-label={'What ' + c.name + ' does with each type of damage'}>
         <p>Click: resists, immune, vulnerable, none.</p>
-        {DAMAGE.map(t => { const s = stanceOf(d, t); return <button key={t} data-def={t} class={s ? 'on ' + s : ''} onClick={() => act(st => { for (const id of ids || [c.id]) E.setStance(st, id, t, NEXT[s]); })}>{up1(t)}{s ? ': ' + STANCE[s] : ''}</button>; })}
+        {[...DAMAGE, 'all'].map(t => { const s = stanceOf(d, t); return <button key={t} data-def={t} class={s ? 'on ' + s : ''} onClick={() => act(st => { for (const id of ids || [c.id]) E.setStance(st, id, t, NEXT[s]); })}>{t === 'all' ? 'All damage' : up1(t)}{s ? ': ' + STANCE[s] : ''}</button>; })}
       </div>}
     </div>
   );

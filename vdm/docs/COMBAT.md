@@ -37,6 +37,9 @@ vdm follows the 2024 rules for what it works out by itself. Everything can be ch
 - **The hit points in a hero's note are its full hit points and are not changed.** The recap can go into the session note, once for each fight; a second time takes the place of the first.
 - Undo after End brings the fight back, and the tokens on the map with it.
 
+## Present and the turn
+- The eye beside **Present** on the map chooses what the players' screen shows: the party's view, the view of the hero whose turn it is, or one hero. Next turn in vdm moves it on. It needs Party's sight on the map; without it Present only goes to the hero.
+
 ## House rules
 - **Sight in good light ends at 18 m.** The rules set no such limit. Decided by the owner on 30 December 2026. Change it for a map ("Sees 18 m") or for one hero; a lit place in the dark is seen from farther away.
 - **Diagonals** count as one square, as in the rules' own basic way.

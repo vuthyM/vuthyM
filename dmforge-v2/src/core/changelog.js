@@ -7,6 +7,14 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.10.0', date: '2026-12-30', title: 'Through a hero\u2019s eyes',
+    changes: [
+      ['new', 'Present can follow the turn: it goes to each hero in turn, says whose turn it is, and shows only what that hero sees. The eye beside Present switches it: the party, whose turn it is, or one hero.'],
+      ['new', 'On a creature\u2019s turn, or when the hero is unconscious, Present shows the party\u2019s view.'],
+      ['improved', 'The map\u2019s toolbar has room for all its buttons on every laptop, also inside vdm.'],
+    ],
+  },
+  {
     version: '3.9.0', date: '2026-12-30', title: 'Pick up where you stopped',
     changes: [
       ['new', 'Heroes keep their hit points, death saves, Exhaustion and lasting conditions after a fight. The next fight begins with them, on any map and any device. It is all kept on the server.'],

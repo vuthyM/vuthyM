@@ -7,6 +7,18 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.7.0', date: '2026-12-30', title: 'Boss fights',
+    changes: [
+      ['new', 'Legendary actions by name: on the others\u2019 turns Combat shows who can still take one. Legendary Resistance, uses a day (spells too) and the lair are counted on the card.'],
+      ['new', 'Breath weapons and other recharge abilities are rolled for at the start of the turn.'],
+      ['new', 'Attacks from the stat block: on a monster\u2019s turn its attacks are on the card. Roll the d20 or type yours in, see whom it hits, deal it. A natural 20 rolls the damage dice twice. A breath opens Hit several with its save filled in.'],
+      ['new', 'Tap a condition to read what it does, and to be reminded when it ends: at a turn, after a minute, or by a save each turn. Effects of your own (Blessed) can be added too.'],
+      ['new', 'A new concentration spell ends the one before. The spell\u2019s name can stand beside it.'],
+      ['new', 'Surprised, before the fight begins: disadvantage on initiative. And Knocked out, not dead, for a monster that has just fallen.'],
+      ['changed', 'A condition is taken off with the cross on it; a tap on its name now explains it.'],
+    ],
+  },
+  {
     version: '3.6.0', date: '2026-12-30', title: 'One spell on several creatures',
     changes: [
       ['new', 'Hit several, in Combat: one spell on as many creatures as you like, with all of it, half or none for each. You see what it comes to before you deal it, and one Undo takes it back. Dice such as 8d6 are rolled for you.'],

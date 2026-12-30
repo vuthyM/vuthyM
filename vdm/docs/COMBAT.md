@@ -31,7 +31,10 @@ vdm follows the 2024 rules for what it works out by itself. Everything can be ch
 ## Where the fight is kept
 - One fight for each campaign, on the server, in the nightly backup. One window at a time runs it; any other shows it and has **Carry on here**.
 - Without a server it stays in the browser.
-- **After a fight the hit points in a hero's note are not changed.** The recap can go into the session note, once for each fight; a second time takes the place of the first.
+- **The heroes carry over.** Hit points, temporary hit points, death saves, Exhaustion and lasting conditions are kept on the server for each campaign, during the fight and after it. The next fight, on any map, begins with them. Prone, Grappled, Stunned and the like go with the fight, and so does everything with an end set.
+- **The party now**, on the Combat panel when no fight runs: change anything by hand. **Long rest** heals everybody, takes one level of Exhaustion and ends concentration; the dead stay dead. **Undo the rest** takes it back. Tokens on the campaign's maps and the phones follow, and a change made on a token comes back here.
+- A browser holds a change only until the server has it. Picking up mid-fight on another device: open vdm, **Carry on here**. Players type the code and pick their hero.
+- **The hit points in a hero's note are its full hit points and are not changed.** The recap can go into the session note, once for each fight; a second time takes the place of the first.
 - Undo after End brings the fight back, and the tokens on the map with it.
 
 ## House rules

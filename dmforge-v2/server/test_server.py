@@ -208,6 +208,24 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.s.read('a.md')[1], 1)
         self.assertIsNone(self.s.undo_info()['available'])
 
+    def test_the_heroes_are_kept_between_fights(self):
+        s = self.s if hasattr(self, 's') else self.store
+        self.assertEqual(s.party_get('Ashfall'), {'party_version': 0, 'party': {}})
+        ok, f = s.fight_put('Ashfall', '{"round":1}', 0, 'mac', 'Brave', party={'hana': {'hp': 7, 'max': 12}, 'pip': {'hp': 9, 'max': 9}})
+        self.assertTrue(ok)
+        self.assertEqual(s.party_get('Ashfall')['party']['hana']['hp'], 7)
+        self.assertFalse(s.fight_put('Ashfall', '{"round":2}', 1, 'pc', party={'hana': {'hp': 1, 'max': 12}})[0])   # not the one who runs the fight: neither counts
+        self.assertEqual(s.party_get('Ashfall')['party']['hana']['hp'], 7)
+        s.fight_put('Ashfall', None, f['version'], 'mac')                                                  # the fight is over, the heroes are as they were
+        self.assertEqual(s.party_get('Ashfall')['party']['hana']['hp'], 7)
+        v = s.party_put('Ashfall', {'pip': {'hp': 2, 'max': 9}, 'hana': None})
+        self.assertEqual(v['party'], {'pip': {'hp': 2, 'max': 9}})
+        self.assertEqual(s.party_put('Ashfall', {'pip': {'hp': 2, 'max': 9}})['party_version'], v['party_version'])   # nothing new, no new number
+        self.assertEqual(s.party_get('Saltmere')['party'], {})
+        for bad in (None, [], {'': {}}, {'x': 'y'}, {'x' * 300: {}}, {str(i): {} for i in range(300)}):
+            with self.assertRaises(D.StoreError):
+                s.party_put('Ashfall', bad)
+
     def test_the_fight_of_a_campaign_has_one_owner(self):
         s = self.s
         self.assertEqual(s.fight_get('Ashfall')['version'], 0)

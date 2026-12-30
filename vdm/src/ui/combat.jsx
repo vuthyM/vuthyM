@@ -7,6 +7,7 @@ import { useSrd } from './panels.jsx';
 import { Several, Defence } from './several.jsx';
 import { Powers, Between, Due, CondHelp, Surprise, Attack, attacksFor, endSays, setLive } from './powers.jsx';
 import { heroSpec } from '../lib/heroes.js';
+import { party, joinAs } from '../lib/party.js';
 import { monsterByKey } from '../lib/monsterbook.js';
 import { parseEncounters, resolveItems } from '../../../dmforge-v2/src/core/encounters.js';
 
@@ -51,7 +52,7 @@ function OwnCond({ c, act }) {
   const [v, setV] = useState('');
   return <form class="own" onSubmit={e => { e.preventDefault(); const k = v.trim().slice(0, 40); if (k && !c.conds.includes(k)) act(st => E.toggleCondition(st, c.id, k)); setV(''); }}><input value={v} onInput={e => setV(e.currentTarget.value)} placeholder="Something else: Blessed" aria-label={'Another effect on ' + c.name} autocomplete="off" maxLength="40" /></form>;
 }
-function Conds({ c, act, open, setOpen, line = true }) {
+function Conds({ c, act, open, setOpen, line = true, calm = false }) {
   return (<>
     <div class="conds">
       {isBloodied(c) && <span class="cond is" title="Half the hit points or fewer">Bloodied</span>}
@@ -59,18 +60,18 @@ function Conds({ c, act, open, setOpen, line = true }) {
         <button aria-label="One level of Exhaustion less" onClick={() => act(st => E.setExhaustion(st, c.id, E.exhaustion(c) - 1))}>−</button><button class="cn" title="What it does" onClick={() => setOpen(open === 'is:' + k ? '' : 'is:' + c.id + ':' + k)}>Exhaustion {E.exhaustion(c)}</button><button aria-label="One level of Exhaustion more" onClick={() => act(st => E.setExhaustion(st, c.id, E.exhaustion(c) + 1))}>+</button></span>
         : <span key={k} class={'cond on two' + (open === 'is:' + k ? ' sel' : '')} data-cond={k}><button class="cn" aria-expanded={open === 'is:' + k} title="What it does, and when it ends" onClick={() => setOpen(open === 'is:' + k ? '' : 'is:' + c.id + ':' + k)}>{k}{k === 'Concentrating' && c.spell ? <small>{c.spell}</small> : (c.ends || {})[k] ? <small>{endSays(c.ends[k])}</small> : null}</button><button class="off" aria-label={'Remove ' + k} title={'Remove ' + k} onClick={() => act(st => E.toggleCondition(st, c.id, k))}>×</button></span>))}
       <button class={'cond add' + (open ? ' on' : '')} aria-label={'Add a condition to ' + c.name} aria-expanded={open === true} onClick={() => setOpen(open === true ? '' : c.id)}>＋</button>
-      <button class={'cond react' + (c.reaction ? ' on' : '')} title="Reaction used" onClick={() => act(st => E.toggleReaction(st, c.id))}>↺ Reaction</button>
+      {!calm && <button class={'cond react' + (c.reaction ? ' on' : '')} title="Reaction used" onClick={() => act(st => E.toggleReaction(st, c.id))}>↺ Reaction</button>}
       {open === true && (
         <div class="condpop" role="menu">
           {CONDITIONS.map(k => <button key={k} role="menuitemcheckbox" aria-checked={c.conds.includes(k)} class={(c.conds.includes(k) ? 'on' : '') + ((c.ci || []).includes(k) ? ' imm' : '')} title={(c.ci || []).includes(k) ? 'Immune to this' : ''} onClick={() => act(st => (k === 'Concentrating' && !c.conds.includes(k) ? E.concentrate(st, c.id) : E.toggleCondition(st, c.id, k)))}>{k}</button>)}
           <OwnCond c={c} act={act} />
-          <button class="more" data-defs onClick={() => setOpen('def:' + c.id)}>Resistances…</button>
+          {!calm && <button class="more" data-defs onClick={() => setOpen('def:' + c.id)}>Resistances…</button>}
           {!c.pc && <button class="more" data-pw onClick={() => setOpen('pw:' + c.id)}>Attacks and uses…</button>}
         </div>
       )}
       {typeof open === 'string' && open.startsWith('is:') && c.conds.includes(open.slice(3)) && <CondHelp key={open} c={c} k={open.slice(3)} act={act} setOpen={setOpen} />}
     </div>
-    <Defence c={c} act={act} open={open === 'def'} setOpen={setOpen} line={line} />
+    {!calm && <Defence c={c} act={act} open={open === 'def'} setOpen={setOpen} line={line} />}
   </>);
 }
 
@@ -214,6 +215,30 @@ export function AddCreature({ act, players }) {
   );
 }
 
+/* no fight: how the party is. The next fight begins like this. Hit points and conditions are changed as on a card in a fight */
+function PartyNow({ players }) {
+  const [, tick] = useState(0), [condFor, setCondFor] = useState(''), refs = useRef({});
+  useEffect(() => party.subscribe(() => tick(x => x + 1)), []);
+  if (!players.length) return null;
+  const hurt = players.some(p => party.get(p.name));
+  return (
+    <section class="pnow" aria-label="The party now" onClick={e => { if (!e.composedPath().some(n => n.classList && n.classList.contains('conds'))) setCondFor(''); }}>
+      <div class="pnow-top"><h4>The party now</h4>
+        {party.rested ? <button class="chipb" id="cbUnrest" onClick={() => party.undoRest()}>Undo the rest</button>
+          : <button class="chipb" id="cbRest" disabled={!hurt} title={hurt ? 'All hit points back, one level of Exhaustion less, no temporary hit points and no concentration' : 'Everybody is at full strength'} onClick={() => party.rest(players)}>Long rest</button>}</div>
+      <div class="cards">{players.map(p => { const c = party.card(p), act = fn => party.act(p, fn); return (
+        <article key={p.path} class="cc pc" data-hero={p.name}>
+          <header><span class="who">{p.name}</span>{p.ac != null && <span class="ac" title="Armour class">{p.ac}</span>}</header>
+          <Bar c={c} onFocus={() => refs.current[c.id] && refs.current[c.id].focus()} />
+          <HpInput c={c} act={act} inputRef={el => { refs.current[c.id] = el; }} />
+          <Death c={c} act={act} />
+          <Hold c={c} act={act} />
+          <Conds c={c} act={act} open={openOf(condFor, c.id)} setOpen={setCondFor} calm />
+        </article>); })}</div>
+    </section>
+  );
+}
+
 export function CombatPanel({ combat, players, openStat, session, onRan, onRecap, say, onPick, picked = '', hit = null }) {
   const srdList = useSrd();
   const encs = session ? parseEncounters(session.body).filter(e => e.items.length) : [];
@@ -281,7 +306,8 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
     window.addEventListener('pointerdown', down, true); window.addEventListener('focusin', down, true); window.addEventListener('keydown', k, true);
     return () => { window.removeEventListener('pointerdown', down, true); window.removeEventListener('focusin', down, true); window.removeEventListener('keydown', k, true); };
   }, [combat]);
-  const addParty = () => act(st => { for (const p of players) if (!st.combatants.some(c => c.pc && c.name === p.name)) E.addCombatant(st, heroSpec(p)); });
+  /* the heroes as they are: hurt from the last fight, unless they rested */
+  const addParty = async () => { await party.ready(); act(st => { for (const p of playersRef.current) if (!st.combatants.some(c => c.pc && c.name === p.name)) joinAs(st, heroSpec(p), party.get(p.name)); }); };
   if (combat.away) {
     const { who, round, up } = combat.away;
     return (
@@ -300,6 +326,7 @@ export function CombatPanel({ combat, players, openStat, session, onRan, onRecap
         {encBar}
         <button class="big" id="cbStart" onClick={() => { addParty(); }}>Start a fight{players.length ? ' with the party' : ''}</button>
         {combat.can().undo && <button class="link" onClick={() => combat.undo()}>Bring back the last fight</button>}
+        <PartyNow players={players} />
       </div>
     );
   }

@@ -13,10 +13,10 @@ export const fromMonster = m => ({ name: m.n, side: 'foe', hp: m.hp || 0, max: m
 const num = v => { const m = /\d+/.exec(String(v ?? '')); return m ? +m[0] : 0; };
 export const fromNpc = n => ({ name: n.name, side: 'ally', hp: num(n.fm && n.fm.hp), max: num(n.fm && n.fm.hp), size: 1, ref: 'note:' + n.path });
 export const fromFighter = (c, book) => ({ name: c.name, side: c.pc ? 'pc' : 'foe', hp: c.hp, max: c.maxHp, temp: c.temp || 0, conds: c.conds || [], size: sizeOfKey(c.mon, book), ref: refOf(c), fight: c.id, ...bodyOfKey(c.mon, book) });
-/* a player: as in the fight when they are in it (with the hit points they have now), else as on their note */
+/* a player: as in the fight when they are in it (with the hit points they have now), else as they are after the last one (now), or as on their note */
 export function fromPlayer(p, state) {
   const c = state && state.combatants.find(x => x.pc && x.name.toLowerCase() === p.name.toLowerCase());
-  const it = { ...p.body, name: p.name, side: 'pc', hp: p.hp || 0, max: p.hp || 0, size: 1, ref: 'note:' + p.path, look: p.klass || '', ...(p.eyes ? { dark: p.eyes.dark, far: p.eyes.far || 0 } : {}) };
+  const it = { ...p.body, name: p.name, side: 'pc', hp: p.now ? p.now.hp : p.hp || 0, max: p.hp || 0, ...(p.now && p.now.temp ? { temp: p.now.temp } : {}), ...(p.now && p.now.conds.length ? { conds: p.now.conds } : {}), size: 1, ref: 'note:' + p.path, look: p.klass || '', ...(p.eyes ? { dark: p.eyes.dark, far: p.eyes.far || 0 } : {}) };
   return c ? { ...p.body, ...fromFighter(c), ref: it.ref, look: it.look, ...(p.eyes ? { dark: it.dark, far: it.far } : {}) } : it;
 }
 

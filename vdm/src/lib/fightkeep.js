@@ -11,7 +11,7 @@ const parse = t => { try { return t ? JSON.parse(t) : null; } catch (e) { return
 
 /* call(method, query, body) -> { ok, status, json }, or throws when there is no answer; null when there is no server.
    mine: this window has the lock. ver: the server's number of what is known here. sent: the fight as the server has it, as text (undefined: not known) */
-export function createFightKeeper(combat, { call = null, device = 'x', label = deviceName(), storage = typeof localStorage === 'undefined' ? null : localStorage, locks = typeof navigator === 'undefined' ? null : navigator.locks, say = () => {}, hidden = () => typeof document !== 'undefined' && document.hidden, poll = 4000, wait = 250 } = {}) {
+export function createFightKeeper(combat, { call = null, party = null, device = 'x', label = deviceName(), storage = typeof localStorage === 'undefined' ? null : localStorage, locks = typeof navigator === 'undefined' ? null : navigator.locks, say = () => {}, hidden = () => typeof document !== 'undefined' && document.hidden, poll = 4000, wait = 40 } = {}) {
   let camp = '', mine = false, ready = false, free = null, ver = null, sent, busy = false, timer = 0, ticker = 0, due = 0, tries = 0, over = false;
   const ls = { get: k => { try { return storage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { storage.setItem(k, v); } catch (e) { /* storage off */ } } };
   const mark = v => { ver = v; ls.set('vdm:fight:v|' + camp, String(v)); };
@@ -40,21 +40,26 @@ export function createFightKeeper(combat, { call = null, device = 'x', label = d
     return new Promise(resolve => ask4(steal ? { steal: true } : { ifAvailable: true }, resolve));
   }
 
-  function soon() { clearTimeout(timer); if (!over) timer = setTimeout(sync, wait); }
+  let gone = 0;                                                       // when something was last sent: one change goes at once, many in a row go together
+  function soon() { clearTimeout(timer); if (!over) timer = setTimeout(sync, Date.now() - gone > 1000 ? 0 : wait); }
   /* sends what changed here, or asks what is there */
   async function sync() {
     if (!call || !camp || over) return;
     if (busy) { soon(); return; }
     busy = true; const c = camp;
     try {
-      const t = text(), send = mine && !combat.away && ver != null && t !== sent;
-      const r = send ? await ask('POST', '', { base: ver, data: t }) : await ask('GET', ver == null ? '' : '&since=' + ver);
+      const t = text(), send = mine && !combat.away && ver != null && t !== sent, how = party && ver != null ? party.outgoing() : null; if (send || how) gone = Date.now();    // how: the heroes, together with the fight when that goes
+      const r = send ? await ask('POST', '', { base: ver, data: t, ...(how ? { party: how } : {}) }) : how ? await ask('POST', '', { only: 'party', party: how }) : await ask('GET', (ver == null ? '' : '&since=' + ver) + (party ? '&pv=' + party.version : ''));
       if (!r.ok && r.status !== 409) throw new Error('' + r.status);
-      if (c === camp) { if (send && r.ok) { sent = t; mark(r.json.version); } else if (!r.json.same) there(r.json); }
+      if (c === camp) {
+        if (party && how) { if (r.ok) party.sent(how); else party.drop(); }
+        if (send && r.ok) { sent = t; mark(r.json.version); } else if (!r.json.same && !(how && r.ok)) there(r.json);
+        if (party && r.json.party_version != null) party.there(r.json.party_version, r.json.party);
+      }
       tries = 0; due = 0;
     } catch (e) { due = Date.now() + Math.min(30000, 1000 * 2 ** ++tries); }
     busy = false;
-    if (c !== camp || (!due && mine && !combat.away && text() !== sent)) soon();
+    if (c !== camp || (!due && ((mine && !combat.away && text() !== sent) || (party && party.outgoing())))) soon();
   }
   /* what the server has is something else than was known here */
   function there(f) {
@@ -74,11 +79,11 @@ export function createFightKeeper(combat, { call = null, device = 'x', label = d
     async open(c) {
       if (c === camp) return;
       if (free) { free(); free = null; }
-      camp = c; mine = false; ready = false; sent = undefined; due = 0; tries = 0; combat.open(c);
+      camp = c; mine = false; ready = false; sent = undefined; due = 0; tries = 0; combat.open(c); if (party) party.open(c);
       const v = ls.get('vdm:fight:v|' + c); ver = v == null || !combat.get() ? null : +v;     // nothing here: ask for all of it
       const got = await lock(false); if (camp !== c) return;
       if (!got && combat.get()) combat.leave(HERE, combat.get());
-      ready = true; await sync();
+      ready = true; await sync(); if (party && c === camp && !combat.away) party.follow(combat.get());
     },
     /* the button: this window runs the fight from now on, as it is now */
     async take() {
@@ -90,10 +95,12 @@ export function createFightKeeper(combat, { call = null, device = 'x', label = d
     },
     start(tell) {
       if (tell) say = tell;
-      combat.subscribe(() => { if (!ready) return; if (!mine && combat.get()) lock(true); if (text() !== sent) soon(); });       // lock: a fight begun in a window that did not have it
+      if (party) party.subscribe(() => { if (ready && party.outgoing()) soon(); });
+      combat.subscribe(() => { if (!ready) return; if (party && !combat.away) party.follow(combat.get()); if (!mine && combat.get()) lock(true); if (text() !== sent) soon(); });       // lock: a fight begun in a window that did not have it
       const look = () => { ticker = setTimeout(look, poll); if (!hidden() && Date.now() >= due) sync(); }; ticker = setTimeout(look, poll);
       if (typeof document === 'undefined') return;
-      document.addEventListener('visibilitychange', () => { due = 0; sync(); });
+      document.addEventListener('visibilitychange', () => { due = 0; clearTimeout(timer); sync(); });
+      window.addEventListener('pagehide', () => { due = 0; clearTimeout(timer); sync(); });     // closed right after a change: it still goes (keepalive)
       window.addEventListener('storage', e => {                                         // another window of this browser changed it
         if (e.key !== 'vdm:combat|' + camp || (mine && locks)) return;
         if (e.newValue) { mine = false; combat.leave(HERE, parse(e.newValue)); } else if (elsewhere()) combat.take(null);

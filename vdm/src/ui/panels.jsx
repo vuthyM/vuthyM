@@ -2,6 +2,7 @@ import { bodyOfNote, eyesOfNote } from '../lib/eyes.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fxLevel, pulse, sparks } from './fx.js';
 import { defenceOfNote, heroSpec } from '../lib/heroes.js';
+import { party, joinAs } from '../lib/party.js';
 import { searchMonsters, statBlockMarkdown, crLabel, combatSpec, SRD_CREDIT } from '../../../dmforge-v2/src/core/monsters.js';
 import { rollDice } from '../../../dmforge-v2/src/core/roller.js';
 import { E } from '../lib/combatx.js';
@@ -16,16 +17,17 @@ export function useSrd() {
 }
 
 const num = v => { const m = /-?\d+/.exec(String(v ?? '')); return m ? +m[0] : null; };
-export const playersOf = store => store.all().filter(n => n.type === 'player').map(n => ({ path: n.path, name: n.name, hp: num(n.fm.hp), ac: num(n.fm.ac), level: num(n.fm.level), klass: String(n.fm.class || ''), eyes: eyesOfNote(n.fm), body: bodyOfNote(n.fm), def: defenceOfNote(n.fm) }));
+export const playersOf = store => store.all().filter(n => n.type === 'player').map(n => ({ path: n.path, name: n.name, hp: num(n.fm.hp), ac: num(n.fm.ac), level: num(n.fm.level), klass: String(n.fm.class || ''), eyes: eyesOfNote(n.fm), body: bodyOfNote(n.fm), def: defenceOfNote(n.fm) })).map(p => ({ ...p, now: party.now(p) }));     // now: how they are, after what happened to them
 
 export function PartyPanel({ players, combat }) {
-  const add = p => combat.act(st => { if (!st.combatants.some(c => c.pc && c.name === p.name)) E.addCombatant(st, heroSpec(p)); });
+  const add = async p => { await party.ready(); combat.act(st => { if (!st.combatants.some(c => c.pc && c.name === p.name)) joinAs(st, heroSpec(p), party.get(p.name)); }); };
+  const [, tick] = useState(0); useEffect(() => party.subscribe(() => tick(x => x + 1)), []);
   if (!players.length) return <p class="muted">No players yet. Add a note in the Players folder.</p>;
   return (
     <ul class="party">
       {players.map(p => (
         <li key={p.path}><div><b>{p.name}</b><small>{[p.klass, p.level != null ? 'level ' + p.level : ''].filter(Boolean).join(' · ')}</small></div>
-          <span class="stat" title="Hit points">{p.hp ?? '–'}<small>HP</small></span><span class="stat" title="Armour class">{p.ac ?? '–'}<small>AC</small></span>
+          <span class="stat" title="Hit points">{p.hp == null ? '–' : party.now(p).hp}{p.hp != null && party.now(p).hp !== p.hp && <i> / {p.hp}</i>}<small>HP</small></span><span class="stat" title="Armour class">{p.ac ?? '–'}<small>AC</small></span>
           <button class="chipb" onClick={() => add(p)}>Add to fight</button></li>
       ))}
     </ul>

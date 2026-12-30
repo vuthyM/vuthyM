@@ -5,10 +5,11 @@ import { E } from './combatx.js';
 import { tableView, applyEdits, squaresOf, monsterByName } from '../../../dmforge-v2/src/core/tablelink.js';
 import { combatSpec } from '../../../dmforge-v2/src/core/monsters.js';
 import { book, loadBook } from './monsterbook.js';
+import { putKept } from '../../../dmforge-v2/src/core/between.js';
 
 const AT = '/dmatlas/api/fight', MINE = 'vdm:table:fight';
 
-export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Stream = typeof EventSource === 'undefined' ? null : EventSource, storage = typeof localStorage === 'undefined' ? null : localStorage, monsters = loadBook, known = book, hidden = () => document.hidden, wait = 40 } = {}) {
+export function createTableLink(combat, { party = null, fetcher = (...a) => fetch(...a), Stream = typeof EventSource === 'undefined' ? null : EventSource, storage = typeof localStorage === 'undefined' ? null : localStorage, monsters = loadBook, known = book, hidden = () => document.hidden, wait = 40 } = {}) {
   let missing = false, started = false, over = false, on = false, stream = null, timer = 0, retry = 0, busy = false, last = '', tries = 0, seen = 0, seenOf = '', other = '', srd = [], say = () => {};
   const subs = new Set();
   const kept = () => { try { return storage.getItem(MINE) || ''; } catch (e) { return ''; } };
@@ -20,7 +21,7 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
   const soon = () => Math.min(15000, 700 * 1.6 ** ++tries);       // the maps are away for some seconds when they update themselves: quick at first, then less and less often
   const later = ms => { clearTimeout(retry); if (over) return; retry = setTimeout(() => { retry = 0; look(); }, ms); };
 
-  function look() { if (!timer && !over) timer = setTimeout(() => { timer = 0; if (on) send(); else if (!retry) connect(); }, wait); }
+  function look() { if (!timer && !over) timer = setTimeout(() => { timer = 0; if (on) { send(); sendParty(); } else if (!retry) connect(); }, wait); }
 
   async function connect() {
     retry = -1;                                                   // on its way
@@ -35,9 +36,9 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
     if (stream) stream.close();
     stream = new Stream(AT + '/events');
     stream.addEventListener('edits', e => hear(JSON.parse(e.data)));
-    stream.addEventListener('open', () => { last = ''; tries = 0; send(); });                                        // also when DMAtlas was away for a moment
+    stream.addEventListener('open', () => { last = ''; lastParty = ''; heroSeen = 0; tries = 0; send(); sendParty(); });                                        // also when DMAtlas was away for a moment
     stream.onerror = () => { if (stream && stream.readyState === 2) { stream.close(); stream = null; turnOn(false); later(soon()); } };
-    turnOn(true); send();
+    turnOn(true); send(); sendParty();
   }
 
   async function put(view) {
@@ -57,7 +58,34 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
     if (ok) { tries = 0; last = text; keep(view.id); send(); } else later(soon());
   }
 
-  function hear({ id, edits }) {
+  /* The heroes who are not in a fight: what the maps show for them, and what was changed on their token there. Only from where the fight is run, or could be.
+     It is asked for by the last text sent, so nothing goes twice; seen: the last change from there that is in it. */
+  let heroSeen = 0, lastParty = '', partyBusy = false;
+  async function sendParty() {
+    if (!party || !api.players || partyBusy || !on || combat.away || !party.known) return;
+    const st = combat.get(), list = api.players().filter(p => p.hp != null && !(st && st.combatants.some(c => c.pc && c.name === p.name))).slice(0, 60).map(p => {
+      const n = p.now || {}, known = !!party.get(p.name);
+      return { name: p.name, ref: 'note:' + p.path, known, hp: n.hp ?? p.hp, max: p.hp, temp: n.temp || 0, conds: n.conds || [], ...(n.down ? { down: n.down, saves: [n.ds.s || 0, n.ds.f || 0] } : {}) };
+    }), text = JSON.stringify({ camp: api.camp(), seen: heroSeen, list });
+    if (text === lastParty) return;
+    partyBusy = true; let r = null;
+    try { r = await fetcher(AT + '/party', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: text }); } catch (e) { /* again below */ }
+    partyBusy = false;
+    if (r && r.ok) { lastParty = text; sendParty(); } else if (r && r.status === 404) lastParty = text;      // maps from before 3.9.0 do not know this
+    else setTimeout(() => { if (!over) sendParty(); }, 3000);
+  }
+  function hearHeroes(h) {
+    if (!party || !api.players || !h || !h.edits || !h.edits.length || combat.away || h.camp !== api.camp()) return;
+    const all = api.players(), st = combat.get();
+    for (const e of h.edits) {
+      if (e.n <= heroSeen) continue; heroSeen = e.n;
+      const p = all.find(x => x.name === e.name); if (p && !(st && st.combatants.some(c => c.pc && c.name === p.name))) party.match(p, e);
+    }
+    sendParty();
+  }
+
+  function hear({ id, edits, heroes }) {
+    if (heroes) party && party.ready().then(() => hearHeroes(heroes));
     if (!edits || !edits.length) return;
     const now = combat.get();
     if (combat.away) return;
@@ -65,7 +93,7 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
     else if (id && id !== now.id) return;
     const next = now ? JSON.parse(JSON.stringify(now)) : E.newCombat();
     const r = applyEdits(next, edits, lastSeen(), (name, e) => { const all = known() || srd, m = (e.ref && all.find(x => x.key === e.ref)) || monsterByName(all, name); return m ? combatSpec(m) : null; });
-    for (const c of next.combatants) if (c.pc && c.ac == null && api.player) { const p = api.player(c.name); if (p && p.ac != null) c.ac = p.ac; if (p && p.def && !c.def) c.def = p.def; }   // a player who joined from the map: what the map does not know
+    for (const c of next.combatants) if (c.pc && (c.ac == null || r.joined.includes(c.name)) && api.player) { const p = api.player(c.name); if (p && p.ac != null && c.ac == null) c.ac = p.ac; if (p && p.def && !c.def) c.def = p.def; if (p && r.joined.includes(c.name) && party && party.get(p.name)) { if (p.hp) c.maxHp = p.hp; putKept(c, party.get(p.name)); } }   // a player who joined from the map: what the map does not know
     seen = r.seen; seenOf = next.id; next.seen = r.seen;
     if (r.stepped) combat.stepped();
     if (r.changed) combat.act(st => { for (const k of Object.keys(st)) delete st[k]; Object.assign(st, next); });     // one step for Undo
@@ -74,12 +102,14 @@ export function createTableLink(combat, { fetcher = (...a) => fetch(...a), Strea
   }
 
   const api = {
+    players: null,              // () => the campaign's heroes, with how they are now
+    camp: () => combat.camp,
     player: null,               // (name) => { ac }, from the campaign's notes
     start(tell) {
       if (tell) say = tell;
       if (started || !Stream) return;
       started = true;
-      combat.subscribe(look); look();
+      combat.subscribe(look); if (party) party.subscribe(look); look();
       if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (!on) { if (retry > 0 || retry) { clearTimeout(retry); retry = 0; } look(); } else if (!combat.get() && stream) { stream.close(); stream = null; on = false; look(); } }); // somebody asked to join while nobody looked: ask again
     },
     stop() { over = true; clearTimeout(timer); clearTimeout(retry); if (stream) stream.close(); on = false; },

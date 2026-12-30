@@ -16,6 +16,7 @@ import { startEmbers, startLight, settle } from './fx.js';
 import { Wiki } from './wiki.jsx';
 import { createCombatStore } from '../lib/combatx.js';
 import { createFightKeeper } from '../lib/fightkeep.js';
+import { party } from '../lib/party.js';
 import { deviceId } from '../../../dmforge-v2/src/core/vault.js';
 import { createTableLink } from '../lib/tablelink.js';
 import { stillToSave } from '../lib/together.js';
@@ -37,10 +38,10 @@ const lsGet = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e)
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage off */ } };
 const combat = createCombatStore();
 const server = () => { const i = window.__DMF_SERVER__; return i && i.hosted ? i : null; };
-const keeper = createFightKeeper(combat, { device: deviceId(), call: typeof window !== 'undefined' && server() ? async (method, query, body) => { const r = await fetch('/api/fight?' + query + '&device=' + encodeURIComponent(deviceId()), { method, credentials: 'same-origin', headers: { 'X-DMF-Token': server().token || '', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }); return { ok: r.ok, status: r.status, json: await r.json().catch(() => ({})) }; } : null });
+const keeper = createFightKeeper(combat, { party, device: deviceId(), call: typeof window !== 'undefined' && server() ? async (method, query, body) => { const r = await fetch('/api/fight?' + query + '&device=' + encodeURIComponent(deviceId()), { method, credentials: 'same-origin', keepalive: !!body && JSON.stringify(body).length < 60000, headers: { 'X-DMF-Token': server().token || '', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }); return { ok: r.ok, status: r.status, json: await r.json().catch(() => ({})) }; } : null });
 combat.take_ = () => keeper.take();
 let keeping = false, tellNow = () => {};
-const table = createTableLink(combat);   // the fight and the tokens on the DMAtlas maps
+const table = createTableLink(combat, { party });   // the fight and the tokens on the DMAtlas maps
 
 export function App({ store, onSwitch }) {
   const [, tick] = useState(0);
@@ -108,7 +109,8 @@ export function App({ store, onSwitch }) {
   useEffect(() => { if (!path) return; const r = [{ path, at: Date.now() }, ...recent.filter(x => x.path !== path)].slice(0, 8); setRecent(r); lsSet('vdm:recent', JSON.stringify(r)); }, [path]);
   const toastT = useRef(0);      // one timer for all of them, or an older message's timer takes a newer one away early
   const toast = (msg, action) => { setToast({ msg, action }); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(null), action ? 8000 : 6000); };
-  useEffect(() => { const info = window.__DMF_SERVER__; if (info && info.hosted) { table.player = name => playersOf(storeNow.current).find(p => p.name.toLowerCase() === name.toLowerCase()); table.start(m => { if (!document.querySelector('.beside')) toast(m); }); } return table.subscribe(() => tick(x => x + 1)); }, []);
+  useEffect(() => { const info = window.__DMF_SERVER__; if (info && info.hosted) { table.player = name => playersOf(storeNow.current).find(p => p.name.toLowerCase() === name.toLowerCase()); table.players = () => playersOf(storeNow.current); table.camp = () => storeNow.current.name; table.start(m => { if (!document.querySelector('.beside')) toast(m); }); } return table.subscribe(() => tick(x => x + 1)); }, []);
+  useEffect(() => party.subscribe(() => tick(x => x + 1)), []);
   useEffect(() => { tellNow = toast; if (!keeping) { keeping = true; combat.tell(m => tellNow(m)); keeper.start(m => tellNow(m)); } }, []);
   const open = name => {
     const n = store.byName(name);

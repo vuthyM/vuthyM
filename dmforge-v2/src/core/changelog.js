@@ -18,6 +18,7 @@ export const CHANGELOG = [
       ['fixed', 'The laser and the ruler did not reach the players\' phones.'],
       ['fixed', 'Light and sight went into solid rock beside water and grass.'],
       ['fixed', 'A hero dropped in the rock was stuck there. It now comes to the nearest floor (hold Alt to put it anywhere), and one already in the rock can walk out.'],
+      ['fixed', 'With fog of war in the Classic and Crayon looks, bits of a hidden passage could be seen behind a secret door.'],
       ['fixed', 'A faint strip of unexplored map showed along the edge of the Table screen.'],
     ],
   },

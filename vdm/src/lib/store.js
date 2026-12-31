@@ -99,7 +99,7 @@ export async function openCampaignStore(vault, campaignPath, { editing = false, 
     folders: () => topFolders(files, campaignPath, camp.dirs).map(f => ({ name: f, kind: mapping[f] || OTHER, auto: auto[f] || OTHER, count: [...texts.keys()].filter(p => p.startsWith(campaignPath + '/' + f + '/')).length })),
     resetMapping() { for (const f of Object.keys(mapping)) mapping[f] = auto[f] || OTHER; lsSet(mapKey, '{}'); stale = true; api.emit(); },
     /* every change to a note goes through the keeper (keep.js). save's { from }: the text this one was made out of, when that may not be the newest any more */
-    save: keep.save, writeBody: keep.writeBody, setProps: keep.setProps, archive: keep.archive,       // archive: to the vault's trash, not deleted; the caller gets the text so it can be put back
+    save: keep.save, writeBody: keep.writeBody, setProps: keep.setProps, writing: keep.writing, archive: keep.archive,       // archive: to the vault's trash, not deleted; the caller gets the text so it can be put back
     /* keeps up with the other devices; the shelves join in (beside). -> stop() */
     beside: new Set(),
     follow: opts => (vault.hosted && vault.changes ? follow(vault, upTo, () => [{ owns: own, has: p => (isNote(p) ? keep.has(p) : undefined), take }, ...api.beside], opts) : () => {}),

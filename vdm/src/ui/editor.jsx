@@ -110,7 +110,7 @@ export function Editor({ note, store, toast, onOpen }) {
   const hist = useRef({ s: [serializeBlocks(parseBlocks(note.body))], i: 0 });
   const live = useRef(blocks); live.current = blocks;
   useEffect(() => { if (limit >= blocks.length) return undefined; const t = setTimeout(() => setLimit(1e9), 450); return () => clearTimeout(t); }, [limit, blocks.length]);
-  const saveT = useRef(0), snapT = useRef(0), root = useRef();
+  const saveT = useRef(0), snapT = useRef(0), root = useRef(), plainPage = useRef();
   const byName = useMemo(() => n => store.byName(n), [store]);
   const richApi = useRef({});                                    // the page-style editor of each block being edited (its menu choices go through it)
 
@@ -128,22 +128,28 @@ export function Editor({ note, store, toast, onOpen }) {
     const theirs = norm(n.body);
     if (theirs !== synced.current) { synced.current = theirs; show(theirs); }
   }
+  /* somebody writes here: the cursor is in it, or something is not saved yet. A note archived on another device then stays open (keep.js), and closes once neither is so */
+  const inUse = () => { const a = document.activeElement, el = root.current || plainPage.current; return now() !== synced.current || !!(a && el && el.contains(a) && (a.isContentEditable || /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName))); };
+  const open = useRef(null), leftT = useRef(0), free = () => { if (open.current) open.current.free(); };
+  const left = () => { clearTimeout(leftT.current); leftT.current = setTimeout(free, 600); };      // from one block to the next the cursor is nowhere for a moment
+  useLayoutEffect(() => { open.current = store.writing(note.path, inUse); }, []);
+  useEffect(left, [active, source]);
   const flushSave = () => {
     clearTimeout(saveT.current); saveT.current = 0;
     if (flight.current) return flight.current.then(flushSave);
     const t = now();
-    if (t === synced.current) { setSaved('Saved'); return Promise.resolve(); }
+    if (t === synced.current) { setSaved('Saved'); free(); return Promise.resolve(); }
     const run = store.writeBody(note.path, t, { base: synced.current, onWait: () => { if (!gone.current) setSaved('Waiting for the server…'); } }).then(r => {
       flight.current = null; const same = now() === t;
       if (r && r.body !== t && same) { synced.current = r.body; show(r.body); } else synced.current = t;
-      if (same) { setSaved('Saved'); catchUp(); }
+      if (same) { setSaved('Saved'); catchUp(); free(); }
       if (r && r.back) toast('“' + note.name + '” was archived on another device while you wrote in it. It is back, with what you wrote.');
       else if (r && r.both) toast('This note was changed on another device in the same place. Both are in it now: keep what you want.');
     }, e => { flight.current = null; setSaved(e.readOnly ? 'Read-only' : 'Not saved'); if (!e.readOnly) toast(e.conflict ? 'This note was changed or removed somewhere else. Reload before editing it.' : 'Could not save: ' + (e.message || e)); });
     flight.current = run; return run;
   };
   const queueSave = () => { setSaved('Saving…'); clearTimeout(saveT.current); saveT.current = setTimeout(flushSave, 600); };
-  useEffect(() => () => { gone.current = true; clearTimeout(saveT.current); clearTimeout(snapT.current); flushSave(); }, []);
+  useEffect(() => () => { gone.current = true; clearTimeout(saveT.current); clearTimeout(snapT.current); clearTimeout(leftT.current); flushSave(); open.current.stop(); }, []);
 
   /* ---- history ---- */
   const pushHist = bs => {
@@ -384,7 +390,7 @@ export function Editor({ note, store, toast, onOpen }) {
 
   if (source) {
     return (
-      <div class="source">
+      <div class="source" ref={plainPage} onFocusOut={left}>
         <div class="ed-bar"><button class="chip" onClick={() => { setSource(false); }}>← Back to the page</button><span class="muted">The note as plain Markdown. Edits here are kept.</span></div>
         <textarea class="src-ta" id="vdmSource" spellcheck={false} value={serializeBlocks(blocks)} onInput={e => { const bs = parseBlocks(e.currentTarget.value); live.current = bs; setBlocks(bs); pushHist(bs); queueSave(); }} />
       </div>
@@ -392,7 +398,7 @@ export function Editor({ note, store, toast, onOpen }) {
   }
 
   return (
-    <div class="ed" ref={root} onMouseOver={over}>
+    <div class="ed" ref={root} onMouseOver={over} onFocusOut={left}>
       <div class="ed-bar">
         {sections && !ro && (
           <form class="capture" onSubmit={capture}>

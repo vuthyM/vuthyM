@@ -74,12 +74,25 @@ await ctx.setOffline(false);
   check('two devices type in one note: both lines are saved', await until(async () => has(await file())), await file()); check('and both show both', await until(async () => has(await pg.innerText('.sheet')) && has(await p2.innerText('.sheet'))));
   await pg.evaluate(() => window.__vdm.store.create('npc', 'Made elsewhere')); check('a note made on one shows on the other', await until(async () => { await p2.fill('.side .find', 'Made else'); return (await p2.locator('.side').innerText()).includes('Made elsewhere'); }));
   await ctx.setOffline(true); await pg.locator('.sheet .tail').first().click(); await pg.keyboard.type('Written without a connection.'); check('without a connection it says it waits', await until(async () => /Waiting/.test(await pg.textContent('#vdmSaved')))); await ctx.setOffline(false); check('and saves when it is back', await until(async () => (await pg.textContent('#vdmSaved')) === 'Saved' && /without a connection/.test(await file())));
-  // archived on one while the other is in the middle of a word
-  const T = 'Ashfall/NPCs/Extra 7.md'; await pg.fill('.side .find', 'Extra 7'); await pg.locator('.side .row[data-note="' + T + '"]').first().click(); await pg.locator('.sheet .tail').first().click();
-  const typing = pg.keyboard.type('She was never really gone from this place at all, they say.', { delay: 60 }); await wait(700); await p2.evaluate(p => window.__vdm.store.archive(p), T); await typing;
-  const extra = () => pg.evaluate(async p => (await fetch('/api/read?path=' + encodeURIComponent(p))).text(), T);
-  check('a note archived on one while the other types in it is kept, with what was typed', await until(async () => /She was never really/.test(await extra())), await extra()); await wait(4500);
-  check('and it is on both', (await pg.evaluate(p => !!window.__vdm.store.note(p), T)) && (await p2.evaluate(p => !!window.__vdm.store.note(p), T)));
+  // archived on one while the other is in the middle of a word. The first device asks at once what changed, so it hears of it before the sentence is done, however busy the machine is
+  const S = 'She was never really gone from this place at all, they say.', text = f => pg.evaluate(async p => (await fetch('/api/read?path=' + encodeURIComponent(p))).text(), f), sheet = () => pg.locator('.sheet').count(), back = () => pg.locator('.toast', { hasText: 'was archived on another device while you wrote in it' }).count();
+  const open = async n => { await pg.fill('.side .find', n); await pg.locator('.side .row[data-note="Ashfall/NPCs/' + n + '.md"]').first().click(); await pg.waitForFunction(n => (document.querySelector('#vdmTitle') || {}).textContent === n, n); return 'Ashfall/NPCs/' + n + '.md'; };
+  const archived = async f => { let heard = false; const on = async r => { if (r.url().includes('/api/changes') && (await r.json().catch(() => ({ changes: [] }))).changes.some(c => c.path === f && c.action === 'trash')) heard = true; };
+    pg.on('response', on); await p2.evaluate(p => window.__vdm.store.archive(p), f); const ok = await until(async () => { if (!heard) await pg.evaluate(() => window.dispatchEvent(new Event('focus'))); return heard; }); pg.off('response', on); return ok; };
+  const both = async f => (await pg.evaluate(p => !!window.__vdm.store.note(p), f)) && (await p2.evaluate(p => !!window.__vdm.store.note(p), f));
+  const T = await open('Extra 7'); await pg.locator('.sheet .tail').first().click();
+  let done = false; const typing = pg.keyboard.type(S, { delay: 60 }).then(() => { done = true; }); await wait(700); check('the first device hears of the archive', await archived(T)); check('while it still types', !done); await typing;
+  check('a note archived on one while the other types in it is kept, with what was typed', await until(async () => (await text(T)).includes(S)), await text(T)); check('and the one who typed is told', await until(async () => (await back()) === 1)); await wait(4500);
+  check('and it is on both', await both(T));
+  // archived before the first letter, with the cursor in the note
+  await until(async () => (await back()) === 0); const U = await open('Extra 8'); await pg.locator('.sheet .tail').first().click(); await wait(900); check('the first device hears of the archive before a letter is typed', await archived(U)); await wait(300);
+  check('the note with the cursor in it stays open', (await sheet()) === 1); await pg.keyboard.type(S, { delay: 20 });
+  check('archived before the first letter: the note is back with the whole sentence', await until(async () => (await text(U)).includes(S)), await text(U)); check('and that is said too', await until(async () => (await back()) === 1));
+  await pg.keyboard.type(' And more.', { delay: 20 }); check('the cursor is still where it was', await until(async () => (await text(U)).includes(S + ' And more.')), await text(U)); check('and that note is on both', await until(() => both(U)));
+  // nobody types in it: it closes, at once or when the cursor leaves it
+  const V = await open('Extra 9'); await archived(V); check('a note nobody types in closes', await until(async () => (await sheet()) === 0));
+  const W = await open('Extra 10'); await pg.locator('.sheet .tail').first().click(); await wait(900); await archived(W); await wait(300); const stayed = await sheet(); await pg.locator('.side .find').click(); check('with only the cursor in it, it closes when the cursor leaves', stayed === 1 && await until(async () => (await sheet()) === 0));
+  check('and neither comes back', !(await both(V)) && !(await both(W)) && !/# Extra/.test(await text(V) + await text(W)), await text(V) + await text(W));
   await c2.close(); }
 check('no page errors', errs.length === 0, errs.join(' | '));
 await b.close(); proc.kill();

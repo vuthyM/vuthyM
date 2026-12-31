@@ -49,7 +49,7 @@ export async function openShelf(vault, key, camp) {
     backlinks: () => [],
     subscribe: f => { listeners.add(f); return () => listeners.delete(f); },
     emit: () => listeners.forEach(f => f()),
-    save: keep.save, writeBody: keep.writeBody, setProps: keep.setProps, archive: keep.archive,
+    save: keep.save, writeBody: keep.writeBody, setProps: keep.setProps, writing: keep.writing, archive: keep.archive,
     async create(_type, name, body) {
       const clean = sanitizeName(name) || 'Untitled'; const ex = api.byName(clean); if (ex) return ex;
       const path = def.folder + '/' + clean + '.md';

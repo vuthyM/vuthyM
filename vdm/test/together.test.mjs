@@ -80,6 +80,24 @@ test('a note archived on one device while it is typed in on the other comes back
   const r = await b.writeBody(P, '# Ann\n\nold\n\nnew\n', { base: '# Ann\n\nold\n' }); stop();
   assert.equal(r.back, true); assert.equal(s.files.get(P).t, '---\ntype: npc\n---\n# Ann\n\nold\n\nnew\n'); assert.ok(b.note(P));
 });
+test('a note archived elsewhere stays open while somebody writes in it here, and closes when nobody does', async () => {
+  const P = 'Camp/NPCs/Ann.md', old = '# Ann\n\nold\n', { s, a, b, o } = await pair({ [P]: old }), stop = b.follow(o), stopA = a.follow(o); let one = true, two = false;
+  const w = b.writing(P, () => one), v = b.writing(P, () => two);
+  await a.archive(P); await wait(40); assert.ok(b.note(P), 'the cursor is in it: it stays'); assert.equal(s.files.has(P), false, 'and is not written by that alone');
+  w.free(); await wait(5); assert.ok(b.note(P));
+  const r = await b.writeBody(P, old + '\nnew\n', { base: old }); assert.equal(r.back, true); assert.equal(s.files.get(P).t, old + '\nnew\n');
+  assert.equal((await b.writeBody(P, old + '\nnew, more\n', { base: old + '\nnew\n' })).back, false, 'said once'); await wait(20); assert.match(a.note(P).text, /new, more/);
+  // again, and now nothing is typed: open as long as one of the two pages is in use
+  await a.archive(P); await wait(40); assert.ok(b.note(P)); one = false; two = true; w.free(); await wait(5); assert.ok(b.note(P)); two = false; v.free(); await wait(5); assert.equal(b.note(P), undefined); assert.equal(s.files.has(P), false);
+  await b.save(P, old); one = true; await wait(20); await a.archive(P); await wait(40); assert.ok(b.note(P)); w.stop(); v.stop(); await wait(5); assert.equal(b.note(P), undefined, 'the page is gone'); stop(); stopA();
+});
+test('a note that is only still open here: archived here too, brought back elsewhere, or written to by something else', async () => {
+  const P = 'Camp/NPCs/Ann.md', old = '# Ann\n\nold\n', { s, a, b, vb, o } = await pair({ [P]: old }), stop = b.follow(o), w = b.writing(P, () => true); let trashed = 0; const trash = vb.moveToTrash; vb.moveToTrash = p => { trashed++; return trash.call(vb, p); };
+  await a.archive(P); await wait(40); assert.equal(await b.archive(P), old); assert.equal(trashed, 0, 'it is in the trash already'); assert.equal(b.note(P), undefined);
+  await a.save(P, old); await wait(40); assert.ok(b.note(P)); await a.archive(P); await wait(40); await a.save(P, old); await wait(40);          // brought back as it was
+  assert.equal((await b.writeBody(P, old + '\nnew\n', { base: old })).back, false, 'it was not away any more'); w.free(); await wait(5); assert.ok(b.note(P));
+  await a.archive(P); await wait(40); await b.addTo(P, { markdown: 'added' }); assert.match(s.files.get(P).t, /new\n\nadded/); stop(); w.stop(); await wait(5); assert.ok(b.note(P));
+});
 test('the same before the other device has heard of it, and a new note of that name is not refused', async () => {
   const P = 'Camp/NPCs/Ann.md', { s, a, b, o } = await pair({ [P]: '# Ann\n\nold\n' });
   await a.archive(P); await b.writeBody(P, '# Ann\n\nold\n\nnew\n', { base: '# Ann\n\nold\n' }); assert.match(s.files.get(P).t, /new/);

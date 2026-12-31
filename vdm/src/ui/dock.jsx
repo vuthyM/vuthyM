@@ -49,10 +49,11 @@ export function Dock({ modes, mode, go, hint }) {
     window.addEventListener('keydown', k);
     return () => { window.removeEventListener('keydown', k); clearTimeout(t.current); };
   }, []);
-  return (
+  return (<>
+    <div class="proom" aria-hidden="true">{modes.map(([m, l, ico]) => <b key={m}><Icon name={ico} /><span>{l}</span></b>)}<i>{modes.map(([m, l]) => <span key={m}>{l}</span>)}</i></div>
     <nav ref={root} class={'pill' + (open ? ' open' : '') + (bump ? ' bump-' + bump : '')} aria-label="Where to work"
       onPointerDown={e => { kind.current = e.pointerType || 'mouse'; }}
-      onClickCapture={e => { if (!open && kind.current === 'touch' && (innerWidth > 1000 || root.current.closest('.inmap'))) { e.preventDefault(); e.stopPropagation(); wake(3200); } }}
+      onClickCapture={e => { if (!open && kind.current === 'touch' && (getComputedStyle(root.current).getPropertyValue('--names').trim() === '1' || root.current.closest('.inmap'))) { e.preventDefault(); e.stopPropagation(); wake(3200); } }}
       onPointerEnter={e => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') { over.current = true; setOpen(true); clearTimeout(t.current); } }}
       onPointerLeave={e => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') { over.current = false; rest(450); } }}
       onFocusIn={e => { if (e.target.matches && e.target.matches(':focus-visible')) setOpen(true); }}
@@ -64,5 +65,5 @@ export function Dock({ modes, mode, go, hint }) {
         </button>
       ))}
     </nav>
-  );
+  </>);
 }

@@ -29,9 +29,12 @@ button{cursor:pointer}
    radial-gradient(440px 300px at 64% 94%,rgba(255,189,90,.26),transparent 70%),linear-gradient(#2a190b,#1a0e05 60%,#2a1708)}
 .frame::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;will-change:transform;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,.1) 40%,rgba(0,0,0,.55)),radial-gradient(rgba(255,255,255,.1) 1px,transparent 1.5px) 0 0/14px 14px}
 
+/* The top row has three columns. The one in the middle is held open by .proom, an unseen copy of the bar with every name showing (dock.jsx), so it is always as wide as
+   the open bar, in any font; what is beside it gets what is left and is cut there. Never give .topl or .topr a width of their own: that is how the bar came to lie over
+   the names three times. vdm/test/bar-e2e.mjs measures it. */
 .top{grid-column:1/3;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:6px 6px 0;position:relative;z-index:5}
 .topl{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}.topl .chip{flex:none;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.topl .chip.on{flex:0 1 auto;min-width:56px;display:block;line-height:29px}   /* the open note's name shrinks with an ellipsis instead of being cut off by the bar */
+.topl .chip.on{flex:0 1 auto;min-width:56px;display:block;line-height:29px}.topl .camp{flex:0 1 auto;min-width:46px;display:block;line-height:29px}   /* the names give way with an ellipsis, not the buttons beside them */
 @media (max-width:1400px){.topl .chip.on{display:none}}   /* too little room beside the bar: the page title just below says the same thing */.topr{display:flex;justify-content:flex-end;gap:8px;min-width:0}a.chip{text-decoration:none}.topr .chip{flex:none}
 .chip{display:inline-flex;align-items:center;gap:6px;height:31px;padding:0 13px;border-radius:12.6px;background:var(--glass);border:1px solid var(--glass-line);font:700 12.6px var(--ui);color:var(--text);box-shadow:0 4px 12px -8px rgba(0,0,0,.6)}
 .chip.on{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2)}
@@ -122,18 +125,19 @@ html[data-fx=off] *,html[data-fx=off] *::before,html[data-fx=off] *::after{trans
 /* ---- modes, pill, home ---- */
 .frame.m-home,.frame.m-planner,.frame.m-wiki{grid-template-columns:minmax(0,1fr)}
 .pill{position:relative;display:flex;gap:2px;padding:3px;height:38px;border-radius:14px;background:var(--glass);border:1px solid var(--glass-line);z-index:40;box-shadow:0 6px 18px -6px rgba(0,0,0,.5);max-width:calc(100vw - 16px);--spring:cubic-bezier(.3,1.5,.5,1);transition:box-shadow .3s}
-.pill button{display:flex;align-items:center;justify-content:center;height:30px;min-width:36px;padding:0 10px;background:none;border:0;border-radius:11px;color:var(--text-3);font:700 13px var(--ui);white-space:nowrap;transition:background .18s,color .18s}
+.proom{grid-column:2;visibility:hidden;pointer-events:none;display:flex;gap:2px;height:0;padding:0 3px;border:solid transparent;border-width:0 1px;overflow:hidden}
+.pill button,.proom b{box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:30px;min-width:36px;padding:0 10px;background:none;border:0;border-radius:11px;color:var(--text-3);font:700 13px var(--ui);white-space:nowrap;transition:background .18s,color .18s}
 .pill button:hover{color:var(--text)}
 .pill button.on{background:rgba(255,255,255,.15);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);color:var(--text)}
-.pill .ico{flex:none}
+.pill .ico,.proom .ico{flex:none}.top{--namegap:8px;--names:1}.proom span{margin-left:var(--namegap)}.proom i{display:none;font:700 13px var(--ui);white-space:nowrap}.proom i>span{grid-area:1/1}
 .pill .lw{display:grid;grid-template-columns:0fr;opacity:0;transition:grid-template-columns .2s ease-in,opacity .12s ease-in,margin .2s ease-in;margin-left:0}
 .pill .lt{overflow:hidden;min-width:0}
-.pill.open .lw,.pill button.on .lw{grid-template-columns:1fr;opacity:1;margin-left:8px}
+.pill.open .lw,.pill button.on .lw{grid-template-columns:1fr;opacity:1;margin-left:var(--namegap)}
 .pill.open .lw{transition:grid-template-columns .42s var(--spring),opacity .2s ease-out,margin .42s var(--spring)}
 .pill.open{box-shadow:0 14px 38px rgba(0,0,0,.5)}
 .pill.bump-l{animation:bumpl .26s}.pill.bump-r{animation:bumpr .26s}
 @keyframes bumpl{40%{transform:translateX(-6px)}}@keyframes bumpr{40%{transform:translateX(6px)}}
-@media (max-width:1000px){.pill.open button:not(.on) .lw{grid-template-columns:0fr;opacity:0;margin-left:0}}
+@media (max-width:1200px){.top{--names:0}.pill.open button:not(.on) .lw{grid-template-columns:0fr;opacity:0;margin-left:0}.proom b span{display:none}.proom i{display:grid}}   /* no room for every name: the page you are on keeps its own, so the room is for the longest */
 .stage.wide{display:block;overflow:hidden;padding-bottom:8px}
 .home{width:520px;max-width:100%;margin:6vh auto 0;padding:0 8px}
 .home h1{font:700 40px/1.1 var(--ui);letter-spacing:-.8px;margin:0 0 22px}
@@ -562,14 +566,10 @@ html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,
 
 /* ---- speed: what is kept quiet while pages slide, and what the bar does not drag with it ---- */
 .frame[data-slide] .bgfx,.frame[data-slide] :is(.pill .ind,.chip.go,.rmark,.cc.now,.mem.now)::after{animation-play-state:paused}
-.top{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.topr{grid-column:2}
+.topl{grid-column:1}.topr{grid-column:3}
 .top>.pill{position:absolute;left:50%;top:6px;width:max-content;translate:-50% 0;contain:layout style;transition:none}
 .pill.open{box-shadow:0 10px 28px rgba(0,0,0,.5)}
 .row{content-visibility:auto;contain-intrinsic-size:auto 34px}
-
-/* the open bar sits over the middle of the top row, so what is on the left stops short of it (the open note's name shrinks instead of hiding behind the bar) */
-@media (min-width:1000px){.topl{max-width:calc(50vw - 306px)}}
 
 /* the top row is 52px: the bar (38px, 6px down) leaves the same 8px gap to the panels as the panels have between themselves */
 .top{align-items:start}
@@ -598,10 +598,9 @@ html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,
 .inmap .pill.open button .lw{grid-template-columns:1fr;opacity:1;margin-left:8px;transition:none}
 .inmap .pill button.on::after{content:"";width:5px;height:5px;margin:-3px 1px 0 9px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);opacity:.7}
 @media (max-width:1000px){.inmap .pill:not(.open) button.on .lw,.inmap .pill:not(.open) button.on::after{display:none}}
-@media (max-width:1250px){.chip.warn .wide{display:none}}
+@media (max-width:1500px){.chip.warn .wide{display:none}}
 @media (max-width:1000px){.topr .chip.muted{display:none}}
 @media (max-width:760px){.m-maps>.top>:is(.topl,.topr){display:none}}
-@media (min-width:761px){.topl{max-width:calc(50vw - 186px)}.topl .camp{flex:0 1 auto;min-width:46px;display:block;line-height:29px}}   /* the campaign's name gives way, not the buttons beside it */
 @media (max-width:900px){.topl .chip{padding:0 10px}}
 
 /* ---- the session beside the map (beside.jsx): the map gives way, nothing lies over it ---- */
@@ -682,7 +681,7 @@ button.chip.look{color:#f0a48f}.waiting.look>button{color:#f0a48f}
 .listbtn{display:none}
 @media (max-width:1000px){.listbtn{display:inline-flex}.frame.listing>.side,.frame>.side:has(+.stage:empty){display:flex;grid-column:1;grid-row:2;z-index:4;width:min(360px,100%);background:#241708;box-shadow:0 18px 50px rgba(0,0,0,.6)}.frame>.side:has(+.stage:empty){width:100%}
   .frame.listing>.stage,.frame>.side+.stage{grid-column:1;grid-row:2}.frame.listing>.stage{opacity:.35}}
-@media (max-width:640px){.frame:not(.m-maps){grid-template-rows:92px minmax(0,1fr)}.frame:not(.m-maps)>.top>.pill{top:47px}.frame:not(.m-maps)>.top>.topl{grid-column:1/3;max-width:none}.topr:empty,.frame:not(.m-maps)>.top>.topr{display:none}
+@media (max-width:760px){.frame:not(.m-maps){grid-template-rows:92px minmax(0,1fr)}.frame:not(.m-maps)>.top>.pill{top:47px}.frame:not(.m-maps)>.top>.topl{grid-column:1/4}.proom,.topr:empty,.frame:not(.m-maps)>.top>.topr{display:none}}
+@media (max-width:640px){
   .titlerow{flex-wrap:wrap}.titlerow .tbtns{flex-wrap:wrap}.sheet h1{font-size:26px;line-height:32px}}
-@media (max-width:1400px){.top>.pill.open{background:#2b2012}}   /* the names may reach over the buttons beside it for a moment: then nothing shines through */
-@media (max-width:1000px) and (min-width:641px){.topl:has(.listbtn) .camp,.topl:has(.listbtn):has(.warn) #vdmSwitch{display:none}}   /* the list matters more there; both are on the other pages */
+@media (max-width:1000px) and (min-width:761px){.topl:has(.listbtn) .camp,.topl:has(.warn) .camp,.topl:has(.warn) #vdmSwitch{display:none}}   /* the list matters more there; both are on the other pages */

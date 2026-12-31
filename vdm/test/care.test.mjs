@@ -44,3 +44,11 @@ test('the maps count in what needs a look', () => {
   assert.equal(serverWarning({ backup: { last: { ok: true, at: Date.now() }, maps: { last: { ok: true, at: 1 } } }, maps: {} }), '');
   assert.match(serverWarning({ backup: { maps: { last: { ok: false } } } }), /maps failed/); assert.match(serverWarning({ maps: { update: { state: 'failed', version: '3.1' } } }), /maps did not install \(3\.1\)/);
 });
+
+test('nothing beside the bar at the top has a width of its own: the bar\'s column decides (see bar-e2e.mjs)', () => {
+  const css = fs.readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, ''), rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => [sel.trim(), body]);
+  const side = rules.filter(([sel]) => sel.split(',').some(x => /\.top[lr]$/.test(x.trim()))); assert.ok(side.length > 2);
+  for (const [sel, body] of side) assert.doesNotMatch(body, /(^|;)(max-)?width:/, sel);
+  const top = rules.filter(([sel, body]) => sel === '.top' && /grid-template-columns/.test(body)); assert.equal(top.length, 1); assert.match(top[0][1], /grid-template-columns:minmax\(0,1fr\) auto minmax\(0,1fr\)/);
+  assert.ok(rules.some(([sel, body]) => sel === '.proom' && /grid-column:2/.test(body)));
+});

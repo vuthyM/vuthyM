@@ -10,6 +10,8 @@ cd "$(git rev-parse --show-toplevel)"
 # the ready-made vdm file travels with the app (the release branch holds only dmforge-v2): rebuild it so it can never be stale
 [ -f vdm/build.mjs ] && bash dmforge-v2/tools/build-vdm.sh
 if [ -n "$(git status --porcelain dmforge-v2)" ]; then echo "There are uncommitted changes in dmforge-v2. Commit them first."; exit 1; fi
+# the bar at the top lay over the names beside it three times (0.7.1, 0.9.2, 3.0.0): no release without measuring it
+[ ! -f vdm/test/bar-e2e.mjs ] || { bar="$(timeout 100 node vdm/test/bar-e2e.mjs 2>&1)" && echo "The top row: nothing lies over anything."; } || { echo "$bar" | tail -20; echo "NOT released: the bar at the top covers something, or the check could not run."; exit 1; }
 version="$(tr -d '\n' < dmforge-v2/VERSION)"
 [ ! -f vdm/VERSION ] || [ "$(tr -d '\n' < vdm/VERSION)" = "$version" ] || { echo "vdm/VERSION and dmforge-v2/VERSION differ. They are one version."; exit 1; }
 git branch -D dmforge-release-tmp >/dev/null 2>&1 || true

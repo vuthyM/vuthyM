@@ -10,7 +10,7 @@ export const CHANGELOG = [
     version: '3.11.1', date: '2026-12-31', title: 'The bar stays off the names',
     changes: [
       ['fixed', 'The open bar at the top lay over the name of the note, Switch and other buttons. It had been fixed before and came back in 3.0.0. The bar now has a place of its own, as wide as it gets with every name showing, so nothing can end up under it at any window size. Long names are shortened with \u201c\u2026\u201d.'],
-      ['improved', 'In windows narrower than 1200 pixels the bar keeps to its icons and the name of the page you are on.'],
+      ['improved', 'In windows narrower than 1160 pixels the bar keeps to its icons and the name of the page you are on.'],
     ],
   },
   {

@@ -137,7 +137,7 @@ html[data-fx=off] *,html[data-fx=off] *::before,html[data-fx=off] *::after{trans
 .pill.open{box-shadow:0 14px 38px rgba(0,0,0,.5)}
 .pill.bump-l{animation:bumpl .26s}.pill.bump-r{animation:bumpr .26s}
 @keyframes bumpl{40%{transform:translateX(-6px)}}@keyframes bumpr{40%{transform:translateX(6px)}}
-@media (max-width:1200px){.top{--names:0}.pill.open button:not(.on) .lw{grid-template-columns:0fr;opacity:0;margin-left:0}.proom b span{display:none}.proom i{display:grid}}   /* no room for every name: the page you are on keeps its own, so the room is for the longest */
+@media (max-width:1160px){.top{--names:0}.pill.open button:not(.on) .lw{grid-template-columns:0fr;opacity:0;margin-left:0}.proom b span{display:none}.proom i{display:grid}}   /* no room for every name: the page you are on keeps its own, so the room is for the longest */
 .stage.wide{display:block;overflow:hidden;padding-bottom:8px}
 .home{width:520px;max-width:100%;margin:6vh auto 0;padding:0 8px}
 .home h1{font:700 40px/1.1 var(--ui);letter-spacing:-.8px;margin:0 0 22px}
@@ -601,7 +601,7 @@ html[data-fx=subtle] .frame[data-settle] :is(.sheet > .props,.sheet .doc > .blk,
 @media (max-width:1500px){.chip.warn .wide{display:none}}
 @media (max-width:1000px){.topr .chip.muted{display:none}}
 @media (max-width:760px){.m-maps>.top>:is(.topl,.topr){display:none}}
-@media (max-width:900px){.topl .chip{padding:0 10px}}
+@media (max-width:1240px){.topl .chip{padding:0 10px}}
 
 /* ---- the session beside the map (beside.jsx): the map gives way, nothing lies over it ---- */
 .atlas{--bw:clamp(320px,27vw,400px)}

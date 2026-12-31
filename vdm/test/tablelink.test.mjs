@@ -88,3 +88,9 @@ test('what is typed for hit points: a type, a save that was made; and what a her
   const st = C.newCombat(); C.addCombatant(st, { name: 'Hana', init: 1, hp: 40, pc: true, def: d({ resistances: 'fire' }) }); const c = st.combatants[0]; applyHp(st, c.id, p('27 fire half')); assert.equal(c.hp, 34); applyHp(st, c.id, p('27')); assert.equal(c.hp, 7);
   assert.ok(!/fire|"def"/.test(JSON.stringify(tableView(st))), 'the maps, and so the players, are told nothing of it');
 });
+test('Dash on a phone is one step for Undo, and how far somebody has gone on the map is told only for this fight', async () => {
+  const { walked } = await import('../src/lib/walked.js'), { combat, t } = await setup({ fight: true }), id = combat.get().id, m = combat.get().combatants[0]; combat.act(E.goOn); await wait(5);
+  t.edits(id, [{ n: 1, of: m.id, act: 'dash', as: 'action', on: true }]); await wait(10); assert.deepEqual(t.puts.at(-1).list[0].did, [{ k: 'dash', as: 'action' }]); assert.equal(t.puts.at(-1).seen, 1);
+  combat.undo(); await wait(10); assert.equal(t.puts.at(-1).list[0].did, undefined); t.edits(id, [{ n: 1, of: m.id, act: 'dash', as: 'action', on: true }]); assert.ok(!(combat.get().combatants[0].did || []).length, 'what was undone does not come back');
+  t.line.on.edits({ data: JSON.stringify({ id, edits: [], walk: { of: m.id, used: 20 } }) }); assert.deepEqual(walked.get(), { of: m.id, used: 20 }); t.line.on.edits({ data: JSON.stringify({ id: 'another', edits: [], walk: { of: m.id, used: 5 } }) }); assert.deepEqual(walked.get(), { of: '', used: 0 });
+});

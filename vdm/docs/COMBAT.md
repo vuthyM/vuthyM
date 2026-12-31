@@ -59,10 +59,16 @@ vdm follows the 2024 rules for what it works out by itself. Everything can be ch
 - **Knocked out, not dead** is on a monster that has just fallen: Unconscious at 1 hit point.
 
 ## Moving on the map
-- Drag a token in a fight: the label says how far, how far it counts, and turns red when it is more than the speed (needs Dash) or than twice the speed (too far). Moves earlier in the turn count; undone ones do not.
-- It also names whose reach is left without Disengage, and says why somebody's speed is 0. The map only tells you. It never stops a move.
+- **Players stop at their speed:** on its turn a hero that a player moves goes no farther than its speed, 9 m (30 ft) unless the character's note says otherwise. Moves earlier in the turn count; undone ones do not. *Heroes stop when their speed is used up* in Players' phones turns this off.
+- **You are never stopped.** Drag a token: the label says how far, how far it counts, and turns red when it is more than is left (needs Dash) or too far. It also names whose reach is left without Disengage, and says why somebody's speed is 0. Hold Alt while dragging to place somebody without counting it.
+- Crawling (Prone) costs double, standing up half the speed, and each level of Exhaustion takes 1.5 m off.
 - Rubble, mud, swamp, snow, ice and water count twice. Play, Rough ground changes that for a map; an area can be rough too. Flying creatures are not slowed.
 - Speeds, reach and senses come from the stat block, and from Speed and Other senses in a character's note. Type others in the token's box.
+
+## Actions
+- **Players:** *Actions* on their phone, on their turn: Dash, Disengage, Dodge and the others, as an action, a bonus action or an extra one (Action Surge). Dash adds the speed once more; a tap farther away offers *Dash and walk*. Tap an action again to take it back. The reaction can be used at any time. On Present and the 3D table the button is there when players may touch the screen.
+- **You:** *Actions* on the card in Combat, or under Next turn beside the map. What somebody did stands on the card until their next turn; the × takes it back. *Moved 6 m ×* gives the movement back.
+- vdm only notes what was done. Whether somebody may use a bonus action for it is up to the table.
 
 ## Darkness, fog and other senses
 - An area can be Darkness or Fog: nobody sees into it or through it, darkvision neither. Choosing the look Shadow or Mist sets it for you; Seen through turns it off.

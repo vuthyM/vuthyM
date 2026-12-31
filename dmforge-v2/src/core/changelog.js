@@ -7,6 +7,17 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.11.0', date: '2026-12-31', title: 'Dash',
+    changes: [
+      ['new', 'Actions for players: on their turn a phone has the button Actions, with Dash, Disengage, Dodge, Help, Hide, Ready and the rest, as an action, a bonus action or an extra one. It says how far the hero can still walk. A tap farther away offers Dash and walk in one.'],
+      ['new', 'Heroes that players move stop when their speed is used up. It is the speed in the character\u2019s note, or 9 m (30 ft). Rough ground, crawling, standing up and Exhaustion count. The DM is never stopped. Players\u2019 phones has a switch for it.'],
+      ['new', 'Present and the 3D table have Actions too, when players may touch the screen.'],
+      ['new', 'The DM sees what each creature did on its card and beside the map, takes it back with a press, and can give movement back.'],
+      ['improved', 'Walks are smoother: light, camera and map redraw only what changed, and every screen hears of a move sooner on big maps.'],
+      ['fixed', 'After Disengage the map no longer warns that a creature\u2019s reach is left.'],
+    ],
+  },
+  {
     version: '3.10.0', date: '2026-12-30', title: 'Through a hero\u2019s eyes',
     changes: [
       ['new', 'Present can follow the turn: it goes to each hero in turn, says whose turn it is, and shows only what that hero sees. The eye beside Present switches it: the party, whose turn it is, or one hero.'],

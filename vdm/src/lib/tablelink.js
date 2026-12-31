@@ -5,6 +5,7 @@ import { E } from './combatx.js';
 import { tableView, applyEdits, squaresOf, monsterByName } from '../../../dmforge-v2/src/core/tablelink.js';
 import { combatSpec } from '../../../dmforge-v2/src/core/monsters.js';
 import { book, loadBook } from './monsterbook.js';
+import { walked } from './walked.js';
 import { putKept } from '../../../dmforge-v2/src/core/between.js';
 
 const AT = '/dmatlas/api/fight', MINE = 'vdm:table:fight';
@@ -84,7 +85,8 @@ export function createTableLink(combat, { party = null, fetcher = (...a) => fetc
     sendParty();
   }
 
-  function hear({ id, edits, heroes }) {
+  function hear({ id, edits, heroes, walk }) {
+    const mine = combat.get(); walked.set(walk && mine && !combat.away && id === mine.id ? walk : null);
     if (heroes) party && party.ready().then(() => hearHeroes(heroes));
     if (!edits || !edits.length) return;
     const now = combat.get();

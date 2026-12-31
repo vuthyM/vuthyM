@@ -8,6 +8,7 @@ import { Several, Defence } from './several.jsx';
 import { Powers, Between, Due, CondHelp, Surprise, Attack, attacksFor, endSays, setLive } from './powers.jsx';
 import { heroSpec } from '../lib/heroes.js';
 import { party, joinAs } from '../lib/party.js';
+import { walked, metres } from '../lib/walked.js';
 import { monsterByKey } from '../lib/monsterbook.js';
 import { parseEncounters, resolveItems } from '../../../dmforge-v2/src/core/encounters.js';
 
@@ -48,6 +49,23 @@ function HpInput({ c, act, inputRef }) {
   );
 }
 
+/* what somebody does on their turn: from here, from the map or from their own phone. It goes by itself when their next turn begins. */
+const SLOTS = [['action', 'Action'], ['bonus', 'Bonus action'], ['extra', 'Extra']];
+function Doing({ c, act }) {
+  const [as, setAs] = useState('action');
+  return (
+    <div class="condpop doing" role="menu">
+      <div class="slots" role="group" aria-label="What it uses">{SLOTS.map(([k, n]) => <button key={k} aria-pressed={as === k} class={as === k ? 'sel' : ''} onClick={() => setAs(k)}>{n}</button>)}</div>
+      {Object.entries(E.ACTS).map(([k, n]) => { const on = (c.did || []).some(d => d.k === k && d.as === as); return <button key={k} data-act={k} role="menuitemcheckbox" aria-checked={on} class={on ? 'did' : ''} onClick={() => act(st => (on ? E.dropAct(st, c.id, k, as) : E.takeAct(st, c.id, k, as)))}>{n}</button>; })}
+      {c.conds.includes('Prone') && <button data-act="stand" title="Costs half the speed" onClick={() => act(st => E.takeAct(st, c.id, 'stand', 'move'))}>Stand up</button>}
+    </div>
+  );
+}
+function Walked({ c }) {
+  const [w, setW] = useState(walked.get());
+  useEffect(() => { setW(walked.get()); return walked.subscribe(() => setW(walked.get())); }, []);
+  return w.of === c.id && w.used > 0 ? <span class="cond two walked" title="On the map, in this turn"><span class="cn">Moved {metres(w.used)}</span><button class="off" aria-label={'Give ' + c.name + ' the movement back'} title="Give the movement back" onClick={() => walked.giveBack()}>×</button></span> : null;
+}
 function OwnCond({ c, act }) {
   const [v, setV] = useState('');
   return <form class="own" onSubmit={e => { e.preventDefault(); const k = v.trim().slice(0, 40); if (k && !c.conds.includes(k)) act(st => E.toggleCondition(st, c.id, k)); setV(''); }}><input value={v} onInput={e => setV(e.currentTarget.value)} placeholder="Something else: Blessed" aria-label={'Another effect on ' + c.name} autocomplete="off" maxLength="40" /></form>;
@@ -59,7 +77,11 @@ function Conds({ c, act, open, setOpen, line = true, calm = false }) {
       {c.conds.map(k => (k === 'Exhaustion' ? <span key={k} class="cond on lev" title={'Level ' + E.exhaustion(c) + ' of 6: −' + 2 * E.exhaustion(c) + ' on every d20 roll, −' + 1.5 * E.exhaustion(c) + ' m speed. The sixth is death.'}>
         <button aria-label="One level of Exhaustion less" onClick={() => act(st => E.setExhaustion(st, c.id, E.exhaustion(c) - 1))}>−</button><button class="cn" title="What it does" onClick={() => setOpen(open === 'is:' + k ? '' : 'is:' + c.id + ':' + k)}>Exhaustion {E.exhaustion(c)}</button><button aria-label="One level of Exhaustion more" onClick={() => act(st => E.setExhaustion(st, c.id, E.exhaustion(c) + 1))}>+</button></span>
         : <span key={k} class={'cond on two' + (open === 'is:' + k ? ' sel' : '')} data-cond={k}><button class="cn" aria-expanded={open === 'is:' + k} title="What it does, and when it ends" onClick={() => setOpen(open === 'is:' + k ? '' : 'is:' + c.id + ':' + k)}>{k}{k === 'Concentrating' && c.spell ? <small>{c.spell}</small> : (c.ends || {})[k] ? <small>{endSays(c.ends[k])}</small> : null}</button><button class="off" aria-label={'Remove ' + k} title={'Remove ' + k} onClick={() => act(st => E.toggleCondition(st, c.id, k))}>×</button></span>))}
-      <button class={'cond add' + (open ? ' on' : '')} aria-label={'Add a condition to ' + c.name} aria-expanded={open === true} onClick={() => setOpen(open === true ? '' : c.id)}>＋</button>
+      <button class={'cond add' + (open && open !== 'do' ? ' on' : '')} aria-label={'Add a condition to ' + c.name} aria-expanded={open === true} onClick={() => setOpen(open === true ? '' : c.id)}>＋</button>
+      {(c.did || []).map((d, i) => <span key={d.k + d.as + i} class="cond two did" data-did={d.k}><span class="cn">{E.actName(d.k)}{d.as === 'bonus' ? <small>bonus</small> : d.as === 'extra' ? <small>extra</small> : null}</span><button class="off" aria-label={'Take back ' + E.actName(d.k)} title="Take it back" onClick={() => act(st => E.dropAct(st, c.id, d.k, d.as))}>×</button></span>)}
+      <Walked c={c} />
+      {!calm && <button class={'cond doadd' + (open === 'do' ? ' on' : '')} data-do aria-expanded={open === 'do'} title="Dash, Disengage, Dodge and the rest. It goes when the next turn begins" onClick={() => setOpen(open === 'do' ? '' : 'do:' + c.id)}>Actions</button>}
+      {open === 'do' && <Doing c={c} act={act} />}
       {!calm && <button class={'cond react' + (c.reaction ? ' on' : '')} title="Reaction used" onClick={() => act(st => E.toggleReaction(st, c.id))}>↺ Reaction</button>}
       {open === true && (
         <div class="condpop" role="menu">
@@ -109,7 +131,7 @@ function Death({ c, act }) {
 
 /* what a creature resists, for one that was in the fight before 3.6.0; undefined as long as the monster book is not there yet */
 const defFor = (c, players) => { const m = c.mon && monsterByKey(c.mon), p = c.pc && players.find(x => x.name === c.name); return m ? combatSpec(m).def : p ? p.def || null : c.mon ? undefined : null; };
-const openOf = (at, id) => (at === id ? true : at === 'def:' + id ? 'def' : at === 'pw:' + id ? 'pw' : at.startsWith('is:' + id + ':') ? 'is:' + at.slice(id.length + 4) : false);
+const openOf = (at, id) => (at === id ? true : at === 'def:' + id ? 'def' : at === 'pw:' + id ? 'pw' : at === 'do:' + id ? 'do' : at.startsWith('is:' + id + ':') ? 'is:' + at.slice(id.length + 4) : false);
 const Card = memo(function Card({ c, now, act, open, setCondFor, openStat, refs, onPick, picked, onAttack }) {
   return (
     <article class={'cc' + (now ? ' now' : '') + (picked ? ' picked' : '') + (isDown(c) ? ' down' : '') + (c.pc ? ' pc' : '')} data-cid={c.id}>

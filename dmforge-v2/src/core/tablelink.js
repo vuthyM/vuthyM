@@ -1,6 +1,6 @@
 /* The fight and the tokens on a DMAtlas map are the same creatures. This says what DMAtlas is told about the fight, and what a change made on
    a token means for it. No page code in here, so it can be tested; ui/tablelink.js does the talking. */
-import { addCombatant, damage, deathState, goOn, heal, logEvent, takeBack, toggleCondition } from './combat.js';
+import { addCombatant, damage, deathState, dropAct, exhaustion, goOn, heal, logEvent, takeAct, takeBack, toggleCondition } from './combat.js';
 
 const SQUARES = { tiny: 0.5, small: 1, medium: 1, large: 2, huge: 3, gargantuan: 4 };
 /* a size in words ("Large", "Medium or Small") as squares on the map */
@@ -18,6 +18,8 @@ export function tableView(state, seen = 0, sizeOf = () => 1) {
     list: state.combatants.slice(0, 200).map(c => ({
       id: c.id, name: cut(c.name, 80), pc: !!c.pc, hp: int(c.hp, 0, 99999), max: int(c.maxHp, 0, 99999), temp: int(c.temp, 0, 9999),
       conds: [...new Set((c.conds || []).map(x => cut(x, 40)).filter(Boolean))].slice(0, 20), size: sizeOf(c), token: c.token || '', ref: cut(c.ref || c.mon, 300),
+      ...((c.did && c.did.length) || c.reaction ? { did: [...(c.did || []), ...(c.reaction ? [{ k: 'reaction', as: 'reaction' }] : [])] } : {}),   // what was done since the last turn began
+      ...(exhaustion(c) ? { tired: exhaustion(c) } : {}),                                                                       // it slows
       ...(c.held ? { held: int(c.held, 0, 1e9) } : {}),                                                                      // a new spell: what the one before made goes from the map
       ...(deathState(c) ? { down: deathState(c), saves: [int(c.ds && c.ds.s, 0, 3), int(c.ds && c.ds.f, 0, 3)] } : {}),       // for the player's own phone
     })),
@@ -58,6 +60,10 @@ export function applyEdits(state, edits, seen = 0, specFor = () => null) {
     if (e.step) {                                                // Next turn, pressed on the map or on a phone: only if it still is the turn that was seen there, so two presses never skip somebody
       const cur = state.combatants[state.turn];
       if (cur && (state.opened ? cur.id === e.turn && state.round === e.round : !e.turn)) { goOn(state); out.changed = true; out.stepped = true; }
+      continue;
+    }
+    if (e.act) {                                                 // Dash and the like, from a phone or the map
+      if (state.combatants.some(x => x.id === e.of)) { if (e.on) takeAct(state, e.of, e.act, e.as); else dropAct(state, e.of, e.act, e.as); out.changed = true; }
       continue;
     }
     if (!e.join) {

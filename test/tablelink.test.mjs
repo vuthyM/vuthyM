@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newCombat, addCombatant, damage, nextTurn, toggleCondition } from '../src/core/combat.js';
+import { newCombat, addCombatant, beginFight, damage, nextTurn, setExhaustion, toggleCondition } from '../src/core/combat.js';
 import { tableView, applyEdits, squaresOf, monsterByName } from '../src/core/tablelink.js';
 
 const fight = () => { const s = newCombat(); addCombatant(s, { name: 'Mira', pc: true, init: 15, hp: 20 }); addCombatant(s, { name: 'Goblin', init: 10, hp: 7, count: 2 }); return s; };
@@ -67,4 +67,15 @@ test('more of a kind go on counting; what a creature is comes along both ways', 
   assert.equal(tableView(s).list[0].ref, 'srd:goblin');
   const got = []; applyEdits(s, [{ n: 1, join: true, token: 't9', name: 'Snaggle', ref: 'srd:goblin', hp: 4, max: 9, temp: 0, conds: [] }], 0, (name, e) => { got.push([name, e.ref]); return { name: 'Goblin', mon: 'srd:goblin', ac: 15, hp: 7, maxHp: 7 }; });
   const c = s.combatants.find(x => x.name === 'Snaggle'); assert.deepEqual(got, [['Snaggle', 'srd:goblin']]); assert.equal(c.hp, 4); assert.equal(c.maxHp, 9); assert.equal(c.ac, 15); assert.equal(c.ref, 'srd:goblin');
+});
+
+test('actions: Dash from a phone counts once and is logged, the maps hear what was done, standing up ends Prone, and the next turn clears it', () => {
+  const s = fight(), [m, g] = s.combatants; beginFight(s); toggleCondition(s, m.id, 'Prone'); const e = (n, act, as, on = true) => ({ n, of: m.id, act, as, on });
+  let r = applyEdits(s, [e(1, 'dash', 'action'), e(2, 'hide', 'bonus'), e(3, 'stand', 'move'), e(4, 'reaction', 'reaction'), e(5, 'nonsense', 'action'), e(6, 'dash', 'nonsense'), { ...e(7, 'dash', 'action'), of: 'nobody' }], 0);
+  assert.equal(r.seen, 7); assert.equal(m.hp, 20, 'nothing of it is damage'); assert.deepEqual(m.did, [{ k: 'dash', as: 'action' }, { k: 'hide', as: 'bonus' }, { k: 'stand', as: 'move' }]); assert.ok(m.reaction); assert.deepEqual(m.conds, []);
+  applyEdits(s, [e(1, 'dash', 'action')], 7); assert.equal(m.did.length, 3, 'not twice'); assert.deepEqual(tableView(s).list[0].did.map(d => d.k), ['dash', 'hide', 'stand', 'reaction']); assert.equal(tableView(s).list[1].did, undefined);
+  assert.ok(logOf(s).includes('Mira: Dash')); assert.ok(logOf(s).includes('Mira: Hide (bonus action)'));
+  applyEdits(s, [e(8, 'dash', 'action', false), e(9, 'stand', 'move', false), e(10, 'reaction', 'reaction', false), e(11, 'dodge', 'action')], 7); assert.deepEqual(m.did.map(d => d.k), ['hide', 'dodge']); assert.deepEqual(m.conds, ['Prone']); assert.ok(!m.reaction); assert.ok(logOf(s).includes('Mira took back Dash'));
+  nextTurn(s); assert.deepEqual(m.did.map(d => d.k), ['hide', 'dodge'], 'Dodge lasts until their next turn'); nextTurn(s); nextTurn(s); assert.equal(s.combatants[s.turn], m); assert.deepEqual(m.did, []);
+  setExhaustion(s, m.id, 2); assert.equal(tableView(s).list[0].tired, 2); assert.equal(g.did === undefined || g.did.length === 0, true);
 });

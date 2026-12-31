@@ -276,6 +276,28 @@ export function deathSave(state, id, kind) {
   logEvent(state, text);
 }
 export function toggleReaction(state, id) { const c = state.combatants.find(x => x.id === id); if (!c) return; c.reaction = !c.reaction; if (c.reaction) logEvent(state, c.name + ' used its reaction'); }
+/* what somebody did on their turn (SRD 5.2.1). It stays until their next turn begins, for Dodge and Ready last that long.
+   as: 'action', 'bonus', 'extra' (Action Surge and the like), 'move' (standing up) or 'reaction' */
+export const ACTS = { attack: 'Attack', dash: 'Dash', disengage: 'Disengage', dodge: 'Dodge', help: 'Help', hide: 'Hide', influence: 'Influence', magic: 'Magic', ready: 'Ready', search: 'Search', study: 'Study', utilize: 'Utilize' };
+export const actName = k => ACTS[k] || (k === 'stand' ? 'Stood up' : k);
+const AS = { action: '', bonus: ' (bonus action)', extra: ' (extra action)', move: '' };
+export function takeAct(state, id, k, as = 'action') {
+  const c = state.combatants.find(x => x.id === id);
+  if (!c) return;
+  if (as === 'reaction') { if (!c.reaction) toggleReaction(state, id); return; }
+  if (!(as in AS) || (k !== 'stand' && !ACTS[k]) || (c.did || []).length >= 12) return;
+  c.did = [...(c.did || []), { k, as }];
+  if (k === 'stand' && has(c, 'Prone')) toggleCondition(state, id, 'Prone'); else logEvent(state, c.name + ': ' + actName(k) + AS[as]);
+}
+export function dropAct(state, id, k, as = 'action') {
+  const c = state.combatants.find(x => x.id === id);
+  if (!c) return;
+  if (as === 'reaction') { if (c.reaction) toggleReaction(state, id); return; }
+  const l = c.did || [], i = l.map(d => d.k === k && d.as === as).lastIndexOf(true);
+  if (i < 0) return;
+  c.did = l.filter((_, j) => j !== i);
+  if (k === 'stand' && !has(c, 'Prone')) toggleCondition(state, id, 'Prone'); else logEvent(state, c.name + ' took back ' + actName(k));
+}
 export function setNote(state, id, text) { const c = state.combatants.find(x => x.id === id); if (c) c.note = String(text || '').slice(0, 200); }
 export function legendary(state, id, delta) {
   const c = state.combatants.find(x => x.id === id);
@@ -436,7 +458,7 @@ export function nextTurn(state, { gone = false, roll } = {}) {
     if (state.turn >= n) { state.turn = 0; state.round++; }
     if (!isDown(state.combatants[state.turn])) {
       const c = state.combatants[state.turn];
-      c.reaction = false;                                   // a turn begins: the reaction is back, and so are legendary actions
+      c.reaction = false; c.did = [];                                // a turn begins: the reaction is back, and so are legendary actions
       if (c.leg) { c.leg.n = c.leg.max; if (c.leg.did) c.leg.did = []; }
       if (!state.log) state.log = [];
       state.log.push({ kind: 'turn', r: state.round, t: c.name, text: '' });

@@ -7,6 +7,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
 
 export const CHANGELOG = [
   {
+    version: '3.11.2', date: '2027-01-01', title: 'Maps open at once again',
+    changes: [
+      ['fixed', 'Opening Maps, and a map, could take half a minute, mostly right after an update. The browser asks for about a hundred files at once, and the server let only five of those requests wait; the others were turned away and tried again many seconds later. Now they all may wait.'],
+    ],
+  },
+  {
     version: '3.11.1', date: '2026-12-31', title: 'The bar stays off the names',
     changes: [
       ['fixed', 'The open bar at the top lay over the name of the note, Switch and other buttons. It had been fixed before and came back in 3.0.0. The bar now has a place of its own, as wide as it gets with every name showing, so nothing can end up under it at any window size. Long names are shortened with \u201c\u2026\u201d.'],

@@ -916,6 +916,13 @@ def start_nightly(data_dir, export_dir, hour, keep, stop):
     return t
 
 
+class Server(ThreadingHTTPServer):
+    """request_queue_size: how many connections may wait to be let in. Python's own 5 is far too few here: tailscale serve passes a page's hundred files on all at once,
+    each on a connection of its own, and the ones turned away only try again after 1, 3, 7, 15 and 31 seconds (the Maps page took half a minute)."""
+    request_queue_size = 1024
+    daemon_threads = True
+
+
 def make_server(data_dir, app_path, bind='127.0.0.1', port=8765, name='DM Forge', hosts=(), token=None, verbose=False, dmatlas_url='', dmatlas_host='', vdm_path=''):
     State.store = Store(os.path.join(data_dir, 'dmforge.db'))
     State.token = token or load_token(data_dir)[0]
@@ -930,8 +937,7 @@ def make_server(data_dir, app_path, bind='127.0.0.1', port=8765, name='DM Forge'
     State.started = time.time()
     State.fails = {}
     State.atlas = Atlas(dmatlas_url, host=dmatlas_host or os.environ.get('DMFORGE_DMATLAS_HOST', ''))
-    srv = ThreadingHTTPServer((bind, port), Handler)
-    srv.daemon_threads = True
+    srv = Server((bind, port), Handler)
     return srv
 
 

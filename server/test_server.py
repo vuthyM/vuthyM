@@ -996,6 +996,25 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(self.req('POST', '/api/update-install')[0], 404)
 
 
+class WaitingLineTests(unittest.TestCase):
+    """tailscale serve passes a page's hundred files on at once, each on a connection of its own. With Python's waiting line of 5 the rest were turned away and the
+    Maps page took half a minute."""
+
+    def test_a_busy_server_lets_two_hundred_connections_wait(self):
+        import socket
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        srv = H.make_server(tmp.name, os.path.join(tmp.name, 'app.html'), '127.0.0.1', 0, 'T', (), 'token-for-the-waiting-line')
+        self.addCleanup(srv.server_close)       # never told to serve: nobody is let in, as on a server that is busy
+        line = []
+        self.addCleanup(lambda: [c.close() for c in line])
+        for n in range(200):
+            try:
+                line.append(socket.create_connection(srv.server_address, timeout=0.8))
+            except OSError:
+                self.fail('connection %d was turned away' % (n + 1))
+
+
 class IoTests(unittest.TestCase):
     def mkvault(self, d, files):
         for rel, data in files.items():
